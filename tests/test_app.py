@@ -45,7 +45,8 @@ def test_native_talk_contract(headers):
     assert set(supported) == {"auto", "en", "de", "fr", "es", "it", "nl", "pl"}
     assert supported["de"] == {"name": "German", "metadata": {"separator": " ", "rtl": False}}
     caps = client.get("/capabilities", headers=headers).json()["cassini_live"]
-    assert caps["features"] == ["live_transcription"] and "live_translation" not in caps
+    assert caps["features"] == ["live_transcription", "live_transcription_history"]
+    assert "live_translation" not in caps
     assert caps["live_transcription"]["supported_languages"] == supported
     req = {"roomToken": "room1", "ncSessionId": "session1"}
     assert client.post("/api/v1/call/transcribe", headers=headers, json=req).status_code == 200

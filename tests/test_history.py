@@ -102,6 +102,7 @@ def test_history_is_bounded():
 
 # --- the /history route ----------------------------------------------------
 
+
 class FakeClientWithHistory:
     def __init__(self, entries):
         self._entries = entries
@@ -206,3 +207,35 @@ def test_history_requires_the_appapi_gateway():
     app, _ = build_history_app(client_for={"room1": FakeClientWithHistory([])}, member=True)
     # no auth headers → middleware refuses, like every route
     assert TestClient(app).get("/history?token=room1").status_code == 401
+
+
+def test_native_history_route_trusts_talk_and_follows_the_contract(headers):
+    # nextcloud/spreed#20400: Talk has checked the participant, so no membership check here.
+    entries = [
+        {"seq": 1, "type": "join", "speakerSessionId": "s1", "t": 1},
+        {
+            "seq": 2,
+            "type": "final",
+            "speakerSessionId": "s1",
+            "message": "hi",
+            "langId": "en",
+            "t": 2,
+        },
+    ]
+    app, _ = build_history_app(client_for={"room1": FakeClientWithHistory(entries)}, member=False)
+    client = TestClient(app)
+    url = "/api/v1/call/history"
+    assert client.get(f"{url}?roomToken=room1", headers=headers).json() == {
+        "entries": entries,
+        "head": 2,
+    }
+    assert client.get(f"{url}?roomToken=room1&since=1", headers=headers).json() == {
+        "entries": entries[1:],
+        "head": 2,
+    }
+    assert client.get(f"{url}?roomToken=other", headers=headers).json() == {
+        "entries": [],
+        "head": 0,
+    }
+    assert client.get(url, headers=headers).status_code == 422
+    assert CALLS["set_user"] == 0

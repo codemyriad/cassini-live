@@ -276,10 +276,21 @@ def create_app(
         return {
             app_id: {
                 "version": __version__,
-                "features": ["live_transcription"],
+                "features": ["live_transcription", "live_transcription_history"],
                 "live_transcription": {"supported_languages": manager.languages()},
             }
         }
+
+    @app.get("/api/v1/call/history")
+    async def call_history(roomToken: str, since: int = 0):
+        # The history route of the proposed provider contract (nextcloud/spreed#20400),
+        # announced as "live_transcription_history". Trusts its caller, as the other
+        # native routes do: Talk checks the participant and then calls this server to
+        # server. Not a browser proxy route.
+        client = getattr(service, "clients", {}).get(roomToken)
+        if client is None:
+            return {"entries": [], "head": 0}
+        return {"entries": client.history_snapshot(since), "head": client.history_head()}
 
     @app.get("/api/v1/languages")
     async def languages():
