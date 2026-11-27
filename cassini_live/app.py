@@ -269,10 +269,12 @@ def create_app(
 
     @app.get("/capabilities")
     async def capabilities():
-        # Talk's capability and feature names for a caption provider, not an app id.
+        # Keyed by this app's own id, as nextcloud/live_transcription keys its answer and
+        # as Talk reads it (nextcloud/spreed#20517). Inside are Talk's capability and
+        # feature names for a caption provider, not app ids.
         # No "live_translation": the answer of a provider that cannot translate.
         return {
-            "live_transcription": {
+            app_id: {
                 "version": __version__,
                 "features": ["live_transcription"],
                 "live_transcription": {"supported_languages": manager.languages()},
