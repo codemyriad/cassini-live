@@ -25,6 +25,13 @@ MAX_STREAMS = 12
 # still estimates (engine cards mark the affected engines with requirements.provisional).
 MEASURED_ON = "2026-10-15"
 ESTIMATED = ("cpu",)
+# One CPU of every budget stays with the main process (D-930): it serves HTTP and Talk
+# signalling, decodes every speaker's audio and runs Silero voice detection on it
+# (transcriber.SpeechGate), supervises the engine and ticks the resource monitor each second.
+# An engine whose threads take the whole budget starves all of that.
+MAIN_PROCESS_CPUS = 1
+# A Whistle worker runs CASSINI_WHISTLE_THREADS threads (2 by default: Dockerfile, pool.py).
+WHISTLE_WORKER_CPUS = 2
 
 # Cassini's own mirror of the sherpa-onnx exports: one seekable Zstandard object per file,
 # content-addressed by its compressed sha256, immutable and resumable. Its request logs, with
@@ -81,7 +88,7 @@ class License:
 class Requirements:
     min_memory_mib: int
     recommended_memory_mib: int
-    min_cpu_quota: float
+    engine_cpus: int  # the engine's own; its minimum budget adds MAIN_PROCESS_CPUS
     cpu_flags: tuple[str, ...]  # required /proc/cpuinfo flags on x86_64
     base_mib: int
     model_mib: int
@@ -205,7 +212,7 @@ OPENMDW = License(
 # (multilingual), below the 80% trip. A 2048 floor would trip there. Host >= 2 x 2304 MiB.
 _SHARED = dict(
     recommended_memory_mib=3072,
-    min_cpu_quota=1.0,
+    engine_cpus=1,  # one recognizer thread
     cpu_flags=("avx2",),  # provisional: no AVX2-less measurement exists
     base_mib=192,  # supervisor measured at 123-155 MiB
     stream_mib=16,  # provisional; about 7 measured serially
@@ -230,7 +237,7 @@ ENGINES: dict[str, Engine] = {
         requirements=Requirements(
             min_memory_mib=576,  # memory_floor_mib at one worker
             recommended_memory_mib=2048,
-            min_cpu_quota=2.0,  # quota stalls at 1 CPU
+            engine_cpus=WHISTLE_WORKER_CPUS,  # one worker
             cpu_flags=(),
             base_mib=384,
             model_mib=192,  # per worker process
@@ -281,10 +288,20 @@ def memory_floor_mib(engine_id: str, workers: int) -> int:
     return engine.requirements.min_memory_mib
 
 
+def min_cpu_budget(engine_id: str) -> int:
+    """The smallest CPU budget the engine runs on: its own CPUs and the main process's."""
+    return get(engine_id).requirements.engine_cpus + MAIN_PROCESS_CPUS
+
+
 def worker_ceiling(engine_id: str, effective_cpus: float) -> int:
+    """Workers (Whistle) or seats (shared host) for a budget. Below min_cpu_budget the
+    engine is refused (resources.static_problem) before anything is sized with this."""
     engine = get(engine_id)
+    spare = math.floor(effective_cpus + 1e-9) - MAIN_PROCESS_CPUS
     if engine.kind == "worker_pool":
-        return min(4, max(1, int(effective_cpus // 2)))
+        # A worker is held per stretch of speech and handed on after 2 s when someone waits
+        # (transcriber.py), so speakers take turns on one worker.
+        return min(4, max(1, spare // WHISTLE_WORKER_CPUS))
     # Two speakers per recognizer thread (0.8.0 Decision 2): the 1.3x harness failed every
     # 3-speaker cell at one thread and passed 4 at two, failing 5 (stt-eval results.md
     # 118-126, 133-141). Staging (2 CPUs, 1 thread) therefore seats 2 until a 1.0x run there
@@ -293,9 +310,9 @@ def worker_ceiling(engine_id: str, effective_cpus: float) -> int:
 
 
 def engine_threads(effective_cpus: float) -> int:
-    """Recognizer threads for a shared host, leaving one CPU of the quota for the supervisor
-    and ONNX Runtime's spin-waiting: threads equal to the quota stalled on staging (2 CPUs)."""
-    return max(1, min(4, math.floor(effective_cpus + 1e-9) - 1))
+    """Recognizer threads for a shared host, leaving MAIN_PROCESS_CPUS of the budget to the
+    main process: threads equal to the quota stalled on staging (2 CPUs)."""
+    return max(1, min(4, math.floor(effective_cpus + 1e-9) - MAIN_PROCESS_CPUS))
 
 
 def download_disk_bytes(engine_id: str, partial_bytes: int = 0) -> int:

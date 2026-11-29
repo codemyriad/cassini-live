@@ -405,6 +405,31 @@ def test_panel_shape(tmp_path, monkeypatch):
     assert panel["measurements"] == {"measuredOn": catalog.MEASURED_ON, "estimates": ["cpu"]}
 
 
+def test_cards_show_the_cpu_split_and_a_fix_that_fits_the_host(tmp_path, monkeypatch):
+    # D-930: a 4-core host without a CPU limit has a default budget of 2. Whistle needs 3
+    # (a 2-thread worker and the main process), Nemotron 2 (a thread and the main process).
+    bare = {**DATA, "cpuQuotaCpus": None, "affinityCpus": 4, "effectiveCpus": 2}
+    panel = make(tmp_path, monkeypatch, data=bare).manager.panel()
+    assert {k: panel["host"][k] for k in ("cpuBudget", "cpuBudgetSource", "mainProcessCpus")} == {
+        "cpuBudget": 2, "cpuBudgetSource": "default", "mainProcessCpus": 1,
+    }  # fmt: skip
+    cards = {c["id"]: c for c in panel["engines"]}
+    whistle, nemotron = cards["whistle"], cards["nemotron-en"]
+    assert whistle["requirements"]["cpus"] == 3 and whistle["requirements"]["engineCpus"] == 2
+    assert not whistle["eligible"] and not whistle["advisory"]
+    assert whistle["onThisServer"] == {"fits": False, "need": 3, "budget": 2, "hostCpus": 4}
+    fix = whistle["reasons"][0]["fix"]
+    assert whistle["reasons"][0]["code"] == "cpu_quota" and fix["cpus"] == 3
+    assert fix["command"].startswith("docker update --cpus=3 ") and "more than half" in fix["note"]
+    assert nemotron["onThisServer"] == {
+        "fits": True, "need": 2, "budget": 2, "hostCpus": 4, "threads": 1, "engineCpus": 1,
+        "speakers": 2,
+    }  # fmt: skip
+    roomy = make(tmp_path, monkeypatch, data={**DATA, "cpuQuotaCpus": 5.0, "effectiveCpus": 5.0})
+    split = next(c for c in roomy.manager.panel()["engines"] if c["id"] == "whistle")
+    assert split["onThisServer"]["workers"] == 2 and split["onThisServer"]["engineCpus"] == 4
+
+
 async def test_restore_with_interrupted_switch(tmp_path, monkeypatch):
     saved = EngineSettings(engine="whistle", pending="nemotron-en")
     h = make(tmp_path, monkeypatch, settings=saved)

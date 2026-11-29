@@ -214,7 +214,7 @@ async def test_restart_restores_enabled_state_and_preloads_workers():
     app = create_app(config, pool, service, nc_factory=Nextcloud, safety_factory=safe_factory)
     async with app.router.lifespan_context(app):
         assert service.enabled
-        assert pool.idle.qsize() == pool.size == 2  # the CPU ceiling for SAFE limits
+        assert pool.idle.qsize() == pool.size == 1  # the CPU ceiling for SAFE limits
         service.discover.assert_awaited_once()
     assert pool.closed and not service.enabled
 
@@ -380,7 +380,8 @@ def test_status_keeps_its_shape_and_exports_the_observing_admission_block(header
     assert set(admission) == {
         "open", "reason", "seats", "ceiling", "speaking", "paused", "lagSeconds",
         "lagSustainedSeconds", "captionAgeSeconds", "cpuStall", "cpuPressureAvg10",
-        "memoryHeadroomMiB", "memoryUsedMiB", "memoryLimitMiB", "memoryStatAvailable",
+        "memoryHeadroomMiB", "memoryUsedMiB", "memoryLimitMiB", "memoryLimitSource",
+        "memoryStatAvailable",
         "pressureAvailable", "engineDuty", "lastRefusal", "lastShed", "shedEvents",
         "measuring", "tickMs", "observeOnly",
     }  # fmt: skip

@@ -6,39 +6,84 @@ before captions start: an engine is ready as soon as it has loaded (a Nemotron
 load takes 1.2-1.9 s from a warm disk). The design and the provenance of every
 number below are in [the 0.8.0 proposal](proposals/0.8.0-instant-admission.md).
 
-## The kernel protects the call
+## Kernel limits when set, default budgets otherwise
 
-The container's cgroup v2 limits are what keep captions from hurting the call,
-and Linux enforces them whatever the application does:
+The container's cgroup v2 limits are the strongest protection for the call,
+because Linux enforces them whatever the application does:
 
 * `cpu.max` caps the CPU the container can use.
-* A low `cpu.weight` (we run 10 against Talk's and Nextcloud's 100) makes the
-  kernel take CPU from the caption engine first when the host is contended.
+* A low `cpu.weight` (we recommend 10 against Talk's and Nextcloud's 100) makes
+  the kernel take CPU from the caption engine first when the host is contended.
 * `memory.max` with swap off bounds memory. The engine host runs with
   `oom_score_adj=1000`, so if the container runs out, the kernel kills the
   engine, not Talk and not the service.
 * `pids.max` bounds processes and threads.
 
-So the service only requires that these limits exist. Before loading an engine
-it checks, every 15 seconds while something is missing:
+Since D-930 these limits are advised, not required. A missing limit is stood
+in by a default budget, so a store install captions without `docker update`
+and keeps captioning after an app update recreates the container without its
+PID and swap settings:
 
-* finite CPU, memory and PID limits, and swap disabled;
-* the engine's memory floor and the worker or speaker ceiling (table below);
+* CPU: the quota, else half the host's cores rounded down, at most 4 (0 on a
+  1-core host). It counts in whole CPUs: `--cpus=2.5` sizes as 2.
+* Memory: the limit, else min(the engine's recommended container size, half
+  the host's RAM).
+* Processes: the limit, else 128, watched only.
+
+One CPU of every CPU budget stays with the main process, which serves HTTP and
+Talk signalling, decodes every speaker's audio and runs voice detection on it,
+supervises the engine and ticks the resource monitor each second. An engine
+sized to the whole budget starved it, so the engine gets the rest: Whistle's
+workers run 2 threads each, so the runbook's `--cpus=4` and every default budget
+(at most 4) run one worker, and speakers take turns on it.
+
+An administrator's limit always wins for its resource; a default only fills a
+gap, so a configured install behaves exactly as before. Every sizing formula —
+recognizer threads, workers, seats, the load fit and admission headroom —
+reads the budget. `/status` shows the budgets and their source (`kernel` or
+`default`) under `resourceSafety.budgets`, with observe-only counters under
+`budgets.watch` of what enforcement would have done: monitor ticks with
+unreclaimable memory over the budget, ticks with the process count at or past
+the PID budget, and ticks where the container's own swap use grew. Nothing
+acts on them; a staging run decides which, if any, become enforcement.
+
+A default budget is sizing, not enforcement: nothing stops the engine taking
+more than it. The call is still protected at the terminal edge — the host-wide
+OOM killer honors `oom_score_adj=1000`, so even an unlimited container loses
+its engine first when the host itself runs out of memory — but only kernel
+limits bound CPU and swap, which is why the advice names the command that sets
+them.
+
+Before loading an engine the service still checks, every 15 seconds while
+something is wrong:
+
+* the engine's memory floor and the worker or speaker ceiling (table below)
+  against the budget;
+* the CPU budget against the engine's minimum, whatever its source: the
+  engine's own CPUs plus one for the main process, so 3 for Whistle (one
+  2-thread worker) and 2 for Nemotron (one thread). Without a CPU limit,
+  Whistle, the default engine, is refused on hosts with fewer than 6 cores,
+  and an explicit `--cpus=2` no longer runs it. The refusal names the split
+  and, when the host has the cores, the `docker update` that fits it, with a
+  warning when that is more than half the host; with fewer cores than the
+  minimum it says the engine can't run here. The settings page lists every way
+  out, and the call-start endpoint answers 503 meanwhile, as for any refusal;
 * that the engine fits: the memory the container cannot reclaim, plus the
   engine's measured size and its allowance for streams and batches, must stay
-  under `memory.max`. Page cache does not count, because the kernel reclaims it
+  under the budget. Page cache does not count, because the kernel reclaims it
   before killing anything; tmpfs pages do count, since with swap off nothing can
   take them.
 
-Unlimited or unreadable configurations leave the API running with captions
-blocked and the reason shown, with "Administrator action required". A start that
-does not fit is reported the same way and is not counted as a failure.
+An unreadable configuration leaves the API running with captions blocked and
+the reason shown, with "Administrator action required". A start that does not
+fit is reported the same way and is not counted as a failure.
 
-These are **advice** only and never block captions: a CPU quota above half the
-host's CPUs, a memory limit above half the host's RAM, and a PID limit above
-256. `/status` lists them under `resourceSafety.advice`, and the settings page
-shows them as warnings. Pressure statistics (PSI) are used when present and are
-no longer required.
+These are **advice** only and never block captions: missing kernel limits
+(with the `docker update` command that sets them for the engine in use),
+container swap left on, a CPU limit above half the host's cores, a memory limit above half the host's RAM, and a
+PID limit above 256. `/status` lists them under `resourceSafety.advice`, and
+the settings page shows them as warnings. Pressure statistics (PSI) are used
+when present and are not required.
 
 ## Admission per speaker
 
@@ -145,10 +190,10 @@ number of workers (Whistle) or simultaneous speakers (Nemotron).
 | Container memory floor | 384 MiB + 192 MiB × *W* | 2.25 GiB (2304 MiB), whatever *W* is |
 | Recommended container memory | 2 GiB | 3 GiB |
 | Host RAM (advice) | Twice the container limit | Twice the container limit (4.5 GiB or more) |
-| Minimum CPU quota | 2 CPUs (1 CPU stalls) | 1 CPU |
-| Recognizer threads for *C* quota CPUs | 2 per worker | max(1, min(4, ⌊*C*⌋ − 1)); one CPU stays free for the service |
-| Speaker ceiling (seats) | min(4, max(1, ⌊*C* / 2⌋)) | min(4, 2 × threads): two per thread, from the harness |
-| Example: 2 / 4 CPUs | 1 / 2 speakers | 2 / 4 speakers |
+| Minimum CPU budget | 3 CPUs: one 2-thread worker + 1 for the main process | 2 CPUs: one thread + 1 for the main process |
+| Recognizer threads for a budget of *C* CPUs | 2 per worker | max(1, min(4, ⌊*C*⌋ − 1)); one CPU stays with the main process |
+| Speaker ceiling (seats) | min(4, max(1, ⌊(⌊*C*⌋ − 1) / 2⌋)): one per worker | min(4, 2 × threads): two per thread, from the harness |
+| Example: 2 / 3 / 4 / 5 CPUs | refused / 1 / 1 / 2 speakers | 2 / 4 / 4 / 4 speakers |
 | Memory needed free to load | 192 MiB per worker | measured engine size (model 1024 / 1056 MiB before the first load) + 12 streams × 16 MiB + 4 × 45 MiB batch + 128 MiB |
 | CPU instructions (x86_64) | any | AVX2 |
 | Free disk to download | none (bundled) | about 1.3 GiB, once |
@@ -244,7 +289,7 @@ extra workload will not compete with live captions:
 ```sh
 docker run --rm --network none --cpus=4 --memory=2g --memory-swap=2g --pids-limit=128 \
   --log-driver=local --log-opt max-size=10m --log-opt max-file=3 \
-  --entrypoint python ghcr.io/codemyriad/cassini-live:0.11.4 \
+  --entrypoint python ghcr.io/codemyriad/cassini-live:0.11.5 \
   -m cassini_live.capacity
 ```
 

@@ -46,7 +46,9 @@ def card(engine_id, **changes):
             "memoryLimitMiB": req.min_memory_mib,
             "recommendedMemoryLimitMiB": req.recommended_memory_mib,
             "hostMemoryMiB": 5120,
-            "cpuQuota": req.min_cpu_quota,
+            "cpus": catalog.min_cpu_budget(engine_id),
+            "engineCpus": req.engine_cpus,
+            "mainProcessCpus": catalog.MAIN_PROCESS_CPUS,
             "downloadBytes": engine.asset.download_bytes if engine.asset else 0,
             "diskBytes": catalog.download_disk_bytes(engine_id),
             "cpuFlags": list(req.cpu_flags),
@@ -215,12 +217,12 @@ ADVISORY = [{"code": "cpu_quota", "message": "The CPU quota is too high."}]
             "nemotron-multilingual",
             {"cards": {"nemotron-multilingual": card(
                 "nemotron-multilingual", eligible=False, reasons=[{
-                    "code": "limits_missing",
-                    "message": "Set CPU and memory limits and disable swap for the container "
-                               "first.",
+                    "code": "budget",
+                    "message": "Container limits are not fully enforced; captions run on a "
+                               "budget of 4 CPUs and 3.0 GiB.",
                 }],
             )}},
-            "Nemotron Multilingual — unavailable: container limits not set",
+            "Nemotron Multilingual — unavailable: container limits advised",
         ),
         (
             "nemotron-en",

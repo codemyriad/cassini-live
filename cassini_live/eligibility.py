@@ -1,7 +1,8 @@
 """Whether this host can run an engine, with a reason an administrator can act on.
 
 Every threshold comes from the catalog, so the settings form and the runtime never
-disagree. Whistle is never disabled: it is what the server falls back to.
+disagree. Every engine, Whistle included, is unavailable when the CPU budget is under its
+minimum (D-930): the reason carries the command that fixes it, when the host has the CPUs.
 """
 
 import asyncio
@@ -19,9 +20,8 @@ from typing import Literal
 from . import __version__, catalog, resources
 from .model_store import ModelState
 
-ReasonCode = Literal["limits_missing", "memory_limit", "host_memory", "cpu_quota",
-                     "cpu_instructions", "disk_space", "network", "storage", "architecture",
-                     "budget"]
+ReasonCode = Literal["memory_limit", "host_memory", "cpu_quota", "cpu_instructions",
+                     "disk_space", "network", "storage", "architecture", "budget"]
 NetworkStatus = Literal["reachable", "unreachable", "unknown"]
 ARCHITECTURES = ("x86_64", "aarch64")
 GIB = 1024**3
@@ -34,6 +34,7 @@ class Reason:
     message: str
     measured: float | int | str | None = None
     required: float | int | str | None = None
+    fix: dict | None = None  # resources.cpu_fix: what to run so the engine fits
 
 
 @dataclass(frozen=True)
@@ -126,9 +127,16 @@ def _cpus(value: float) -> str:
     return f"{value:g} CPU" + ("" if value == 1 else "s")
 
 
+def _cpu_reason(fit: resources.CpuFit) -> Reason | None:
+    if fit.fits:
+        return None
+    return Reason("cpu_quota", resources.cpu_refusal(fit) + ".", fix=resources.cpu_fix(fit))
+
+
 def assess(engine: catalog.Engine, facts: HostFacts, model: ModelState) -> Eligibility:
+    fit = resources.cpu_fit(facts.cpu_quota, facts.affinity_cpus, engine.id)
     if engine.kind == "worker_pool":
-        return _assess_whistle(engine, facts)
+        return _assess_whistle(engine, facts, fit)
     needs = engine.requirements
     floor = needs.min_memory_mib * MIB
     reasons = []
@@ -137,17 +145,26 @@ def assess(engine: catalog.Engine, facts: HostFacts, model: ModelState) -> Eligi
         reasons.append(Reason(code, message, measured, required))
 
     quota, memory, host = facts.cpu_quota, facts.memory_limit_bytes, facts.host_memory_bytes
+    memory_budget = memory or resources.default_memory_budget(engine.id, host)
+    advisories = []
     if not quota or not memory or facts.swap_limit_bytes != 0:
-        fail("limits_missing",
-             "Set CPU and memory limits and disable swap for the container first.")
-    if memory and memory < floor:
+        # Advice since D-930: a default budget stands in for a missing limit; the kernel's
+        # own limits are the stronger protection, so the command that sets them is shown
+        # once the engine fits (until then the CPU reason carries the fix).
+        text = (f"Container limits are not fully enforced; captions run on a budget of "
+                f"{_cpus(fit.budget)} and {_gib(memory_budget)} GiB.")
+        if fit.fits:
+            command = resources.limits_command(engine.id, quota or fit.budget)
+            text += f" Kernel limits are stronger: {command}."
+        advisories.append(Reason("budget", text))
+    if memory_budget < floor:
         fail("memory_limit",
-             f"The container memory limit is {_gib(memory)} GiB. {engine.name} needs at least "
+             f"The container memory {'limit' if memory else 'budget'} is "
+             f"{_gib(memory_budget)} GiB. {engine.name} needs at least "
              f"{_gib(floor, up=True)} GiB "
              f"({_gib(needs.recommended_memory_mib * MIB)} GiB recommended).",
-             memory, floor)
-    host_needed = 2 * max(memory or 0, floor)
-    advisories = []
+             memory_budget, floor)
+    host_needed = 2 * max(memory_budget, floor)
     if not host or host < host_needed:
         # Advice since 0.8.0 (Decision 5): the container's own limit protects the host.
         advisories.append(Reason("host_memory",
@@ -155,10 +172,8 @@ def assess(engine: catalog.Engine, facts: HostFacts, model: ModelState) -> Eligi
               "The host memory cannot be read. ")
              + f"{engine.name} runs best with at least {_gib(host_needed, up=True)} GiB, "
              "twice the container limit.", host, host_needed))
-    if quota and quota < needs.min_cpu_quota:
-        fail("cpu_quota",
-             f"The CPU quota is {_cpus(quota)}. {engine.name} needs at least "
-             f"{_cpus(needs.min_cpu_quota)}.", quota, needs.min_cpu_quota)
+    if cpu := _cpu_reason(fit):
+        reasons.append(cpu)
     if facts.arch not in ARCHITECTURES:
         fail("architecture", "This processor architecture is not supported.", facts.arch)
     elif facts.arch == "x86_64" and facts.cpu_flags:
@@ -183,12 +198,17 @@ def assess(engine: catalog.Engine, facts: HostFacts, model: ModelState) -> Eligi
     return Eligibility(engine.id, True, tuple(advisories), advisory=bool(advisories))
 
 
-def _assess_whistle(engine: catalog.Engine, facts: HostFacts) -> Eligibility:
+def _assess_whistle(engine: catalog.Engine, facts: HostFacts,
+                    fit: resources.CpuFit) -> Eligibility:
     data = facts.snapshot
+    advice = resources.advice(data, engine.id) if data is not None else []
+    if cpu := _cpu_reason(fit):
+        notes = tuple(Reason("budget", note + ".") for note in advice)
+        return Eligibility(engine.id, False, (cpu, *notes))
     if data is None:
         return Eligibility(engine.id, True, ())
     workers = catalog.worker_ceiling(engine.id, facts.effective_cpus)
-    problems = [resources.static_problem(data, workers, engine.id), *resources.advice(data)]
+    problems = [resources.static_problem(data, workers, engine.id), *advice]
     reasons = tuple(Reason("budget", problem + ".") for problem in problems if problem)
     return Eligibility(engine.id, True, reasons, advisory=bool(reasons))
 

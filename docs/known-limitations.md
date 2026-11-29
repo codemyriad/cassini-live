@@ -1,6 +1,6 @@
 # Known limitations
 
-What Cassini Live does not do, or does only partly, as of 0.11.4 and the first
+What Cassini Live does not do, or does only partly, as of 0.11.5 and the first
 App Store release (not yet published). Each entry says who it affects and the
 workaround, if there is one. Add an entry when a limitation is found; remove it
 in the pull request that lifts it.
@@ -37,9 +37,15 @@ in the pull request that lifts it.
   deploy options where Nextcloud still offers them. Nextcloud 34 and later do
   not show deploy options when installing from the Apps page. A value set in
   deploy options takes precedence, and the settings page cannot change it.
-- **Linux with cgroup v2 and enforced CPU, memory and process limits, swap
-  off.** Without them Cassini Live stays blocked and does not load an engine.
-  See [install](install.md).
+- **Linux with cgroup v2; enforced CPU, memory and process limits with swap
+  off are advised.** Without them Cassini Live sizes itself from a default
+  budget (at most 4 CPUs and the engine's recommended memory, each capped at
+  half the host) and shows the command that sets the stronger kernel limits.
+  One CPU of every budget stays with Cassini Live itself, so an engine needs
+  its own CPUs plus one: Whistle, the default, needs 3, which a host with
+  fewer than six cores does not spare without a CPU limit, and Nemotron needs
+  2. A 2-core host runs only Nemotron, with a limit of 2 that takes the whole
+  host. See [install](install.md).
 - **The Nemotron engines need outbound access to dist.gocassini.com** when an
   administrator chooses one: the models (about 450 MiB) are not in the image.
   Whistle, the default, runs offline.

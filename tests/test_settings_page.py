@@ -384,7 +384,7 @@ def test_refusals_use_the_envelope_and_are_not_recorded(page):
     )
     assert body["reasons"] == [{"code": "memory_limit",
                                 "message": "The container memory limit is too low.",
-                                "measured": 2048, "required": 2304}]
+                                "measured": 2048, "required": 2304, "fix": None}]
     assert manager.last_refusal is None
 
 

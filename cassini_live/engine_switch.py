@@ -717,7 +717,9 @@ class EngineManager:
                 "memoryLimitMiB": memory,
                 "recommendedMemoryLimitMiB": need.recommended_memory_mib,
                 "hostMemoryMiB": 2 * memory,
-                "cpuQuota": need.min_cpu_quota,
+                "cpus": catalog.min_cpu_budget(engine_id),
+                "engineCpus": need.engine_cpus,
+                "mainProcessCpus": catalog.MAIN_PROCESS_CPUS,
                 "downloadBytes": asset.download_bytes if asset else 0,
                 "diskBytes": catalog.download_disk_bytes(engine_id),
                 "cpuFlags": list(need.cpu_flags),
@@ -739,13 +741,30 @@ class EngineManager:
                 ),
                 "error": model.error,
             },
+            "onThisServer": self._cpu_split(engine_id, facts),
             "eligible": result.eligible,
             "advisory": advisory,
             "reasons": [asdict(r) for r in reasons],
         }
 
+    @staticmethod
+    def _cpu_split(engine_id, facts):
+        """How the engine would use this server's CPU budget, as its card shows it."""
+        fit = resources.cpu_fit(facts.cpu_quota, facts.affinity_cpus, engine_id)
+        split = {"fits": fit.fits, "need": fit.need, "budget": fit.budget, "hostCpus": fit.host}
+        if fit.fits:
+            seats = catalog.worker_ceiling(engine_id, fit.budget)
+            if catalog.get(engine_id).kind == "worker_pool":
+                split.update(workers=seats, engineCpus=seats * catalog.WHISTLE_WORKER_CPUS)
+            else:
+                split.update(threads=catalog.engine_threads(fit.budget))
+                split["engineCpus"] = split["threads"]
+            split["speakers"] = seats
+        return split
+
     def panel(self) -> dict:
         facts = self._host_facts()
+        budget = resources.cpu_fit(facts.cpu_quota, facts.affinity_cpus, self.active)
         switch = self.status.to_json()
         progress = self.store.progress(self.status.target) if self.busy else None
         switch["progress"] = progress and {
@@ -766,6 +785,9 @@ class EngineManager:
             "host": {
                 "cpuQuota": facts.cpu_quota,
                 "affinityCpus": facts.affinity_cpus,
+                "cpuBudget": budget.budget,
+                "cpuBudgetSource": budget.source,
+                "mainProcessCpus": catalog.MAIN_PROCESS_CPUS,
                 "memoryLimitBytes": facts.memory_limit_bytes,
                 "hostMemoryBytes": facts.host_memory_bytes,
                 "freeDiskBytes": facts.free_disk_bytes,

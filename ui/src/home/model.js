@@ -24,16 +24,24 @@ function talkStep(talk, status) {
   return { id: 'talk', title: 'Connect to Talk', done, detail, action: 'settings' }
 }
 
-function limitsStep(host, safety, talkDone) {
+function limitsStep(host, safety, talkDone, engines) {
   const set = Boolean(host?.cpuQuota) && Boolean(host?.memoryLimitBytes)
-  // Process and swap limits are only checked once Talk is connected; then the
-  // service names what is missing.
+  // A configuration refusal (for example Whistle under its CPU minimum) names itself.
   const refused = talkDone && safety?.state === 'blocked' && safety?.phase === 'configuration'
   const done = set && !refused
-  let detail = 'Give the container CPU, memory and process limits, and turn swap off. You do this on the server that runs the container.'
+  // Advised since D-930, not required: without limits captions run on a default budget, so
+  // missing limits neither block the pill nor hide the engine's state.
+  const advised = !set && !refused
+  let detail = 'Advised: give the container CPU, memory and process limits, and turn swap off, on the server that runs the container. Until then captions run on a default budget.'
   if (refused && safety.reason) detail = sentence(safety.reason)
   else if (done) detail = 'Limits are set.'
-  return { id: 'limits', title: 'Set container limits', done, detail, action: 'limits-docs' }
+  // The engine in use doesn't fit the CPU budget: settings lists the fixes for this host.
+  const active = (engines || []).find((engine) => engine.active)
+  const cpu = refused && Boolean(active?.reasons?.some((reason) => reason.code === 'cpu_quota'))
+  return {
+    id: 'limits', title: 'Set container limits', done, advised, detail,
+    action: cpu ? 'settings' : 'limits-docs',
+  }
 }
 
 function engineStep(safety, earlierDone) {
@@ -81,8 +89,8 @@ export function viewModel({ status, admin }) {
   if (admin) {
     const talk = admin.talk || {}
     const first = talkStep(talk, status)
-    const second = limitsStep(admin.panel?.host, safety, first.done)
-    const third = engineStep(safety, first.done && second.done)
+    const second = limitsStep(admin.panel?.host, safety, first.done, admin.panel?.engines)
+    const third = engineStep(safety, first.done && (second.done || second.advised))
     // One administrator block at a time: what is left to do, or, once captions
     // are ready, the facts and links.
     if (!ready) {
@@ -99,7 +107,7 @@ export function viewModel({ status, admin }) {
 
   if (ready) return { pill: READY, userNote: null, setup, facts }
   if (admin) {
-    const blocking = setup.slice(0, 2).some((step) => !step.done)
+    const blocking = setup.slice(0, 2).some((step) => !step.done && !step.advised)
     return { pill: { kind: 'setup', text: blocking ? 'Setup needed' : 'Starting' }, userNote: null, setup, facts }
   }
   const starting = safety.state === 'recovering' && !safety.adminActionRequired

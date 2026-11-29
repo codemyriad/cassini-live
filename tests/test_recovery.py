@@ -212,15 +212,15 @@ async def test_only_sustained_ready_resets_backoff(harness):
 async def test_configuration_fix_recalculates_default_workers(harness):
     guard, pool, data, clock = harness
     pool.size = 4
-    data["cpuQuotaCpus"] = None
-    data["effectiveCpus"] = 8
+    # Missing limits no longer block (D-930); a memory budget under the worker floor does.
+    data["memoryLimitBytes"] = 512 * 1024 * 1024
     try:
         await guard.start()
         assert guard.admin_action and not pool.workers
         data.update(SAFE)
         await advance(guard, clock, 1)
         await until(lambda: guard.state == "ready")
-        assert pool.size == 2 and len(pool.workers) == 2
+        assert pool.size == 1 and len(pool.workers) == 1
     finally:
         await guard.close()
 
@@ -562,6 +562,7 @@ REMOVED_TRIPS = [
 ]
 KEPT_TRIPS = [
     "The caption memory limit was exceeded",
+    "The server ran out of memory and the speech engine was stopped",
     "Repeated recognition worker failures",
     "Recognition workers or resource monitoring failed",
     "Recovering after an interrupted caption process",
@@ -701,13 +702,14 @@ def test_the_journal_records_the_app_version(tmp_path):
 
 async def test_the_backend_always_follows_the_cpu_ceiling(harness, caplog):
     # 0.8.2: there is no explicit worker count; a backend built larger is sized to the
-    # CPU ceiling (Whistle on 4 CPUs seats 2) with no warning or advice.
+    # CPU ceiling (Whistle on 4 CPUs seats 1, keeping a CPU for the main process) with no
+    # warning or advice.
     guard, pool, data, clock = harness
     pool.size = 5
     try:
         await guard.start()
         await until(lambda: guard.state == "ready")
-        assert pool.size == 2 and guard.governor.ceiling == 2
+        assert pool.size == 1 and guard.governor.ceiling == 1
         assert not any("CASSINI_LIVE_WORKERS" in note for note in guard.status()["advice"])
         assert "CASSINI_LIVE_WORKERS" not in caplog.text
     finally:
