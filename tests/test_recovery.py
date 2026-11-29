@@ -562,6 +562,7 @@ REMOVED_TRIPS = [
 ]
 KEPT_TRIPS = [
     "The caption memory limit was exceeded",
+    "The server ran out of memory and the speech engine was stopped",
     "Repeated recognition worker failures",
     "Recognition workers or resource monitoring failed",
     "Recovering after an interrupted caption process",

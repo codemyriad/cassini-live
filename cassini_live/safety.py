@@ -25,9 +25,9 @@ from .resources import BudgetWatch, advice, apply_budgets, snapshot, start_probl
 LOGGER = logging.getLogger(__name__)
 # Trips 0.7.x had and 0.8.0 does not (its capacity check, CPU and memory pressure, limit
 # changes, the load-time memory estimate). Their cooldowns reflect a rule that is gone,
-# not a crash, and must not delay the first 0.8.0 start. OOM kills ("The caption memory
-# limit was exceeded"), the failure circuit and crashes while running or loading keep
-# theirs; so does "Capacity check passed", the 0.7.x ready reason a killed process leaves.
+# not a crash, and must not delay the first 0.8.0 start. OOM kills (OOM_LIMIT, OOM_HOST),
+# the failure circuit and crashes while running or loading keep theirs; so does
+# "Capacity check passed", the 0.7.x ready reason a killed process leaves.
 LEGACY_TRIPS = (
     "Capacity check did not establish",
     "Caption event loop is falling behind",
@@ -41,6 +41,11 @@ LEGACY_TRIPS = (
     "Host memory is under pressure",
     "Not enough free container memory to load",
 )
+# memory.events counts kills by any OOM killer. With a kernel memory limit the container's
+# own limit was hit; on a default budget nothing in the container limits memory, so the
+# kill came from the host running out.
+OOM_LIMIT = "The caption memory limit was exceeded"
+OOM_HOST = "The server ran out of memory and the speech engine was stopped"
 # Retry-After while an engine loads. Measured warm loads take 1.2-1.9 s (specs.md:48); a
 # cold one can take up to start_timeout_s, so this only paces client retries.
 LOADING_RETRY_S = 5
@@ -77,6 +82,11 @@ class TrackLease:
             self.owner.tracks.discard(self)
             self.released = True
             self.owner._track_freed()
+
+
+def _oom_reason(data):
+    """An OOM kill's trip reason for a budget-applied snapshot (apply_budgets)."""
+    return OOM_LIMIT if data.get("memoryBudgetSource") == "kernel" else OOM_HOST
 
 
 def _legacy_trip(saved):
@@ -179,7 +189,7 @@ class SafetyController:
         just OOM-killed would only be killed again, and the next one must fit."""
         data = self._read()
         if self.oom_baseline is not None and data["oomKills"] > self.oom_baseline:
-            return "The caption memory limit was exceeded"
+            return _oom_reason(data)
         return start_problem(data, self.engine_id, getattr(self.pool, "rss_mib", None))
 
     def replace_pool(self, pool):
@@ -492,7 +502,7 @@ class SafetyController:
             self._observe(current, now)
             tick_ms = round((time.perf_counter() - started) * 1000, 2)
             if current["oomKills"] > previous["oomKills"]:
-                await self.trip("The caption memory limit was exceeded")
+                await self.trip(_oom_reason(current))
                 return
             elapsed = max(0.001, now - previous_now)
             before, after = previous.get("throttledUsec"), current.get("throttledUsec")

@@ -9,7 +9,7 @@ from cassini_live import capacity
 from cassini_live.capacity import CapacityAssessment
 from cassini_live.pool import CapacityError, WorkerPool
 from cassini_live.resources import MIB, static_problem
-from cassini_live.safety import ResourceRefused, SafetyController, TrackBudgetFull
+from cassini_live.safety import OOM_HOST, ResourceRefused, SafetyController, TrackBudgetFull
 from tests.test_streaming import FakeWorker
 
 SAFE = {
@@ -347,6 +347,23 @@ async def test_a_restart_after_an_oom_kill_is_refused():
         assert guard._start_check() == "The caption memory limit was exceeded"
         await wait_for(lambda: guard.state != "ready")
         assert "memory limit" in guard.reason
+    finally:
+        await guard.close()
+
+
+async def test_an_oom_kill_on_a_default_memory_budget_names_the_server():
+    from tests.fakes_engine import FakeBackend
+
+    # No kernel memory limit: the kill came from the host running out, not from a limit.
+    data = {**SAFE, "memoryLimitBytes": None, "hostMemoryBytes": 16384 * MIB}
+    guard = engine_guard(FakeBackend("nemotron-en", 1), data)
+    try:
+        await guard.start()
+        assert guard.state == "ready"
+        data["oomKills"] = 1
+        assert guard._start_check() == OOM_HOST
+        await wait_for(lambda: guard.state != "ready")
+        assert guard.reason == OOM_HOST
     finally:
         await guard.close()
 
