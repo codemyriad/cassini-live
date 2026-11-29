@@ -24,10 +24,18 @@ in by a default budget, so a store install captions without `docker update`
 and keeps captioning after an app update recreates the container without its
 PID and swap settings:
 
-* CPU: the quota, else min(4, half the host's CPUs), at least 1.
+* CPU: the quota, else half the host's cores rounded down, at most 4 (0 on a
+  1-core host). It counts in whole CPUs: `--cpus=2.5` sizes as 2.
 * Memory: the limit, else min(the engine's recommended container size, half
   the host's RAM).
 * Processes: the limit, else 128, watched only.
+
+One CPU of every CPU budget stays with the main process, which serves HTTP and
+Talk signalling, decodes every speaker's audio and runs voice detection on it,
+supervises the engine and ticks the resource monitor each second. An engine
+sized to the whole budget starved it, so the engine gets the rest: Whistle's
+workers run 2 threads each, so the runbook's `--cpus=4` and every default budget
+(at most 4) run one worker, and speakers take turns on it.
 
 An administrator's limit always wins for its resource; a default only fills a
 gap, so a configured install behaves exactly as before. Every sizing formula —
@@ -51,9 +59,15 @@ something is wrong:
 
 * the engine's memory floor and the worker or speaker ceiling (table below)
   against the budget;
-* Whistle's 2-CPU minimum when the CPU budget is a default (a 2-CPU host
-  spares only 1 by default): an explicit `--cpus` keeps the pre-D-930
-  behavior, and Nemotron, whose minimum is 1 CPU, still runs;
+* the CPU budget against the engine's minimum, whatever its source: the
+  engine's own CPUs plus one for the main process, so 3 for Whistle (one
+  2-thread worker) and 2 for Nemotron (one thread). Without a CPU limit,
+  Whistle, the default engine, is refused on hosts with fewer than 6 cores,
+  and an explicit `--cpus=2` no longer runs it. The refusal names the split
+  and, when the host has the cores, the `docker update` that fits it, with a
+  warning when that is more than half the host; with fewer cores than the
+  minimum it says the engine can't run here. The settings page lists every way
+  out, and the call-start endpoint answers 503 meanwhile, as for any refusal;
 * that the engine fits: the memory the container cannot reclaim, plus the
   engine's measured size and its allowance for streams and batches, must stay
   under the budget. Page cache does not count, because the kernel reclaims it
@@ -65,9 +79,8 @@ the reason shown, with "Administrator action required". A start that does not
 fit is reported the same way and is not counted as a failure.
 
 These are **advice** only and never block captions: missing kernel limits
-(with the `docker update --cpus=4 --memory=2g --memory-swap=2g
---pids-limit=128` command to set them), container swap left on, a CPU quota
-above half the host's CPUs, a memory limit above half the host's RAM, and a
+(with the `docker update` command that sets them for the engine in use),
+container swap left on, a CPU limit above half the host's cores, a memory limit above half the host's RAM, and a
 PID limit above 256. `/status` lists them under `resourceSafety.advice`, and
 the settings page shows them as warnings. Pressure statistics (PSI) are used
 when present and are not required.
@@ -177,10 +190,10 @@ number of workers (Whistle) or simultaneous speakers (Nemotron).
 | Container memory floor | 384 MiB + 192 MiB × *W* | 2.25 GiB (2304 MiB), whatever *W* is |
 | Recommended container memory | 2 GiB | 3 GiB |
 | Host RAM (advice) | Twice the container limit | Twice the container limit (4.5 GiB or more) |
-| Minimum CPU quota | 2 CPUs (1 CPU stalls) | 1 CPU |
-| Recognizer threads for *C* quota CPUs | 2 per worker | max(1, min(4, ⌊*C*⌋ − 1)); one CPU stays free for the service |
-| Speaker ceiling (seats) | min(4, max(1, ⌊*C* / 2⌋)) | min(4, 2 × threads): two per thread, from the harness |
-| Example: 2 / 4 CPUs | 1 / 2 speakers | 2 / 4 speakers |
+| Minimum CPU budget | 3 CPUs: one 2-thread worker + 1 for the main process | 2 CPUs: one thread + 1 for the main process |
+| Recognizer threads for a budget of *C* CPUs | 2 per worker | max(1, min(4, ⌊*C*⌋ − 1)); one CPU stays with the main process |
+| Speaker ceiling (seats) | min(4, max(1, ⌊(⌊*C*⌋ − 1) / 2⌋)): one per worker | min(4, 2 × threads): two per thread, from the harness |
+| Example: 2 / 3 / 4 / 5 CPUs | refused / 1 / 1 / 2 speakers | 2 / 4 / 4 / 4 speakers |
 | Memory needed free to load | 192 MiB per worker | measured engine size (model 1024 / 1056 MiB before the first load) + 12 streams × 16 MiB + 4 × 45 MiB batch + 128 MiB |
 | CPU instructions (x86_64) | any | AVX2 |
 | Free disk to download | none (bundled) | about 1.3 GiB, once |

@@ -41,8 +41,11 @@ in the pull request that lifts it.
   off are advised.** Without them Cassini Live sizes itself from a default
   budget (at most 4 CPUs and the engine's recommended memory, each capped at
   half the host) and shows the command that sets the stronger kernel limits.
-  One exception blocks: Whistle needs 2 CPUs, which a 2-CPU host does not
-  spare by default. See [install](install.md).
+  One CPU of every budget stays with Cassini Live itself, so an engine needs
+  its own CPUs plus one: Whistle, the default, needs 3, which a host with
+  fewer than six cores does not spare without a CPU limit, and Nemotron needs
+  2. A 2-core host runs only Nemotron, with a limit of 2 that takes the whole
+  host. See [install](install.md).
 - **The Nemotron engines need outbound access to dist.gocassini.com** when an
   administrator chooses one: the models (about 450 MiB) are not in the image.
   Whistle, the default, runs offline.

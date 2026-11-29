@@ -26,7 +26,10 @@ Live Transcription app can stay installed. See
 3. [Set the container limits](#set-the-container-limits-advised) on
    `nc_app_cassini_live` (advised). Without them Cassini Live runs on a default
    budget of at most 4 CPUs and the engine's recommended memory, each capped at
-   half the host; kernel limits are the stronger protection.
+   half the host; kernel limits are the stronger protection. Whistle, the
+   default engine, needs a budget of 3 CPUs, so on a host with fewer than six
+   cores set a CPU limit or choose Nemotron: the settings page shows the
+   command that fits your host.
 4. Enter the HPB internal secret: **Administration settings > Assistant**, then
    **?** next to Cassini Live, section **Talk connection**. The section checks
    that the HPB accepts the secret, and takes an HPB URL override if the
@@ -97,6 +100,10 @@ app is registered from the manifest in the checkout. The image tag must match
 A newly created container works without enforced limits: Cassini Live sizes
 itself from a default budget (at most 4 CPUs and the engine's recommended
 memory, each capped at half the host — [load and admission](capacity.md)).
+One CPU of the budget always stays with Cassini Live's main process, so an
+engine needs its own CPUs plus one: 3 for Whistle, 2 for Nemotron. Below that
+the engine is refused, with or without a limit, and the settings page shows a
+`docker update` that fits the host.
 Kernel limits are still the stronger protection, because the kernel enforces
 them even if captions misbehave, so we advise setting them. The container is
 named after the app id: `nc_app_cassini_live`. For an example host with at
@@ -171,11 +178,13 @@ chooses one.
 | Nemotron English | English only | 8.6% | at least 2.25 GiB; 3 GiB recommended | 425 MiB |
 | Nemotron Multilingual | 7, automatic detection | 12.8% | at least 2.25 GiB; 3 GiB recommended | 435 MiB |
 
-Both Nemotron engines also need a CPU quota of at least one CPU, AVX2 on x86_64
+Every engine needs a CPU budget of its own CPUs plus one for Cassini Live's main
+process: 3 CPUs for Whistle (one worker of two threads), 2 for Nemotron (one
+thread). Both Nemotron engines also need AVX2 on x86_64
 processors, host RAM of at least twice the container memory limit (so at least
 4.5 GiB), and about 1.3 GiB of free persistent storage during the download.
 They need less CPU than Whistle: two simultaneous speakers per recognizer
-thread, against one worker per two CPUs. The memory figures are measured; the
+thread, against one worker per two CPUs beyond the main process's one. The memory figures are measured; the
 CPU figures come from a test harness until the staging lag measurement confirms
 them. Host RAM below twice the container limit is shown as a warning, not a
 block.
@@ -253,9 +262,10 @@ check. Verify participant caption preferences, room language changes, guest
 calls, reconnect after an HPB restart, overflow behaviour, TLS and HaRP routing.
 Call media and captions must not appear in the container filesystem or logs.
 
-With Whistle, the default is one recognition worker per two quota CPUs, capped
-at four. With Nemotron, one shared engine process serves up to four simultaneous
-speakers, depending on the CPU quota. To serve fewer speakers, lower the CPU
+With Whistle, the default is one recognition worker per two CPUs of the budget
+after the one kept for the main process, capped at four: one worker on 3 or 4
+CPUs, two on 5. With Nemotron, one shared engine process serves up to four
+simultaneous speakers, depending on the CPU budget. To serve fewer speakers, lower the CPU
 limit. Speech waits briefly for workers. When captions fall behind, the newest speaker's captions
 pause for a few seconds while the others keep theirs; only an OOM kill or
 repeated engine crashes stop caption rooms. The Talk meeting itself continues
