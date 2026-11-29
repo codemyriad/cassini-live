@@ -232,10 +232,12 @@ class Harness:
                           "unregister the previous development installation explicitly first")
         # app_api:daemon:list has no JSON output that works across the supported
         # AppAPI majors (33 rejects --output; 35 prints prose for an empty
-        # list), so detect the script's daemon by name and replace it on deploy
-        # instead of verifying its configuration in place.
+        # list), so detect the script's daemon by its cell in the table's Name
+        # column (the second) and replace it on deploy instead of verifying its
+        # configuration in place.
         daemons = self.occ("app_api:daemon:list")
-        self.daemon_exists = bool(re.search(r"\b" + re.escape(cfg.daemon) + r"\b", daemons))
+        self.daemon_exists = bool(re.search(
+            r"^\|[^|]*\|\s*" + re.escape(cfg.daemon) + r"\s*\|", daemons, re.MULTILINE))
         print("Preflight passed: configured harness is running and available.", flush=True)
 
     def deploy(self):
