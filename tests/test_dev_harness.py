@@ -84,7 +84,13 @@ class FakeHarness(dev.Harness):
             # portable across the supported majors.
             if not self.daemons:
                 return "No registered daemon configs."
-            return "\n".join(f"{d['name']} [manual-install] http" for d in self.daemons)
+            rule = "+-----+------+--------------+-----------+----------+------+"
+            rows = [f"|     | {d['name']} | {d.get('display_name', 'Development')} | "
+                    f"{d.get('deploy_id', 'manual-install')} | http | {d.get('host', 'x')} |"
+                    for d in self.daemons]
+            return "\n".join(["Registered ExApp daemon configs:", rule,
+                              "| Def | Name | Display name | Deploy ID | Protocol | Host |",
+                              rule, *rows, rule])
         return ""
 
     def page(self, path):
@@ -120,6 +126,14 @@ class LifecycleTests(unittest.TestCase):
         unregister = next(i for i, a in enumerate(args) if a[0] == "app_api:daemon:unregister")
         register = next(i for i, a in enumerate(args) if a[0] == "app_api:daemon:register")
         self.assertLess(unregister, register)
+
+    def test_only_the_name_column_identifies_the_owned_daemon(self):
+        harness = FakeHarness()
+        name = harness.cfg.daemon
+        harness.daemons = [{"name": f"{name}-old"}, {"name": f"{name}.bak"},
+                           {"name": "shared", "display_name": name, "host": name}]
+        harness.preflight()
+        self.assertFalse(harness.daemon_exists)
 
     def test_fresh_daemon_registers_without_unregistering(self):
         harness = FakeHarness()
