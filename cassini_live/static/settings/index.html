@@ -37,6 +37,12 @@
         <div><dt>Last measurement</dt><dd><span id="capacity-spinner" class="spinner" aria-hidden="true" hidden></span><span id="capacity">–</span></dd></div>
         <div><dt>Calls with captions</dt><dd id="calls">–</dd></div>
       </dl>
+      <div id="cpu-setup" class="message error" hidden>
+        <p><strong id="cpu-setup-title"></strong></p>
+        <p id="cpu-setup-why"></p>
+        <p id="cpu-setup-lead"></p>
+        <ol id="cpu-setup-options" class="setup-options"></ol>
+      </div>
       <p><a id="diagnostics" href="../diagnostics/">Live diagnostics</a>: who is speaking, how far captions trail and each step of the caption pipeline, updated every second.</p>
       <div class="actions">
         <button type="button" id="measure" class="secondary"><span class="spinner" aria-hidden="true" hidden></span><span class="label">Measure capacity</span></button>
@@ -110,7 +116,10 @@
       <dl class="facts">
         <div><dt>Memory limit</dt><dd id="host-memory-limit">–</dd></div>
         <div><dt>Host memory</dt><dd id="host-memory">–</dd></div>
-        <div><dt>CPU quota</dt><dd id="host-cpu">–</dd></div>
+        <div><dt>CPU cores</dt><dd id="host-cores">–</dd></div>
+        <div><dt>CPU limit</dt><dd id="host-cpu">–</dd></div>
+        <div><dt>CPU budget</dt><dd id="host-cpu-budget">–</dd></div>
+        <div><dt>Kept for Cassini Live</dt><dd id="host-cpu-main">–</dd></div>
         <div><dt>Free disk</dt><dd id="host-disk">–</dd></div>
         <div><dt>CPU features</dt><dd id="host-flags">–</dd></div>
       </dl>

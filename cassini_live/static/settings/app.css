@@ -154,6 +154,21 @@ p { margin: 0 0 8px; }
 .message.warning { border-left-color: var(--warning); background: var(--warning-bg); }
 .message.error { border-left-color: var(--error); background: var(--error-bg); }
 .message.success { border-left-color: var(--success); background: var(--success-bg); }
+.setup-options { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 8px; }
+
+/* A command to run on the server that hosts the container, with a Copy button */
+.cmd { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin-top: 4px; min-width: 0; }
+.cmd code {
+  flex: 1 1 14rem;
+  min-width: 0;
+  display: block;
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+.cmd button.copy { flex: none; min-height: 0; padding: 2px 12px; font-size: 0.875rem; }
+.fix-note { margin: 4px 0 0; font-size: 0.875rem; color: var(--text-muted); }
 
 /* Change progress */
 .steps {

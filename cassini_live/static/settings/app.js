@@ -146,6 +146,62 @@
     return sentence(text);
   }
 
+  // A command to run on the server that hosts the container, with a Copy button. When the
+  // browser refuses the clipboard, the command is selected for a manual copy instead.
+  function commandBlock(command) {
+    var row = el("div", { className: "cmd" });
+    var code = el("code", null, command);
+    var copy = el("button", { type: "button", className: "copy secondary", "aria-label": "Copy the command" }, "Copy");
+    copy.addEventListener("click", function () {
+      function done() {
+        copy.textContent = "Copied";
+        setTimeout(function () { copy.textContent = "Copy"; }, 1600);
+      }
+      function select() {
+        var range = document.createRange();
+        range.selectNodeContents(code);
+        var selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        copy.textContent = "Selected";
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(command).then(done, select);
+        } else { select(); }
+      } catch (e) { select(); }
+    });
+    row.appendChild(code);
+    row.appendChild(copy);
+    return row;
+  }
+
+  // One list item: a lead, then the fix's command and its note when there is one.
+  function fixItem(lead, fix) {
+    var li = el("li");
+    li.appendChild(el("span", null, lead));
+    if (fix && fix.command) { li.appendChild(commandBlock(fix.command)); }
+    if (fix && fix.note) { li.appendChild(el("p", { className: "fix-note" }, fix.note)); }
+    return li;
+  }
+
+  // Rebuild a list only when what it says changed, so a focused Copy button survives the
+  // regular refresh.
+  function setItems(list, key, build) {
+    if (list.getAttribute("data-key") === key) { return; }
+    list.setAttribute("data-key", key);
+    while (list.firstChild) { list.removeChild(list.firstChild); }
+    build().forEach(function (item) { list.appendChild(item); });
+  }
+
+  function cpuReason(engine) {
+    var reasons = (engine && engine.reasons) || [];
+    for (var i = 0; i < reasons.length; i++) {
+      if (reasons[i].code === "cpu_quota") { return reasons[i]; }
+    }
+    return null;
+  }
+
   function failureText(error) {
     if (!error) { return ""; }
     var message = noPeriod(error.message);
@@ -441,7 +497,11 @@
 
     var active = engineName(panel.active);
     setText($("active-engine"), status.enabled === false ? active + " (Cassini Live is not enabled)" : active);
-    setText($("captions"), captionsText(safety));
+    var cpuBlocked = !!activeCpuReason(panel) && !!safety && safety.state === "blocked";
+    // The setup message below carries the full reason and its fixes.
+    setText($("captions"), cpuBlocked
+      ? "Paused: " + active + " doesn't fit this server's CPUs. Administrator action required."
+      : captionsText(safety));
     show($("captions-spinner"), !!safety && safety.phase === "loading");
     setText($("speakers"), speakersText(safety));
     setText($("capacity"), capacityText(capacity));
@@ -477,6 +537,83 @@
       show($("last-refusal-reasons"), reasons.length > 0);
     }
     show($("last-refusal"), !!refusal);
+    renderCpuSetup(panel);
+  }
+
+  var ADVICE = ["budget", "host_memory"];
+
+  // While the engine in use doesn't fit the CPU budget, captions stay off: say why and list
+  // every way out, each with the command that fits this host.
+  function activeCpuReason(panel) {
+    var active = null;
+    (panel.engines || []).forEach(function (e) { if (e.id === panel.active) { active = e; } });
+    return active && !active.eligible ? cpuReason(active) : null;
+  }
+
+  function renderCpuSetup(panel) {
+    var engines = panel.engines || [];
+    var active = null;
+    engines.forEach(function (e) { if (e.id === panel.active) { active = e; } });
+    var reason = activeCpuReason(panel);
+    show($("cpu-setup"), !!reason);
+    if (!reason) { return; }
+    var options = [];
+    if (reason.fix) {
+      options.push({ lead: reason.fix.text + " on the server that runs the container:", fix: reason.fix });
+    }
+    var fitting = engines.filter(function (e) { return e !== active && e.eligible; });
+    if (fitting.length) {
+      var download = fitting.some(function (e) {
+        var model = (e.model || {}).state;
+        return model !== "ready" && model !== "bundled";
+      });
+      options.push({
+        lead: "Use " + fitting.map(function (e) { return e.name; }).join(" or ") + " below: " +
+          (fitting.length === 1 ? "it fits" : "they fit") + " the current CPU budget" +
+          (download ? " once downloaded." : ".")
+      });
+    }
+    // Engines that only need a CPU limit, one option per command (both Nemotrons share one).
+    var byCommand = {};
+    engines.forEach(function (e) {
+      if (e === active || e.eligible) { return; }
+      var cpu = cpuReason(e);
+      var blocking = (e.reasons || []).filter(function (r) { return ADVICE.indexOf(r.code) < 0; });
+      if (!cpu || !cpu.fix || blocking.length !== 1) { return; }
+      var option = byCommand[cpu.fix.command];
+      if (!option) {
+        option = byCommand[cpu.fix.command] = { names: [], fix: cpu.fix };
+        options.push(option);
+      }
+      option.names.push(e.name);
+    });
+    options.forEach(function (o) {
+      if (o.names) { o.lead = "Use " + o.names.join(" or ") + " with a CPU limit of " + o.fix.cpus + ":"; }
+    });
+    setText($("cpu-setup-title"), "Captions are off: " + active.name + " doesn't fit this server's CPUs.");
+    setText($("cpu-setup-why"), sentence(reason.message));
+    var lead;
+    if (!options.length) {
+      var least = null;
+      engines.forEach(function (e) {
+        var r = e.requirements || {};
+        if (r.cpus && (!least || r.cpus < least.requirements.cpus)) { least = e; }
+      });
+      lead = "No speech engine fits this server." + (least
+        ? " Cassini Live needs at least " + plural(least.requirements.cpus, "core", "cores") + ": " +
+          least.requirements.engineCpus + " for " + least.name + " and " +
+          least.requirements.mainProcessCpus + " for itself."
+        : "");
+    } else {
+      lead = options.length === 1 ? "To turn captions on:" : "To turn captions on, do one of these:";
+    }
+    setText($("cpu-setup-lead"), lead);
+    var list = $("cpu-setup-options");
+    var key = JSON.stringify(options.map(function (o) { return [o.lead, o.fix && o.fix.command, o.fix && o.fix.note]; }));
+    setItems(list, key, function () {
+      return options.map(function (o) { return fixItem(o.lead, o.fix); });
+    });
+    show(list, options.length > 0);
   }
 
   function renderChange() {
@@ -597,9 +734,19 @@
     var host = state.panel.host || {};
     setText($("host-memory-limit"), host.memoryLimitBytes ? gib(host.memoryLimitBytes, 2) : "No limit set");
     setText($("host-memory"), host.hostMemoryBytes ? gib(host.hostMemoryBytes, 1) : "Unknown");
-    var cpu = host.cpuQuota ? trimNumber(host.cpuQuota, 2) + " CPU" : "No limit set";
-    if (host.affinityCpus) { cpu += " (" + plural(host.affinityCpus, "core", "cores") + " usable)"; }
-    setText($("host-cpu"), cpu);
+    setText($("host-cores"), host.affinityCpus ? plural(host.affinityCpus, "core", "cores") + " usable" : "Unknown");
+    setText($("host-cpu"), host.cpuQuota
+      ? trimNumber(host.cpuQuota, 2) + (Number(host.cpuQuota) === 1 ? " CPU" : " CPUs") : "No limit set");
+    var budget = host.cpuBudget;
+    if (typeof budget === "number") {
+      var source = host.cpuBudgetSource === "kernel" ? "the limit" +
+        (Number(host.cpuQuota) !== budget ? ", in whole usable CPUs" : "")
+        : "half the cores" + (Math.floor((host.affinityCpus || 0) / 2) > 4 ? ", at most 4" : "");
+      setText($("host-cpu-budget"), plural(budget, "CPU", "CPUs") + ": " + source);
+      var main = host.mainProcessCpus || 1;
+      setText($("host-cpu-main"), budget >= main
+        ? plural(main, "CPU", "CPUs") + " of the budget" : "None: the budget is " + budget);
+    }
     setText($("host-disk"), host.freeDiskBytes || host.freeDiskBytes === 0 ? gib(host.freeDiskBytes, 1) : "Unknown");
     var flags = (host.cpuFlags || []).map(function (f) { return f.toUpperCase(); }).join(", ");
     setText($("host-flags"), (flags || "None of the optional ones") + (host.arch ? " · " + host.arch : ""));
@@ -663,6 +810,7 @@
     c.languages = factRow(dl, "Languages");
     c.accuracy = factRow(dl, "Accuracy");
     c.requirements = factRow(dl, "Requirements");
+    c.split = factRow(dl, "On this server");
     c.modelRow = factRow(dl, "Model files");
     li.appendChild(dl);
 
@@ -734,7 +882,10 @@
     if (r.recommendedMemoryLimitMiB) { text += " (" + gibFromMib(r.recommendedMemoryLimitMiB, 2) + " recommended)"; }
     parts.push(text);
     if (r.hostMemoryMiB) { parts.push(trimNumber(r.hostMemoryMiB / 1024, 2) + " GiB host memory"); }
-    if (r.cpuQuota) { parts.push(trimNumber(r.cpuQuota, 2) + " CPU"); }
+    if (r.cpus) {
+      parts.push(plural(r.cpus, "CPU", "CPUs") + " (" + r.engineCpus + " for the engine, " +
+        r.mainProcessCpus + " for Cassini Live)");
+    }
     var line = parts.join(", ");
     if (r.cpuFlags && r.cpuFlags.length) {
       line += ", " + r.cpuFlags.map(function (f) { return f.toUpperCase(); }).join(", ");
@@ -745,6 +896,22 @@
     }
     if (r.provisional) { line += " (estimate)"; }
     return sentence(line);
+  }
+
+  function splitText(engine) {
+    var s = engine.onThisServer;
+    if (!s) { return "–"; }
+    if (!s.fits) {
+      return s.hostCpus < s.need
+        ? "Doesn't fit: needs " + plural(s.need, "core", "cores") + ", this server has " + s.hostCpus + "."
+        : "Doesn't fit: needs " + plural(s.need, "CPU", "CPUs") + ", the budget is " + s.budget + ".";
+    }
+    var main = (engine.requirements || {}).mainProcessCpus || 1;
+    var unit = s.workers
+      ? plural(s.workers, "worker", "workers") + " on " + plural(s.engineCpus, "CPU", "CPUs")
+      : plural(s.threads, "thread", "threads");
+    return unit + " + " + plural(main, "CPU", "CPUs") + " for Cassini Live: up to " +
+      plural(s.speakers, "speaker", "speakers") + " at once.";
   }
 
   function modelText(model, engine) {
@@ -805,6 +972,7 @@
         : "Not measured.") +
         (acc.note && acc.note.indexOf("recorded English meetings") < 0 ? " " + sentence(acc.note) : ""));
       setText(c.requirements, requirementsText(engine));
+      setText(c.split, splitText(engine));
       setText(c.modelRow, modelText(model, engine) + (model.error ? " " + sentence(model.error) : ""));
 
       var lic = engine.license || {};
@@ -822,7 +990,15 @@
       show(c.licenseSummary, !!(lic.summary && lic.summary.length));
 
       var reasons = (engine.reasons || []).map(reasonText);
-      listItems(c.reasons, reasons);
+      var fixes = (engine.reasons || []).map(function (r) { return r.fix || null; });
+      setItems(c.reasons, JSON.stringify([reasons, fixes]), function () {
+        var items = [];
+        reasons.forEach(function (text, i) {
+          items.push(el("li", null, text));
+          if (fixes[i]) { items.push(fixItem(fixes[i].text + ":", fixes[i])); }
+        });
+        return items;
+      });
       show(c.reasons, reasons.length > 0);
       c.reasons.className = ineligible ? "reasons error" : "reasons warning";
 
