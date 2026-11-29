@@ -70,3 +70,22 @@ test('no answer from the app is said plainly', () => {
   assert.equal(model.pill.kind, 'off')
   assert.match(model.userNote, /isn't responding/)
 })
+
+test('without container limits the card reads like a configured install', () => {
+  // D-930: limits are advice, so a bare install shows the same pill and engine state.
+  const admin = (resourceSafety) => viewModel({
+    status: { ...fresh, enabled: true, signallingConfigured: true, resourceSafety },
+    admin: { talk: talkOk, panel: { host: {} } },
+  })
+  const loading = admin({ state: 'recovering', phase: 'loading', reason: '' })
+  assert.equal(loading.pill.text, 'Starting')
+  assert.equal(loading.setup[1].done, false)
+  assert.equal(loading.setup[2].state, 'Loading')
+  const oom = admin({ state: 'recovering', phase: 'backoff', reason: 'The caption memory limit was exceeded' })
+  assert.equal(oom.pill.text, 'Starting')
+  assert.equal(oom.setup[2].detail, 'The caption memory limit was exceeded.')
+  // A configuration refusal still blocks and names itself.
+  const refused = admin({ state: 'blocked', phase: 'configuration', reason: 'Whistle needs 3 CPUs' })
+  assert.equal(refused.pill.text, 'Setup needed')
+  assert.equal(refused.setup[1].detail, 'Whistle needs 3 CPUs.')
+})

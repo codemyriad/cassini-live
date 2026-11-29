@@ -29,11 +29,13 @@ function limitsStep(host, safety, talkDone) {
   // A configuration refusal (for example Whistle under its CPU minimum) names itself.
   const refused = talkDone && safety?.state === 'blocked' && safety?.phase === 'configuration'
   const done = set && !refused
-  // Advised since D-930, not required: without limits captions run on a default budget.
+  // Advised since D-930, not required: without limits captions run on a default budget, so
+  // missing limits neither block the pill nor hide the engine's state.
+  const advised = !set && !refused
   let detail = 'Advised: give the container CPU, memory and process limits, and turn swap off, on the server that runs the container. Until then captions run on a default budget.'
   if (refused && safety.reason) detail = sentence(safety.reason)
   else if (done) detail = 'Limits are set.'
-  return { id: 'limits', title: 'Set container limits', done, detail, action: 'limits-docs' }
+  return { id: 'limits', title: 'Set container limits', done, advised, detail, action: 'limits-docs' }
 }
 
 function engineStep(safety, earlierDone) {
@@ -82,7 +84,7 @@ export function viewModel({ status, admin }) {
     const talk = admin.talk || {}
     const first = talkStep(talk, status)
     const second = limitsStep(admin.panel?.host, safety, first.done)
-    const third = engineStep(safety, first.done && second.done)
+    const third = engineStep(safety, first.done && (second.done || second.advised))
     // One administrator block at a time: what is left to do, or, once captions
     // are ready, the facts and links.
     if (!ready) {
@@ -99,7 +101,7 @@ export function viewModel({ status, admin }) {
 
   if (ready) return { pill: READY, userNote: null, setup, facts }
   if (admin) {
-    const blocking = setup.slice(0, 2).some((step) => !step.done)
+    const blocking = setup.slice(0, 2).some((step) => !step.done && !step.advised)
     return { pill: { kind: 'setup', text: blocking ? 'Setup needed' : 'Starting' }, userNote: null, setup, facts }
   }
   const starting = safety.state === 'recovering' && !safety.adminActionRequired
