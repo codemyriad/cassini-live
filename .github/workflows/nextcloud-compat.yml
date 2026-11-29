@@ -20,7 +20,6 @@ on:
     paths:
       - 'cassini_live/**'
       - 'appinfo/**'
-      - 'appstore/**'
       - 'Dockerfile'
       - 'pyproject.toml'
       - 'uv.lock'
@@ -32,13 +31,13 @@ on:
       - 'scripts/prepare_vad.py'
       - 'ci/cassini-harness.lock'
       - '.github/workflows/nextcloud-compat.yml'
+      - 'native/**'
   pull_request:
     # `labeled` so applying `full-ci` re-runs with every baseline.
     types: [opened, synchronize, reopened, labeled]
     paths:
       - 'cassini_live/**'
       - 'appinfo/**'
-      - 'appstore/**'
       - 'Dockerfile'
       - 'pyproject.toml'
       - 'uv.lock'
@@ -50,6 +49,7 @@ on:
       - 'scripts/prepare_vad.py'
       - 'ci/cassini-harness.lock'
       - '.github/workflows/nextcloud-compat.yml'
+      - 'native/**'
   workflow_dispatch:
 
 permissions:
