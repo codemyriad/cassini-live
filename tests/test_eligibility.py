@@ -71,8 +71,10 @@ def test_messages_carry_numbers_from_the_catalog():
         "twice the container limit."
     )
     assert reasons["cpu_quota"].message == (
-        "The CPU quota is 0.5 CPUs. Nemotron English needs at least 1 CPU."
+        "Nemotron English needs 2 CPUs: 1 for the engine and 1 for Cassini Live itself. "
+        "The container's CPU limit is 0.5 CPUs, which counts as 0."
     )
+    assert reasons["cpu_quota"].fix["text"] == "Raise the CPU limit to 2"
     assert reasons["disk_space"].required == catalog.download_disk_bytes("nemotron-en")
     assert "0.5 GiB is free" in reasons["disk_space"].message
 

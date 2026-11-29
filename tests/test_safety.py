@@ -57,7 +57,11 @@ def no_automatic_capacity_check(monkeypatch):
     "change,reason",
     [
         # A 2-CPU host spares 1 CPU by default, under Whistle's minimum (D-930).
-        ({"cpuQuotaCpus": None, "effectiveCpus": 1.0, "affinityCpus": 2}, "Whistle needs 2 CPUs"),
+        ({"cpuQuotaCpus": None, "effectiveCpus": 1.0, "affinityCpus": 2}, "Whistle needs 3 CPUs"),
+        # An explicit limit under the minimum is refused too: the main process needs its CPU.
+        ({"cpuQuotaCpus": 2.0, "effectiveCpus": 2.0}, "The container's CPU limit is 2 CPUs"),
+        # A 1-CPU host has a default budget of 0: refused before anything is sized from it.
+        ({"cpuQuotaCpus": None, "effectiveCpus": 0, "affinityCpus": 1}, "can't run here"),
         ({"memoryLimitBytes": 512 * MIB}, "memory budget is too small"),
         ({"memoryCurrentBytes": 2000 * MIB}, "Not enough memory to load Whistle"),
         ({"memoryCurrentBytes": None}, "cannot be read"),
@@ -79,7 +83,7 @@ async def test_unsafe_installation_never_loads_a_model(change, reason):
 @pytest.mark.parametrize(
     "change,advice",
     [
-        ({"cpuQuotaCpus": 8, "effectiveCpus": 8}, "half the available CPU"),
+        ({"cpuQuotaCpus": 8, "effectiveCpus": 8}, "more than half"),
         ({"memoryLimitBytes": 8192 * MIB}, "half the host memory"),
         ({"pidsLimit": 500}, "PID limit"),
         ({"monitoringAvailable": False, "memoryFraction": 0.85, "pidsFraction": 0.9}, None),
@@ -102,9 +106,11 @@ async def test_advice_and_pressure_never_block_captions(change, advice):
 
 
 def test_requested_workers_must_fit_budget():
-    assert static_problem(SAFE, 3)
-    assert static_problem({**SAFE, "memoryLimitBytes": 512 * MIB}, 2)
-    assert static_problem(SAFE, 2) is None
+    # The runbook's 4 CPUs seat 1 Whistle worker: one CPU stays with the main process.
+    assert static_problem(SAFE, 2)
+    assert static_problem({**SAFE, "memoryLimitBytes": 512 * MIB}, 1)
+    assert static_problem(SAFE, 1) is None
+    assert static_problem({**SAFE, "cpuQuotaCpus": 5.0, "effectiveCpus": 5.0}, 2) is None
 
 
 async def test_missing_limits_load_on_default_budgets_and_advise_the_command():
@@ -151,7 +157,7 @@ async def test_start_is_ready_in_load_time_with_every_worker_admitted():
         await guard.start()
         # start() returns once the engine is loaded: no synthetic speakers ran.
         assert guard.state == "ready" and guard.reason == "Captions are ready"
-        assert pool.admission_limit == 2 and len(pool.workers) == 2
+        assert pool.admission_limit == 1 and len(pool.workers) == 1
         assert guard.assessment.result["state"] == "not_tested"
     finally:
         await guard.close()
@@ -576,7 +582,7 @@ async def test_monitor_feeds_the_governor_each_tick_without_changing_admission()
         assert admission["tickMs"] <= status["cpuHealth"]["monitorTickMs"]
         # No live transcriber, so nothing to seat; the measured limit still rules.
         assert admission["seats"] == 0 and admission["lastRefusal"] is None
-        assert guard.state == "ready" and pool.admission_limit == 2
+        assert guard.state == "ready" and pool.admission_limit == 1
         assert guard.last_refusal is None
     finally:
         await guard.close()

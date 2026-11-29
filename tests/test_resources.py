@@ -216,7 +216,7 @@ def test_reads_enforced_budget_and_refuses_missing_counters(tmp_path, monkeypatc
     (tmp_path / "pressure").mkdir()
     (tmp_path / "pressure/cpu").write_text("some avg10=1.25 avg60=4.50 avg300=2.00 total=50\n")
     data = resources.snapshot(tmp_path, tmp_path)
-    assert resources.static_problem(data, 2) is None
+    assert resources.static_problem(data, 1) is None
     assert data["cpuQuotaCpus"] == 4 and data["swapLimitBytes"] == 0
     assert data["throttledPeriods"] == 2 and data["cpuPeriods"] == 10
     assert data["throttledUsec"] == 321000
@@ -272,12 +272,12 @@ def no_limits(affinity=8, host_gib=8):
 
 def test_missing_limits_run_on_default_budgets_instead_of_blocking():
     data = resources.apply_budgets(no_limits(), "whistle")
-    assert data["cpuBudgetCpus"] == 4.0 and data["cpuBudgetSource"] == "default"
-    assert data["effectiveCpus"] == 4.0
+    assert data["cpuBudgetCpus"] == 4 and data["cpuBudgetSource"] == "default"
+    assert data["effectiveCpus"] == 4
     assert data["memoryLimitBytes"] == 2048 * MIB  # Whistle's recommended 2 GiB
     assert data["memoryBudgetSource"] == "default"
     assert data["pidsBudget"] == 128 and data["pidsBudgetSource"] == "default"
-    assert resources.static_problem(no_limits(), 2, "whistle") is None
+    assert resources.static_problem(no_limits(), 1, "whistle") is None
     assert resources.static_problem(no_limits(), 1, "nemotron-en") is None
     # Half the host caps both defaults: 4 CPUs on 8, 3 GiB of RAM on 6 for Nemotron.
     nemotron = resources.apply_budgets(no_limits(host_gib=6), "nemotron-en")
@@ -301,15 +301,70 @@ def test_admin_set_limits_always_win_over_defaults():
                                    "nemotron-en")["memoryLimitBytes"] == 3 * GIB
 
 
-def test_whistle_is_refused_below_its_cpu_minimum_only_on_a_default_budget():
-    # A 2-CPU host spares 1 CPU by default, under Whistle's 2-CPU minimum: refused with
-    # the fix named. An explicit 1-CPU quota keeps the pre-D-930 behavior (not blocked).
-    problem = resources.static_problem(no_limits(affinity=2), 1, "whistle")
-    assert "Whistle needs 2 CPUs" in problem and "docker update" in problem
-    explicit = {**no_limits(affinity=2), "cpuQuotaCpus": 1.0}
-    assert resources.static_problem(explicit, 1, "whistle") is None
-    # Nemotron's minimum is 1 CPU, so the same host runs it.
-    assert resources.static_problem(no_limits(affinity=2), 1, "nemotron-en") is None
+def fit(affinity, quota=None, engine_id="whistle"):
+    return resources.cpu_fit(quota, affinity, engine_id)
+
+
+@pytest.mark.parametrize(
+    "affinity,quota,whistle,nemotron",
+    [
+        (1, None, False, False),  # a default budget of 0
+        (2, None, False, False),
+        (2, 2.0, False, True),
+        (3, None, False, False),
+        (3, 3.0, True, True),
+        (4, None, False, True),  # 4-5 cores: Whistle, the default engine, needs a limit
+        (6, None, True, True),
+        (8, None, True, True),
+        (16, 2.0, False, True),
+        (16, 2.5, False, True),  # a fractional limit counts down
+        (16, 4.0, True, True),
+    ],
+)
+def test_every_engine_keeps_a_cpu_for_the_main_process(affinity, quota, whistle, nemotron):
+    # D-930: the budget is cpu.max when set, else half the host's cores (at most 4), and
+    # one CPU of it stays with the main process, whichever source the budget has.
+    assert fit(affinity, quota).fits is whistle
+    assert fit(affinity, quota, "nemotron-en").fits is nemotron
+    for engine_id, fits in (("whistle", whistle), ("nemotron-en", nemotron)):
+        problem = resources.static_problem(
+            {**no_limits(affinity=affinity), "cpuQuotaCpus": quota}, 1, engine_id
+        )
+        assert (problem is None) is fits
+
+
+def test_a_cpu_refusal_names_the_split_and_a_command_that_fits_the_host():
+    four = fit(4)
+    assert resources.cpu_refusal(four) == (
+        "Whistle needs 3 CPUs: 2 for the engine and 1 for Cassini Live itself. Without a "
+        "CPU limit, Cassini Live takes half of this server's 4 cores: 2 CPUs"
+    )
+    assert resources.cpu_fix(four) == {
+        "text": "Set a CPU limit of 3",
+        "cpus": 3,
+        "command": "docker update --cpus=3 --memory=2g --memory-swap=2g --pids-limit=128 "
+        "nc_app_cassini_live",
+        "note": "That is 3 of this server's 4 cores, more than half: Talk and Nextcloud will "
+        "compete with captions for CPU.",
+    }
+    # A limit is raised, not set; on a large host there is no more-than-half note.
+    raised = resources.cpu_fix(fit(16, 2.5))
+    assert raised["text"] == "Raise the CPU limit to 3" and raised["note"] is None
+    assert "--cpus=3 --memory=2g --memory-swap=2g" in raised["command"]
+    assert resources.cpu_fix(fit(16, 1.0, "nemotron-en"))["command"].startswith(
+        "docker update --cpus=2 --memory=3g --memory-swap=3g "
+    )
+    assert resources.cpu_refusal(fit(16, 2.5)).endswith(
+        "The container's CPU limit is 2.5 CPUs, which counts as 2"
+    )
+    # Never a command for more CPUs than the host has.
+    two = fit(2)
+    assert resources.cpu_fix(two) is None
+    assert resources.cpu_refusal(two).endswith("This server has 2 cores, so Whistle can't run here")
+    assert resources.cpu_fix(fit(2, None, "nemotron-en"))["command"].startswith(
+        "docker update --cpus=2 "
+    )
+    assert resources.cpu_refusal(fit(8)) is None and resources.cpu_fix(fit(8)) is None
 
 
 def test_advice_names_the_command_when_limits_are_missing():

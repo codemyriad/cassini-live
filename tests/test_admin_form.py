@@ -46,7 +46,7 @@ def card(engine_id, **changes):
             "memoryLimitMiB": req.min_memory_mib,
             "recommendedMemoryLimitMiB": req.recommended_memory_mib,
             "hostMemoryMiB": 5120,
-            "cpuQuota": req.min_cpu_quota,
+            "cpuQuota": catalog.min_cpu_budget(engine_id),
             "downloadBytes": engine.asset.download_bytes if engine.asset else 0,
             "diskBytes": catalog.download_disk_bytes(engine_id),
             "cpuFlags": list(req.cpu_flags),

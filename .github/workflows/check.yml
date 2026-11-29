@@ -74,11 +74,11 @@ jobs:
       - run: >-
           docker run --rm --network none --entrypoint python cassini-live:test
           -c 'import needle; needle.Whistle(weights="/opt/whistle/whistle.cact"); print("Whistle ready offline")'
-      # D-930: without cgroup limits the service runs on default budgets instead of
-      # blocking, and /status names the defaults as such.
-      - name: Load the engine on default budgets without cgroup limits
+      # D-930: missing limits run on default budgets, and one CPU of every budget stays
+      # with the main process. A 3-CPU limit fits Whistle (2 + 1) with memory on its default.
+      - name: Load the engine on a fitting CPU limit with memory on its default budget
         run: |
-          docker run --rm -i --network none --entrypoint python cassini-live:test - <<'EOF'
+          docker run --rm -i --network none --cpus=3 --entrypoint python cassini-live:test - <<'EOF'
           import asyncio
 
           from cassini_live import catalog, engines
@@ -102,9 +102,48 @@ jobs:
                   budgets = status["budgets"]
                   print(status["state"], status["reason"], budgets)
                   assert status["state"] == "ready", status["reason"]
-                  assert budgets["cpuSource"] == "default", budgets
+                  assert budgets["cpuSource"] == "kernel" and budgets["cpus"] == 3, budgets
                   assert budgets["memorySource"] == "default", budgets
-                  assert budgets["kernelLimits"]["cpus"] is None and pool.workers
+                  assert budgets["kernelLimits"]["memoryBytes"] is None and pool.workers
+              finally:
+                  await controller.close()
+
+          asyncio.run(main())
+          EOF
+      # Without any limit the default budget is half the cores: Whistle needs 6 of them, so
+      # a smaller runner refuses it with a command that fits the host, and loads nothing.
+      - name: Refuse or load Whistle on the default CPU budget as the host allows
+        run: |
+          docker run --rm -i --network none --entrypoint python cassini-live:test - <<'EOF'
+          import asyncio
+
+          from cassini_live import catalog, engines
+          from cassini_live.capacity import CapacityAssessment
+          from cassini_live.config import Config
+          from cassini_live.resources import cpu_fit, limits, snapshot
+          from cassini_live.safety import SafetyController
+
+          async def main():
+              data = snapshot()
+              fit = cpu_fit(data["cpuQuotaCpus"], data["affinityCpus"], "whistle")
+              cpus = limits()["effectiveCpus"]
+              pool = engines.create_backend(
+                  "whistle",
+                  size=catalog.worker_ceiling("whistle", cpus),
+                  weights=Config.from_env().weights,
+                  threads=catalog.engine_threads(cpus),
+              )
+              controller = SafetyController(pool, CapacityAssessment(pool))
+              try:
+                  await controller.start()
+                  status = controller.status()
+                  print(fit, status["state"], status["reason"])
+                  assert fit.source == "default", fit
+                  if fit.fits:
+                      assert status["state"] == "ready", status["reason"]
+                  else:
+                      assert status["state"] == "blocked" and not pool.workers, status
+                      assert status["reason"].startswith("Whistle needs 3 CPUs"), status
               finally:
                   await controller.close()
 

@@ -3,6 +3,7 @@
 import logging
 import math
 import os
+from dataclasses import dataclass
 from pathlib import Path
 
 from . import catalog
@@ -16,17 +17,113 @@ SUPERVISOR_MARGIN_MIB = 128
 # D-930: a default budget stands in for a missing kernel limit, so a store install runs
 # without `docker update`. An administrator's limit always wins for its resource; defaults
 # only fill gaps, so a configured install keeps today's behavior to the byte.
-CPU_BUDGET_CAP = 4.0  # the runbook's --cpus=4; also capped at half the host's CPUs
+CPU_BUDGET_CAP = 4  # the runbook's --cpus=4; also capped at half the host's CPUs
 PIDS_BUDGET = 128  # the runbook's --pids-limit; watched, never enforced by us
-# Shown wherever we advise enforcement; matches docs/install.md and the runbook.
-LIMITS_COMMAND = "docker update --cpus=4 --memory=2g --memory-swap=2g --pids-limit=128 <container>"
+CONTAINER = "nc_app_cassini_live"  # AppAPI names the container after the app id
 _stat_warned = False
 
 
 def default_cpu_budget(affinity):
-    """CPU budget when cpu.max is missing: at most the runbook's 4, at most half the
-    reachable CPUs (advice() asks an administrator for the same), never below 1."""
-    return max(1.0, min(CPU_BUDGET_CAP, affinity / 2))
+    """CPU budget when cpu.max is missing: half the reachable CPUs, rounded down, at most the
+    runbook's 4. It is 0 on a 1-CPU host: nothing fits, and static_problem says so."""
+    return min(CPU_BUDGET_CAP, affinity // 2)
+
+
+def limits_command(engine_id, cpus):
+    """The `docker update` that gives the engine `cpus` CPUs and its recommended memory."""
+    memory = f"{catalog.get(engine_id).requirements.recommended_memory_mib // 1024}g"
+    return (
+        f"docker update --cpus={cpus:g} --memory={memory} --memory-swap={memory} "
+        f"--pids-limit={PIDS_BUDGET} {CONTAINER}"
+    )
+
+
+@dataclass(frozen=True)
+class CpuFit:
+    """How an engine fits the CPU budget: the kernel's cpu.max when set, else the default,
+    within the reachable CPUs and counted in whole CPUs (--cpus=2.5 sizes as 2). One CPU of
+    it stays with the main process (catalog.MAIN_PROCESS_CPUS)."""
+
+    engine_id: str
+    need: int  # catalog.min_cpu_budget
+    budget: int
+    source: str  # "kernel" or "default"
+    quota: float | None  # the kernel's cpu.max in CPUs, when set
+    host: int  # reachable CPUs (affinity)
+
+    @property
+    def fits(self):
+        return self.budget >= self.need
+
+    @property
+    def fixable(self):
+        return self.host >= self.need
+
+
+def cpu_fit(quota, affinity, engine_id):
+    affinity = affinity or 1
+    budget = min(affinity, quota) if quota else default_cpu_budget(affinity)
+    return CpuFit(
+        engine_id=engine_id,
+        need=catalog.min_cpu_budget(engine_id),
+        budget=math.floor(budget + 1e-9),
+        source="kernel" if quota else "default",
+        quota=quota,
+        host=affinity,
+    )
+
+
+def snapshot_cpu_fit(data, engine_id):
+    return cpu_fit(data.get("cpuQuotaCpus"), data.get("affinityCpus"), engine_id)
+
+
+def _count(n, one, many):
+    return f"{n:g} {one if n == 1 else many}"
+
+
+def cpu_refusal(fit):
+    """Why the engine does not fit the CPU budget, or None; no closing period."""
+    if fit.fits:
+        return None
+    engine = catalog.get(fit.engine_id)
+    text = (
+        f"{engine.name} needs {_count(fit.need, 'CPU', 'CPUs')}: "
+        f"{engine.requirements.engine_cpus} for the engine and "
+        f"{catalog.MAIN_PROCESS_CPUS} for Cassini Live itself. "
+    )
+    if not fit.fixable:
+        return text + (
+            f"This server has {_count(fit.host, 'core', 'cores')}, so {engine.name} can't run here"
+        )
+    if fit.source == "default":
+        return text + (
+            f"Without a CPU limit, Cassini Live takes half of this server's "
+            f"{_count(fit.host, 'core', 'cores')}: {_count(fit.budget, 'CPU', 'CPUs')}"
+        )
+    text += f"The container's CPU limit is {_count(fit.quota, 'CPU', 'CPUs')}"
+    if fit.quota != fit.budget:
+        return text + f", which counts as {fit.budget}"
+    return text
+
+
+def cpu_fix(fit):
+    """The command that makes the engine fit, or None when it fits or the host is too small.
+    A note warns when the limit takes more than half the host."""
+    if fit.fits or not fit.fixable:
+        return None
+    lead = "Raise the CPU limit to" if fit.source == "kernel" else "Set a CPU limit of"
+    note = None
+    if fit.need > fit.host / 2:
+        note = (
+            f"That is {fit.need} of this server's {fit.host} cores, more than half: Talk and "
+            "Nextcloud will compete with captions for CPU."
+        )
+    return {
+        "text": f"{lead} {fit.need}",
+        "cpus": fit.need,
+        "command": limits_command(fit.engine_id, fit.need),
+        "note": note,
+    }
 
 
 def default_memory_budget(engine_id, host_bytes):
@@ -242,7 +339,9 @@ def apply_budgets(data, engine_id):
     data = dict(data)
     affinity = data.get("affinityCpus") or 1
     cpu = data.get("cpuQuotaCpus")
-    cpu_budget = cpu if cpu else data.get("cpuBudgetCpus") or default_cpu_budget(affinity)
+    cpu_budget = cpu if cpu else data.get("cpuBudgetCpus")
+    if cpu_budget is None:
+        cpu_budget = default_cpu_budget(affinity)
     data["cpuBudgetCpus"], data["cpuBudgetSource"] = cpu_budget, "kernel" if cpu else "default"
     data["effectiveCpus"] = min(affinity, cpu_budget)
     if "memoryKernelLimitBytes" not in data:
@@ -273,21 +372,16 @@ def static_problem(data, workers, engine_id="whistle"):
 
     Since D-930, missing kernel limits no longer block: a default budget stands in
     (apply_budgets) and advice() names the command that enforces the real thing. What
-    still blocks is a configuration no budget can satisfy: a worker count over the CPU
-    ceiling, the engine's memory floor over the budget, and a CPU budget under the
-    engine's minimum. For Whistle the minimum blocks only a default budget: an
-    administrator's explicit quota keeps the pre-D-930 behavior."""
+    still blocks is a configuration no budget can satisfy: a CPU budget under the engine's
+    minimum (cpu_refusal, for either budget source, checked before anything is sized), a
+    worker count over the CPU ceiling and the engine's memory floor over the budget."""
+    if problem := cpu_refusal(snapshot_cpu_fit(data, engine_id)):
+        return problem
     data = apply_budgets(data, engine_id)
-    cpu, memory = data["cpuBudgetCpus"], data["memoryLimitBytes"]
+    cpu, memory = data["effectiveCpus"], data["memoryLimitBytes"]
     engine = catalog.get(engine_id)
     needs = engine.requirements
     if engine.kind == "worker_pool":
-        if data["cpuBudgetSource"] == "default" and cpu < needs.min_cpu_quota:
-            return (
-                f"{engine.name} needs {needs.min_cpu_quota:g} CPUs and this host spares "
-                f"only {cpu:g} without a CPU limit: set one ({LIMITS_COMMAND}) "
-                "or switch to Nemotron"
-            )
         if not 1 <= workers <= catalog.worker_ceiling(engine_id, cpu):
             return "Requested recognition workers exceed the CPU budget (maximum four)"
         if memory < (384 + workers * 192) * MIB:
@@ -295,8 +389,6 @@ def static_problem(data, workers, engine_id="whistle"):
         return None
     if not 1 <= workers <= catalog.worker_ceiling(engine_id, cpu):
         return f"Requested simultaneous speakers exceed the CPU budget for {engine.name}"
-    if cpu < needs.min_cpu_quota:
-        return f"{engine.name} needs a CPU quota of at least {needs.min_cpu_quota:g} CPU"
     if memory < catalog.memory_floor_mib(engine_id, workers) * MIB:
         return (
             f"The memory budget is too small for {engine.name}: set at least "
@@ -306,27 +398,35 @@ def static_problem(data, workers, engine_id="whistle"):
     return None
 
 
-def advice(data):
+def advice(data, engine_id=catalog.DEFAULT_ENGINE):
     """Installation advice that never blocks captions (0.8.0 Decision 5, widened by D-930):
-    missing kernel limits are advised back with the command that sets them, and the
-    comfort rules stay advice. Reads kernel values, so it accepts raw or budget-applied
-    snapshots alike."""
+    missing kernel limits are advised back with the command that sets them for this engine
+    and host, and the comfort rules stay advice. Reads kernel values, so it accepts raw or
+    budget-applied snapshots alike."""
     notes = []
     cpu, processes = data.get("cpuQuotaCpus"), data.get("pidsLimit")
     memory = data.get("memoryKernelLimitBytes", data.get("memoryLimitBytes"))
     swap = data.get("swapLimitBytes")
+    affinity = data.get("affinityCpus") or 1
     if not cpu or not memory or not processes:
-        notes.append(
-            "No enforced container limits; captions run on a default budget. Kernel "
-            f"limits protect the call even if captions misbehave: {LIMITS_COMMAND}"
-        )
+        note = "No enforced container limits; captions run on a default budget"
+        # An engine that does not fit gets its command from cpu_fix with the refusal.
+        fit = snapshot_cpu_fit(data, engine_id)
+        if fit.fits:
+            # A set cpu.max is kept: the command only fills in what is missing.
+            command = limits_command(engine_id, cpu or fit.budget)
+            note += f". Kernel limits protect the call even if captions misbehave: {command}"
+        notes.append(note)
     if swap != 0:
         notes.append(
             "Disable container swap (set --memory-swap equal to --memory): a swapped "
             "caption engine stalls and its paging slows the whole host"
         )
-    if cpu and cpu > (data.get("affinityCpus") or 1) / 2:
-        notes.append("Reserve at least half the available CPU capacity for the host")
+    if cpu and cpu > affinity / 2:
+        notes.append(
+            f"The CPU limit gives Cassini Live {cpu:g} of this server's {affinity} cores, more "
+            "than half: Talk and Nextcloud compete with captions for CPU"
+        )
     host_memory = data.get("hostMemoryBytes")
     if memory and (not host_memory or memory > host_memory / 2):
         notes.append("Reserve at least half the host memory outside the caption container")

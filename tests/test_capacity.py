@@ -160,11 +160,11 @@ def test_cpu_quota_limits_default_workers(tmp_path, monkeypatch):
 @pytest.mark.parametrize("leftover", ["2", "abc", "99", "0", ""])
 def test_a_leftover_workers_setting_is_ignored(leftover, monkeypatch, caplog):
     # Deploy options registered before 0.8.2 may still carry CASSINI_LIVE_WORKERS.
-    monkeypatch.setattr("cassini_live.config.limits", lambda: {"effectiveCpus": 4.0})
+    monkeypatch.setattr("cassini_live.config.limits", lambda: {"effectiveCpus": 5.0})
     monkeypatch.setenv("CASSINI_LIVE_WORKERS", leftover)
     with caplog.at_level(logging.INFO, logger="cassini_live.config"):
         config = Config.from_env()
-    assert config.workers == catalog.worker_ceiling(catalog.DEFAULT_ENGINE, 4.0) == 2
+    assert config.workers == catalog.worker_ceiling(catalog.DEFAULT_ENGINE, 5.0) == 2
     notes = [r for r in caplog.records if "CASSINI_LIVE_WORKERS" in r.getMessage()]
     assert [(r.levelno, r.getMessage()) for r in notes] == [
         (

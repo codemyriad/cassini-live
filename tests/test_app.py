@@ -214,7 +214,7 @@ async def test_restart_restores_enabled_state_and_preloads_workers():
     app = create_app(config, pool, service, nc_factory=Nextcloud, safety_factory=safe_factory)
     async with app.router.lifespan_context(app):
         assert service.enabled
-        assert pool.idle.qsize() == pool.size == 2  # the CPU ceiling for SAFE limits
+        assert pool.idle.qsize() == pool.size == 1  # the CPU ceiling for SAFE limits
         service.discover.assert_awaited_once()
     assert pool.closed and not service.enabled
 

@@ -12,11 +12,19 @@ NEMOTRON = ("nemotron-en", "nemotron-multilingual")
 
 
 @pytest.mark.parametrize("workers", [1, 2, 3, 4])
-@pytest.mark.parametrize("cpus", [0.5, 1, 2, 3, 4, 7.5, 8, 40])
-def test_whistle_formulas_equal_the_previous_literals(workers, cpus):
+def test_whistle_memory_formulas_equal_the_previous_literals(workers):
     assert catalog.memory_floor_mib("whistle", workers) == 384 + 192 * workers
-    assert catalog.worker_ceiling("whistle", cpus) == min(4, max(1, int(cpus // 2)))
     assert catalog.download_disk_bytes("whistle") == 0
+
+
+def test_engines_keep_one_cpu_of_the_budget_for_the_main_process():
+    # D-930: a 2-thread Whistle worker plus the main process, or a 1-thread Nemotron plus it.
+    assert catalog.min_cpu_budget("whistle") == 3
+    assert all(catalog.min_cpu_budget(e) == 2 for e in NEMOTRON)
+    # Whistle workers of 2 CPUs each fill the budget left after the main process's CPU:
+    # 1 worker at the runbook's --cpus=4 and every capped default budget.
+    budgets = (3, 3.9, 4, 5, 6, 7, 8, 9, 40)
+    assert [catalog.worker_ceiling("whistle", b) for b in budgets] == [1, 1, 1, 2, 2, 3, 3, 4, 4]
 
 
 @pytest.mark.parametrize("engine_id", NEMOTRON)

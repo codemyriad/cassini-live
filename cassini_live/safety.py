@@ -20,7 +20,16 @@ from .diagnostics import process_usage
 from .load import THRESHOLDS, LoadGovernor, per_speaker_mib
 from .pool import CapacityError
 from .recovery import RecoveryJournal, RecoveryPolicy
-from .resources import BudgetWatch, advice, apply_budgets, snapshot, start_problem, static_problem
+from .resources import (
+    BudgetWatch,
+    advice,
+    apply_budgets,
+    cpu_refusal,
+    snapshot,
+    snapshot_cpu_fit,
+    start_problem,
+    static_problem,
+)
 
 LOGGER = logging.getLogger(__name__)
 # Trips 0.7.x had and 0.8.0 does not (its capacity check, CPU and memory pressure, limit
@@ -394,10 +403,14 @@ class SafetyController:
                 pause = self.policy.poll
                 try:
                     data = self._read()
-                    self.advice = advice(data)
-                    if self.pool.closed and data.get("effectiveCpus"):
-                        self._size_pool(data["effectiveCpus"])
-                    problem = static_problem(data, self.pool.size, self.engine_id)
+                    self.advice = advice(data, self.engine_id)
+                    # A budget under the engine's minimum (0 on a 1-CPU host) is refused
+                    # before anything is sized from it.
+                    problem = cpu_refusal(snapshot_cpu_fit(data, self.engine_id))
+                    if not problem:
+                        if self.pool.closed:
+                            self._size_pool(data["effectiveCpus"])
+                        problem = static_problem(data, self.pool.size, self.engine_id)
                     if not problem:
                         whistle = catalog.get(self.engine_id).kind == "worker_pool"
                         problem = start_problem(

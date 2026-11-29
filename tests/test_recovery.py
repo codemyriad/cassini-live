@@ -220,7 +220,7 @@ async def test_configuration_fix_recalculates_default_workers(harness):
         data.update(SAFE)
         await advance(guard, clock, 1)
         await until(lambda: guard.state == "ready")
-        assert pool.size == 2 and len(pool.workers) == 2
+        assert pool.size == 1 and len(pool.workers) == 1
     finally:
         await guard.close()
 
@@ -702,13 +702,14 @@ def test_the_journal_records_the_app_version(tmp_path):
 
 async def test_the_backend_always_follows_the_cpu_ceiling(harness, caplog):
     # 0.8.2: there is no explicit worker count; a backend built larger is sized to the
-    # CPU ceiling (Whistle on 4 CPUs seats 2) with no warning or advice.
+    # CPU ceiling (Whistle on 4 CPUs seats 1, keeping a CPU for the main process) with no
+    # warning or advice.
     guard, pool, data, clock = harness
     pool.size = 5
     try:
         await guard.start()
         await until(lambda: guard.state == "ready")
-        assert pool.size == 2 and guard.governor.ceiling == 2
+        assert pool.size == 1 and guard.governor.ceiling == 1
         assert not any("CASSINI_LIVE_WORKERS" in note for note in guard.status()["advice"])
         assert "CASSINI_LIVE_WORKERS" not in caplog.text
     finally:

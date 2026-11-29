@@ -717,7 +717,7 @@ class EngineManager:
                 "memoryLimitMiB": memory,
                 "recommendedMemoryLimitMiB": need.recommended_memory_mib,
                 "hostMemoryMiB": 2 * memory,
-                "cpuQuota": need.min_cpu_quota,
+                "cpuQuota": catalog.min_cpu_budget(engine_id),
                 "downloadBytes": asset.download_bytes if asset else 0,
                 "diskBytes": catalog.download_disk_bytes(engine_id),
                 "cpuFlags": list(need.cpu_flags),
