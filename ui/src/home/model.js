@@ -24,7 +24,7 @@ function talkStep(talk, status) {
   return { id: 'talk', title: 'Connect to Talk', done, detail, action: 'settings' }
 }
 
-function limitsStep(host, safety, talkDone) {
+function limitsStep(host, safety, talkDone, engines) {
   const set = Boolean(host?.cpuQuota) && Boolean(host?.memoryLimitBytes)
   // A configuration refusal (for example Whistle under its CPU minimum) names itself.
   const refused = talkDone && safety?.state === 'blocked' && safety?.phase === 'configuration'
@@ -35,7 +35,13 @@ function limitsStep(host, safety, talkDone) {
   let detail = 'Advised: give the container CPU, memory and process limits, and turn swap off, on the server that runs the container. Until then captions run on a default budget.'
   if (refused && safety.reason) detail = sentence(safety.reason)
   else if (done) detail = 'Limits are set.'
-  return { id: 'limits', title: 'Set container limits', done, advised, detail, action: 'limits-docs' }
+  // The engine in use doesn't fit the CPU budget: settings lists the fixes for this host.
+  const active = (engines || []).find((engine) => engine.active)
+  const cpu = refused && Boolean(active?.reasons?.some((reason) => reason.code === 'cpu_quota'))
+  return {
+    id: 'limits', title: 'Set container limits', done, advised, detail,
+    action: cpu ? 'settings' : 'limits-docs',
+  }
 }
 
 function engineStep(safety, earlierDone) {
@@ -83,7 +89,7 @@ export function viewModel({ status, admin }) {
   if (admin) {
     const talk = admin.talk || {}
     const first = talkStep(talk, status)
-    const second = limitsStep(admin.panel?.host, safety, first.done)
+    const second = limitsStep(admin.panel?.host, safety, first.done, admin.panel?.engines)
     const third = engineStep(safety, first.done && (second.done || second.advised))
     // One administrator block at a time: what is left to do, or, once captions
     // are ready, the facts and links.

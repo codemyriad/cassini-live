@@ -89,3 +89,18 @@ test('without container limits the card reads like a configured install', () => 
   assert.equal(refused.pill.text, 'Setup needed')
   assert.equal(refused.setup[1].detail, 'Whistle needs 3 CPUs.')
 })
+
+test('a CPU refusal sends the administrator to settings for the fix', () => {
+  const reason = 'Whistle needs 3 CPUs: 2 for the engine and 1 for Cassini Live itself'
+  const status = { ...fresh, enabled: true, signallingConfigured: true,
+    resourceSafety: { state: 'blocked', phase: 'configuration', reason, adminActionRequired: true } }
+  const engines = [{ id: 'whistle', active: true, reasons: [{ code: 'cpu_quota', message: `${reason}.` }] }]
+  const model = viewModel({ status, admin: { talk: talkOk, panel: { host: {}, engines } } })
+  assert.equal(model.pill.text, 'Setup needed')
+  assert.equal(model.setup[1].title, 'Set container limits')
+  assert.equal(model.setup[1].action, 'settings')
+  assert.equal(model.setup[1].detail, `${reason}.`)
+  // Any other configuration refusal keeps the install guide.
+  const memory = viewModel({ status, admin: { talk: talkOk, panel: { host: {}, engines: [{ id: 'whistle', active: true, reasons: [] }] } } })
+  assert.equal(memory.setup[1].action, 'limits-docs')
+})
