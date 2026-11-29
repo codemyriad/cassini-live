@@ -127,8 +127,6 @@ jobs:
       - name: Configure Nextcloud for the Live deployment
         run: |
           set -euo pipefail
-          # The harness's AppAPI phase only runs for its own ExApp mode;
-          # dev_harness.py requires the app enabled.
           docker exec -u www-data spreedtest-nextcloud-1 php occ app:enable app_api
           # local-http harness mode leaves overwrite.cli.url unset, and
           # dev_harness.py requires it to equal its --public-url. This is the
