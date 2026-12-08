@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from nc_py_api.ex_app.ui.settings import SettingsField, SettingsFieldType, SettingsForm
 
 from . import catalog
+from .config import LANGUAGE_NAMES
 
 FORM_ID = "cassini_live_engine"
 SECTION_ID = "ai"
@@ -33,15 +34,6 @@ STEPS = {
     "stopping": "stopping captions",
     "loading": "loading the engine",
     "rolling_back": "rolling back",
-}
-LANGUAGE_NAMES = {
-    "en": "English",
-    "de": "German",
-    "fr": "French",
-    "es": "Spanish",
-    "it": "Italian",
-    "nl": "Dutch",
-    "pl": "Polish",
 }
 # States in which selecting the previous engine cancels; the settings page offers Cancel in
 # the same ones (validating has no task to cancel yet, a rollback cannot be stopped).
@@ -151,8 +143,9 @@ def option_label(card: dict, panel: dict) -> str:
             state = "in use until the switch finishes (select to cancel)"
         return _cut(f"{card['name']} — {state}", MAX_LABEL)
     if card.get("deferred"):
-        return _cut(f"{card['name']} — selected; returns after a restart with suitable limits",
-                    MAX_LABEL)
+        return _cut(
+            f"{card['name']} — selected; returns after a restart with suitable limits", MAX_LABEL
+        )
     if not card.get("active") and not card.get("eligible") and not card.get("advisory"):
         return _cut(f"{card['name']} — unavailable: {_reason_phrase(reasons)}", MAX_LABEL)
     if card.get("active"):
@@ -171,8 +164,10 @@ def _refusal(panel):
     refusal = panel.get("lastRefusal")
     if not refusal:
         return []
-    parts = [f"Not applied: {_name(panel, refusal.get('engine'))}.",
-             _sentence(refusal.get("message", ""))]
+    parts = [
+        f"Not applied: {_name(panel, refusal.get('engine'))}.",
+        _sentence(refusal.get("message", "")),
+    ]
     reasons = refusal.get("reasons") or []
     if reasons:
         parts.append(_sentence(reasons[0].get("message", "")))
@@ -247,7 +242,8 @@ def _engine_field(panel):
         title="Speech engine",
         type=SettingsFieldType.RADIO,
         default=(
-            switch["target"] if _busy(panel) and switch.get("target")
+            switch["target"]
+            if _busy(panel) and switch.get("target")
             else panel.get("selected") or panel["active"]
         ),
         options=options,

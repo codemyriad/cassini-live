@@ -218,7 +218,74 @@ progress {
   accent-color: var(--primary);
 }
 
-/* Engine cards */
+/* Engine comparison guide and cards */
+.compare-guide {
+  margin: 12px 0 16px;
+  padding: 14px 16px;
+  background: var(--bg-dark);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-large);
+}
+.compare-guide h3 { font-size: 1rem; margin: 0 0 8px; }
+.guide-list {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: 0.94rem;
+}
+.table-scroll { overflow-x: auto; margin-top: 8px; }
+.compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.compare-table th, .compare-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.compare-table thead th {
+  font-size: 0.825rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  background: var(--bg-dark);
+}
+.compare-table tbody tr:last-child th,
+.compare-table tbody tr:last-child td { border-bottom: 0; }
+.compare-table tbody tr.is-active { background: var(--bg-dark); }
+.compare-table tbody th { font-weight: 600; white-space: nowrap; }
+
+.card-guidance {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 0.92rem;
+}
+.guidance-heading {
+  margin: 0 0 2px;
+  font-size: 0.825rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.guidance-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 3px;
+}
+.lang-note { font-size: 0.9em; }
+.lang-details { margin-top: 4px; font-size: 0.9rem; }
+.lang-details summary { cursor: pointer; color: var(--link); }
+.lang-details p { margin: 4px 0 0; }
+
 .cards {
   list-style: none;
   padding: 0;

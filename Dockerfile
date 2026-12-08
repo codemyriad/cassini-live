@@ -4,12 +4,13 @@ COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
-COPY scripts/prepare_assets.py scripts/prepare_model.py scripts/prepare_vad.py scripts/
+COPY scripts/prepare_assets.py scripts/prepare_model.py scripts/prepare_vad.py scripts/prepare_crispasr.py scripts/
 ENV NEEDLE_TELEMETRY=0 DO_NOT_TRACK=1
 RUN --mount=type=cache,target=/var/cache/cassini-models \
     export CASSINI_BUILD_MODEL_CACHE=/var/cache/cassini-models \
     && .venv/bin/python scripts/prepare_model.py /opt/whistle \
-    && .venv/bin/python scripts/prepare_vad.py /opt/whistle
+    && .venv/bin/python scripts/prepare_vad.py /opt/whistle \
+    && .venv/bin/python scripts/prepare_crispasr.py /opt/crispasr
 
 # HaRP's client includes Nextcloud's metadata authentication extension.
 ARG TARGETARCH
@@ -27,6 +28,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
 COPY --from=build /opt/whistle /opt/whistle
+COPY --from=build /opt/crispasr /opt/crispasr
 COPY --from=build /usr/local/bin/frpc /usr/local/bin/frpc
 COPY cassini_live cassini_live
 COPY scripts/entrypoint.py scripts/entrypoint.py
@@ -37,6 +39,7 @@ COPY LICENSES LICENSES
 ENV PATH="/app/.venv/bin:$PATH" APP_HOST=0.0.0.0 APP_PORT=8080 \
     NEEDLE_TELEMETRY=0 DO_NOT_TRACK=1 HF_HUB_OFFLINE=1 ORT_DISABLE_TELEMETRY=1 \
     NEEDLE3_LIB_PATH=/opt/whistle/libneedle3.so \
+    CASSINI_CRISPASR_DIR=/opt/crispasr \
     CASSINI_LIVE_WEIGHTS=/opt/whistle/whistle.cact \
     CASSINI_WHISTLE_CPU_SHIM=/opt/whistle/libcassini_cpu_limit.so \
     CASSINI_WHISTLE_THREADS=2 PYTHONDONTWRITEBYTECODE=1

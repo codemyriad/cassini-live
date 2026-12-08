@@ -6,7 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 from nc_py_api.ex_app.integration_fastapi import anc_app
 
-from cassini_live import __version__
+from cassini_live import __version__, catalog
 from cassini_live.app import create_app
 from cassini_live.config import Config, websocket_url
 from cassini_live.pool import WorkerPool
@@ -96,7 +96,8 @@ def test_native_routes_answer_as_the_upstream_provider_does(headers):
         },
     )
     assert call("call/leave", {"roomToken": "room1"}) == (
-        200, {"message": "Leave call request processed."}
+        200,
+        {"message": "Leave call request processed."},
     )
     # A malformed body is FastAPI's own 422 on both sides.
     for route in ("call/transcribe", "call/set-language", "call/leave"):
@@ -105,11 +106,13 @@ def test_native_routes_answer_as_the_upstream_provider_does(headers):
 
     service.clients["room1"] = Room()
     assert call("call/set-language", {"roomToken": "room1", "langId": "fr"}) == (
-        200, {"message": "Language set successfully for the call"}
+        200,
+        {"message": "Language set successfully for the call"},
     )
     service.request.side_effect = RuntimeError("boom")
     assert call("call/transcribe", req) == (
-        500, {"error": "Failed to process transcription or translation request."}
+        500,
+        {"error": "Failed to process transcription or translation request."},
     )
     service.request.side_effect = SpreedClientException("no signalling")
     status, body = call("call/transcribe", req)
@@ -126,24 +129,28 @@ def test_translation_is_answered_as_not_available(headers):
 
     listed = client.get("/api/v1/translation/languages?roomToken=room1", headers=headers)
     assert (listed.status_code, listed.json()) == (
-        550, {"error": "A fatal error occurred while fetching translation languages."}
+        550,
+        {"error": "A fatal error occurred while fetching translation languages."},
     )
     assert client.get("/api/v1/translation/languages", headers=headers).status_code == 422
     req = {"roomToken": "room1", "ncSessionId": "session1", "langId": "en"}
     assert target(req) == (
-        404, {"error": "No SpreedClient for room token room1, cannot set target language"}
+        404,
+        {"error": "No SpreedClient for room token room1, cannot set target language"},
     )
     room = service.clients["room1"] = Room()
     # The status Talk reads as "translation is not supported".
     assert target(req) == (550, {"error": "Translation is not supported"})
     assert target({**req, "langId": "de"}) == (
-        400, {"error": "Target language 'de' is the same as the original language 'de'"}
+        400,
+        {"error": "Target language 'de' is the same as the original language 'de'"},
     )
     status, body = target({**req, "ncSessionId": "session2"})
     assert status == 412 and "session2" in body["error"]
     # Turning translation off puts the session back on captions in the spoken language.
     assert target({"roomToken": "room1", "ncSessionId": "session2"}) == (
-        200, {"message": "Target translation language set successfully for the participant."}
+        200,
+        {"message": "Target translation language set successfully for the participant."},
     )
     assert "session2" in room.targets
 
@@ -302,7 +309,8 @@ def make_engine_app(engine_id):
     "engine, languages",
     [
         ("whistle", {"auto", "en", "de", "fr", "es", "it", "nl", "pl"}),
-        ("nemotron-multilingual", {"auto", "en", "de", "fr", "es", "it", "nl", "pl"}),
+        ("nemotron-multilingual", {"auto", *catalog.NEMOTRON_MULTILINGUAL_LANGUAGES}),
+        ("cohere-transcribe-2-nano", {"auto", *catalog.COHERE_LANGUAGES}),
         ("nemotron-en", {"auto", "en"}),
     ],
 )
@@ -316,6 +324,18 @@ def test_languages_follow_the_active_engine(headers, engine, languages):
     assert status["engine"]["id"] == engine and status["engine"]["switchState"] == "idle"
     assert status["languages"] == status["engine"]["languages"]
     assert status["engine"]["name"] == status["model"]
+
+
+def test_cohere_engine_accepts_arabic_and_refuses_ukrainian(headers):
+    app, _ = make_engine_app("cohere-transcribe-2-nano")
+    client = TestClient(app)
+    req = {"roomToken": "room1", "ncSessionId": "session1", "langId": "uk"}
+    assert client.post("/api/v1/call/transcribe", headers=headers, json=req).status_code == 400
+    req["langId"] = "ar"
+    assert client.post("/api/v1/call/transcribe", headers=headers, json=req).status_code == 200
+    supported = client.get("/api/v1/languages", headers=headers).json()
+    assert supported["ar"]["metadata"]["rtl"] is True
+    assert supported["zh"]["metadata"]["separator"] == ""
 
 
 def test_english_engine_refuses_other_languages(headers):

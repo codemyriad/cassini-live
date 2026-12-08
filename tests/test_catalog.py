@@ -9,6 +9,7 @@ from cassini_live import catalog, config
 
 ROOT = Path(__file__).resolve().parent.parent
 NEMOTRON = ("nemotron-en", "nemotron-multilingual")
+SHARED_HOSTS = (*NEMOTRON, "cohere-transcribe-2-nano")
 
 
 @pytest.mark.parametrize("workers", [1, 2, 3, 4])
@@ -20,7 +21,7 @@ def test_whistle_memory_formulas_equal_the_previous_literals(workers):
 def test_engines_keep_one_cpu_of_the_budget_for_the_main_process():
     # D-930: a 2-thread Whistle worker plus the main process, or a 1-thread Nemotron plus it.
     assert catalog.min_cpu_budget("whistle") == 3
-    assert all(catalog.min_cpu_budget(e) == 2 for e in NEMOTRON)
+    assert all(catalog.min_cpu_budget(e) == 2 for e in SHARED_HOSTS)
     # Whistle workers of 2 CPUs each fill the budget left after the main process's CPU:
     # 1 worker at the runbook's --cpus=4 and every capped default budget.
     budgets = (3, 3.9, 4, 5, 6, 7, 8, 9, 40)
@@ -44,8 +45,9 @@ def test_engine_threads_leave_one_cpu_of_the_quota_free():
     assert [catalog.engine_threads(c) for c in quotas] == [1, 1, 1, 1, 2, 3, 4]
 
 
-def test_shared_host_floor_matches_its_derivation():
-    r = catalog.get("nemotron-en").requirements
+@pytest.mark.parametrize("engine_id", ("nemotron-en", "cohere-transcribe-2-nano"))
+def test_shared_host_floor_matches_its_derivation(engine_id):
+    r = catalog.get(engine_id).requirements
     streams = r.stream_mib * catalog.MAX_STREAMS + r.batch_mib * r.max_batch
     steady = r.base_mib + r.model_mib + streams
     assert r.min_memory_mib == -(-int(steady / 0.7) // 256) * 256
@@ -53,16 +55,41 @@ def test_shared_host_floor_matches_its_derivation():
 
 def test_engines_are_consistent():
     assert catalog.DEFAULT_ENGINE in catalog.ENGINES
-    assert list(catalog.ENGINES) == ["whistle", "nemotron-en", "nemotron-multilingual"]
+    assert list(catalog.ENGINES) == [
+        "whistle",
+        "nemotron-en",
+        "nemotron-multilingual",
+        "cohere-transcribe-2-nano",
+    ]
     for engine_id, engine in catalog.ENGINES.items():
         assert engine.id == engine_id and catalog.get(engine_id) is engine
         assert set(engine.languages) <= set(config.LANGUAGE_NAMES)
         # Memory is measured; CPU stays provisional until a Cassini capacity run.
         assert engine.requirements.provisional or engine_id == "whistle"
+        assert engine.streaming_mode and engine.language_note
+        assert engine.best_for and engine.tradeoffs
     assert catalog.get("nemotron-en").languages == ("en",)
     assert not catalog.get("nemotron-en").automatic_language
+    cohere = catalog.get("cohere-transcribe-2-nano")
+    assert cohere.automatic_language and len(cohere.languages) == 14
+    assert "uk" not in cohere.languages and "uk" in catalog.get("nemotron-multilingual").languages
+    assert cohere.requirements.min_memory_mib == 1280
+    assert cohere.host_module == "cassini_live.cohere_host"
     with pytest.raises(KeyError):
         catalog.get("nope")
+
+
+def test_cohere_nano_gguf_pin():
+    cohere = catalog.get("cohere-transcribe-2-nano")
+    asset = cohere.asset
+    assert len(asset.files) == 1
+    (gguf,) = asset.files
+    assert not gguf.compressed
+    assert gguf.name == "cohere-transcribe-2-nano-q4_k.gguf"
+    assert re.fullmatch(r"[0-9a-f]{64}", gguf.sha256) and gguf.size == 283641920
+    assert gguf.download_bytes == gguf.size and gguf.download_sha256 == gguf.sha256
+    assert "9a191d6b52e9f34aeb69411cb801c0ec4931f857" in gguf.url
+    assert asset.download_bytes == asset.extracted_bytes == gguf.size
 
 
 @pytest.mark.parametrize("engine_id", NEMOTRON)
@@ -103,11 +130,12 @@ REFERENCE = ROOT / "local/stt-eval/models"
 REFERENCE_DIRS = {
     "nemotron-en": "nemotron-speech-streaming-en-0.6b-int8-v2",
     "nemotron-multilingual": "nemotron-3.5-asr-streaming-0.6b-int8-v2",
+    "cohere-transcribe-2-nano": "cohere-transcribe-2.0-nano-q4_k",
 }
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("engine_id", NEMOTRON)
+@pytest.mark.parametrize("engine_id", SHARED_HOSTS)
 def test_reference_copies_match_the_pins(engine_id):
     """Reads about 650 MB per model; loads nothing, so it needs no memory cap."""
     asset = catalog.get(engine_id).asset

@@ -24,7 +24,11 @@
   };
   var LANGUAGE_NAMES = {
     en: "English", de: "German", fr: "French", es: "Spanish", it: "Italian", nl: "Dutch",
-    pl: "Polish"
+    pl: "Polish", pt: "Portuguese", el: "Greek", ar: "Arabic", zh: "Chinese", ja: "Japanese",
+    ko: "Korean", vi: "Vietnamese", uk: "Ukrainian", ru: "Russian", bg: "Bulgarian",
+    cs: "Czech", da: "Danish", et: "Estonian", fi: "Finnish", he: "Hebrew", hi: "Hindi",
+    hr: "Croatian", hu: "Hungarian", lt: "Lithuanian", lv: "Latvian", no: "Norwegian",
+    ro: "Romanian", sk: "Slovak", sl: "Slovenian", sv: "Swedish", th: "Thai", tr: "Turkish"
   };
   var REMOVABLE = ["ready", "partial", "corrupt"];
   var FAST_MS = 2000;
@@ -802,6 +806,20 @@
     c.summary = el("p", { className: "summary" });
     li.appendChild(c.summary);
 
+    c.guidance = el("div", { className: "card-guidance" });
+    c.bestForBox = el("div", { className: "guidance-group" });
+    c.bestForBox.appendChild(el("p", { className: "guidance-heading" }, "Why choose it"));
+    c.bestFor = el("ul", { className: "guidance-list" });
+    c.bestForBox.appendChild(c.bestFor);
+    c.tradeoffsBox = el("div", { className: "guidance-group" });
+    c.tradeoffsBox.appendChild(el("p", { className: "guidance-heading" }, "Trade-offs"));
+    c.tradeoffs = el("ul", { className: "guidance-list" });
+    c.tradeoffsBox.appendChild(c.tradeoffs);
+    c.guidance.appendChild(c.bestForBox);
+    c.guidance.appendChild(c.tradeoffsBox);
+    c.guidance.hidden = true;
+    li.appendChild(c.guidance);
+
     c.reasons = el("ul", { id: "reasons-" + id, className: "reasons" });
     c.reasons.hidden = true;
     li.appendChild(c.reasons);
@@ -809,6 +827,7 @@
     var dl = el("dl", { className: "facts card-facts" });
     c.languages = factRow(dl, "Languages");
     c.accuracy = factRow(dl, "Accuracy");
+    c.streaming = factRow(dl, "Live previews");
     c.requirements = factRow(dl, "Requirements");
     c.split = factRow(dl, "On this server");
     c.modelRow = factRow(dl, "Model files");
@@ -931,9 +950,91 @@
     }
   }
 
+  function renderLanguages(cell, engine) {
+    var codes = engine.languages || [];
+    var names = codes.map(function (code) { return LANGUAGE_NAMES[code] || code; });
+    var auto = engine.automaticLanguage ? " + automatic detection" : "";
+    var key = codes.join(",") + "|" + auto + "|" + (engine.languageNote || "");
+    if (cell.getAttribute("data-key") === key) { return; }
+    cell.setAttribute("data-key", key);
+    while (cell.firstChild) { cell.removeChild(cell.firstChild); }
+    if (names.length <= 14) {
+      cell.appendChild(document.createTextNode(names.join(", ") + auto));
+      if (engine.id === "cohere-transcribe-2-nano") {
+        cell.appendChild(el("span", { className: "lang-note muted" },
+          " (does not include Ukrainian, Russian, Czech or Nordic languages)"));
+      }
+      return;
+    }
+    var featured = ["en", "uk", "de", "fr", "es", "it", "nl", "pl", "ru", "cs", "sv", "ar", "zh", "ja"];
+    var preview = [];
+    featured.forEach(function (code) {
+      if (codes.indexOf(code) >= 0) { preview.push(LANGUAGE_NAMES[code] || code); }
+    });
+    var more = Math.max(0, names.length - preview.length);
+    cell.appendChild(document.createTextNode(
+      names.length + " languages" + auto + ": " + preview.join(", ") +
+      (more ? " and " + more + " more." : ".")
+    ));
+    var details = el("details", { className: "lang-details" });
+    details.appendChild(el("summary", null, "Show all " + names.length + " languages"));
+    details.appendChild(el("p", { className: "muted" }, names.slice().sort().join(", ")));
+    cell.appendChild(details);
+  }
+
+  function compareLanguageCell(engine) {
+    var codes = engine.languages || [];
+    if (codes.length === 1) { return (LANGUAGE_NAMES[codes[0]] || codes[0]) + " only"; }
+    if (engine.id === "cohere-transcribe-2-nano") { return "14 (incl. Arabic & Asian; no Ukrainian)"; }
+    if (engine.id === "nemotron-multilingual") { return codes.length + " (incl. Ukrainian & Eastern Europe)"; }
+    return codes.length + " European";
+  }
+
+  function renderComparison(panel) {
+    var tbody = $("engine-compare-body");
+    if (!tbody) { return; }
+    var engines = (panel && panel.engines) || [];
+    var rows = engines.map(function (engine) {
+      var r = engine.requirements || {};
+      var acc = engine.accuracy || {};
+      var lic = engine.license || {};
+      return {
+        id: engine.id,
+        name: engine.name,
+        active: !!engine.active,
+        wer: typeof acc.meetingWer === "number" ? (acc.meetingWer * 100).toFixed(1) + "%" : "–",
+        langs: compareLanguageCell(engine),
+        streaming: engine.streamingMode || "–",
+        memory: r.memoryLimitMiB ? gibFromMib(r.memoryLimitMiB, 2) : "–",
+        download: r.downloadBytes ? mib(r.downloadBytes) : "Bundled",
+        license: lic.name || lic.id || "–"
+      };
+    });
+    setItems(tbody, JSON.stringify(rows), function () {
+      return rows.map(function (row) {
+        var tr = el("tr", row.active ? { className: "is-active" } : null);
+        var th = el("th", { scope: "row" });
+        th.appendChild(el("a", { href: "#engine-" + row.id }, row.name));
+        if (row.active) {
+          th.appendChild(document.createTextNode(" "));
+          th.appendChild(el("span", { className: "badge active" }, "In use"));
+        }
+        tr.appendChild(th);
+        tr.appendChild(el("td", null, row.wer));
+        tr.appendChild(el("td", null, row.langs));
+        tr.appendChild(el("td", null, row.streaming));
+        tr.appendChild(el("td", null, row.memory));
+        tr.appendChild(el("td", null, row.download));
+        tr.appendChild(el("td", null, row.license));
+        return tr;
+      });
+    });
+  }
+
   function renderEngines() {
     var list = $("engine-list");
     var panel = state.panel;
+    renderComparison(panel);
     var status = state.status || {};
     var sw = panel.switch;
     var busy = isBusy();
@@ -963,14 +1064,22 @@
 
       setText(c.summary, engine.summary);
 
-      var langs = (engine.languages || []).map(function (code) { return LANGUAGE_NAMES[code] || code; }).join(", ");
-      setText(c.languages, langs + (engine.automaticLanguage ? " + automatic detection" : ""));
+      var bestFor = engine.bestFor || [];
+      var tradeoffs = engine.tradeoffs || [];
+      listItems(c.bestFor, bestFor);
+      listItems(c.tradeoffs, tradeoffs);
+      show(c.bestForBox, bestFor.length > 0);
+      show(c.tradeoffsBox, tradeoffs.length > 0);
+      show(c.guidance, bestFor.length > 0 || tradeoffs.length > 0);
+
+      renderLanguages(c.languages, engine);
       var acc = engine.accuracy || {};
       setText(c.accuracy, (typeof acc.meetingWer === "number"
         ? (acc.meetingWer * 100).toFixed(1) +
           "% word errors on our recorded English meetings (lower is better)."
         : "Not measured.") +
         (acc.note && acc.note.indexOf("recorded English meetings") < 0 ? " " + sentence(acc.note) : ""));
+      setText(c.streaming, engine.streamingMode ? sentence(engine.streamingMode) : "–");
       setText(c.requirements, requirementsText(engine));
       setText(c.split, splitText(engine));
       setText(c.modelRow, modelText(model, engine) + (model.error ? " " + sentence(model.error) : ""));

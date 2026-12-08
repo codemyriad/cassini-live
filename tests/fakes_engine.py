@@ -124,6 +124,7 @@ class FakeHostProcess:
     """
 
     def __init__(self, recognizer=None, *, ready=True, ready_type="ready", mute=False):
+        self._custom_recognizer = recognizer is not None
         self.recognizer = recognizer or FakeRecognizer()
         self.ready = ready
         self.ready_type = ready_type
@@ -143,13 +144,31 @@ class FakeHostProcess:
         self._in = queue.Queue()
         args = dict(zip(argv[3::2], argv[4::2], strict=True))
         engine = args["--engine"]
-        options = engine_host.Options(
-            engine,
-            engine == "nemotron-multilingual",
-            int(args["--max-streams"]),
-            int(args["--max-batch"]),
-            args["--segments"],
-        )
+        is_cohere = argv[2] == "cassini_live.cohere_host"
+        if is_cohere:
+            from cassini_live import cohere_host
+
+            if not self._custom_recognizer:
+
+                class _FakeCohere:
+                    def transcribe(self, pcm_samples, *, language="auto"):
+                        tag = "de" if language == "auto" else None
+                        return ("w1" if len(pcm_samples) else ""), tag
+
+                self.recognizer = _FakeCohere()
+            serve_fn = cohere_host.serve
+            options = cohere_host.Options(engine, int(args["--max-streams"]))
+            rss = 340
+        else:
+            serve_fn = engine_host.serve
+            options = engine_host.Options(
+                engine,
+                engine == "nemotron-multilingual",
+                int(args["--max-streams"]),
+                int(args["--max-batch"]),
+                args["--segments"],
+            )
+            rss = 900
         host = self
 
         def post(*args):
@@ -165,11 +184,11 @@ class FakeHostProcess:
                 pass
 
         def run():
-            code = engine_host.serve(iter(self._in.get, None), Out(), self.recognizer, options)
+            code = serve_fn(iter(self._in.get, None), Out(), self.recognizer, options)
             post(self._exited, code)
 
         if self.ready:
-            self._out.put_nowait({"type": self.ready_type, "engine": engine, "rssMiB": 900})
+            self._out.put_nowait({"type": self.ready_type, "engine": engine, "rssMiB": rss})
         threading.Thread(target=run, daemon=True).start()
 
     def _exited(self, code):

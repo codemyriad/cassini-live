@@ -19,9 +19,44 @@ LANGUAGE_NAMES = {
     "it": "Italian",
     "nl": "Dutch",
     "pl": "Polish",
+    "pt": "Portuguese",
+    "el": "Greek",
+    "ar": "Arabic",
+    "zh": "Chinese",
+    "ja": "Japanese",
+    "ko": "Korean",
+    "vi": "Vietnamese",
+    "uk": "Ukrainian",
+    "ru": "Russian",
+    "bg": "Bulgarian",
+    "cs": "Czech",
+    "da": "Danish",
+    "et": "Estonian",
+    "fi": "Finnish",
+    "he": "Hebrew",
+    "hi": "Hindi",
+    "hr": "Croatian",
+    "hu": "Hungarian",
+    "lt": "Lithuanian",
+    "lv": "Latvian",
+    "no": "Norwegian",
+    "ro": "Romanian",
+    "sk": "Slovak",
+    "sl": "Slovenian",
+    "sv": "Swedish",
+    "th": "Thai",
+    "tr": "Turkish",
 }
+RTL_LANGUAGES = frozenset({"ar", "he"})
+NO_SPACE_LANGUAGES = frozenset({"ja", "th", "zh"})
 LANGUAGES = {
-    code: {"name": name, "metadata": {"separator": " ", "rtl": False}}
+    code: {
+        "name": name,
+        "metadata": {
+            "separator": "" if code in NO_SPACE_LANGUAGES else " ",
+            "rtl": code in RTL_LANGUAGES,
+        },
+    }
     for code, name in LANGUAGE_NAMES.items()
 }
 

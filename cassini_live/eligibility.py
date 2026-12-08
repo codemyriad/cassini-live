@@ -16,12 +16,22 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from . import __version__, catalog, resources
 from .model_store import ModelState
 
-ReasonCode = Literal["memory_limit", "host_memory", "cpu_quota", "cpu_instructions",
-                     "disk_space", "network", "storage", "architecture", "budget"]
+ReasonCode = Literal[
+    "memory_limit",
+    "host_memory",
+    "cpu_quota",
+    "cpu_instructions",
+    "disk_space",
+    "network",
+    "storage",
+    "architecture",
+    "budget",
+]
 NetworkStatus = Literal["reachable", "unreachable", "unknown"]
 ARCHITECTURES = ("x86_64", "aarch64")
 GIB = 1024**3
@@ -95,9 +105,15 @@ def free_disk(root: Path | None, disk_usage=shutil.disk_usage) -> int | None:
     return None
 
 
-def host_facts(*, reader=resources.snapshot, store_root: Path | None,
-               probe: "NetworkProbe | None" = None, cpuinfo=Path("/proc/cpuinfo"),
-               disk_usage=shutil.disk_usage, arch: str | None = None) -> HostFacts:
+def host_facts(
+    *,
+    reader=resources.snapshot,
+    store_root: Path | None,
+    probe: "NetworkProbe | None" = None,
+    cpuinfo=Path("/proc/cpuinfo"),
+    disk_usage=shutil.disk_usage,
+    arch: str | None = None,
+) -> HostFacts:
     data = reader()
     return HostFacts(
         cpu_quota=data.get("cpuQuotaCpus"),
@@ -151,27 +167,41 @@ def assess(engine: catalog.Engine, facts: HostFacts, model: ModelState) -> Eligi
         # Advice since D-930: a default budget stands in for a missing limit; the kernel's
         # own limits are the stronger protection, so the command that sets them is shown
         # once the engine fits (until then the CPU reason carries the fix).
-        text = (f"Container limits are not fully enforced; captions run on a budget of "
-                f"{_cpus(fit.budget)} and {_gib(memory_budget)} GiB.")
+        text = (
+            f"Container limits are not fully enforced; captions run on a budget of "
+            f"{_cpus(fit.budget)} and {_gib(memory_budget)} GiB."
+        )
         if fit.fits:
             command = resources.limits_command(engine.id, quota or fit.budget)
             text += f" Kernel limits are stronger: {command}."
         advisories.append(Reason("budget", text))
     if memory_budget < floor:
-        fail("memory_limit",
-             f"The container memory {'limit' if memory else 'budget'} is "
-             f"{_gib(memory_budget)} GiB. {engine.name} needs at least "
-             f"{_gib(floor, up=True)} GiB "
-             f"({_gib(needs.recommended_memory_mib * MIB)} GiB recommended).",
-             memory_budget, floor)
+        fail(
+            "memory_limit",
+            f"The container memory {'limit' if memory else 'budget'} is "
+            f"{_gib(memory_budget)} GiB. {engine.name} needs at least "
+            f"{_gib(floor, up=True)} GiB "
+            f"({_gib(needs.recommended_memory_mib * MIB)} GiB recommended).",
+            memory_budget,
+            floor,
+        )
     host_needed = 2 * max(memory_budget, floor)
     if not host or host < host_needed:
         # Advice since 0.8.0 (Decision 5): the container's own limit protects the host.
-        advisories.append(Reason("host_memory",
-             (f"The host has {_gib(host)} GiB of RAM. " if host else
-              "The host memory cannot be read. ")
-             + f"{engine.name} runs best with at least {_gib(host_needed, up=True)} GiB, "
-             "twice the container limit.", host, host_needed))
+        advisories.append(
+            Reason(
+                "host_memory",
+                (
+                    f"The host has {_gib(host)} GiB of RAM. "
+                    if host
+                    else "The host memory cannot be read. "
+                )
+                + f"{engine.name} runs best with at least {_gib(host_needed, up=True)} GiB, "
+                "twice the container limit.",
+                host,
+                host_needed,
+            )
+        )
     if cpu := _cpu_reason(fit):
         reasons.append(cpu)
     if facts.arch not in ARCHITECTURES:
@@ -179,27 +209,37 @@ def assess(engine: catalog.Engine, facts: HostFacts, model: ModelState) -> Eligi
     elif facts.arch == "x86_64" and facts.cpu_flags:
         missing = [flag for flag in needs.cpu_flags if flag not in facts.cpu_flags]
         if missing:
-            fail("cpu_instructions",
-                 f"This CPU lacks {', '.join(f.upper() for f in missing)}, so {engine.name} "
-                 "would not keep up in real time.", None, ",".join(needs.cpu_flags))
+            fail(
+                "cpu_instructions",
+                f"This CPU lacks {', '.join(f.upper() for f in missing)}, so {engine.name} "
+                "would not keep up in real time.",
+                None,
+                ",".join(needs.cpu_flags),
+            )
     if model.state not in ("ready", "bundled"):
         need = catalog.asset_disk_bytes(engine.asset, model.partial_bytes)
         if facts.free_disk_bytes is None:
-            fail("storage",
-                 "Persistent app storage is unavailable, so the model cannot be downloaded.")
+            fail(
+                "storage",
+                "Persistent app storage is unavailable, so the model cannot be downloaded.",
+            )
         elif facts.free_disk_bytes < need:
-            fail("disk_space",
-                 f"Downloading needs {_gib(need)} GiB of free space; "
-                 f"{_gib(facts.free_disk_bytes)} GiB is free.", facts.free_disk_bytes, need)
+            fail(
+                "disk_space",
+                f"Downloading needs {_gib(need)} GiB of free space; "
+                f"{_gib(facts.free_disk_bytes)} GiB is free.",
+                facts.free_disk_bytes,
+                need,
+            )
         if facts.network.get(engine.id) == "unreachable":
-            fail("network", "Cannot reach github.com to download the model.")
+            host_name = urlsplit(engine.asset.url).hostname or "the download server"
+            fail("network", f"Cannot reach {host_name} to download the model.")
     if reasons:
         return Eligibility(engine.id, False, tuple(reasons + advisories))
     return Eligibility(engine.id, True, tuple(advisories), advisory=bool(advisories))
 
 
-def _assess_whistle(engine: catalog.Engine, facts: HostFacts,
-                    fit: resources.CpuFit) -> Eligibility:
+def _assess_whistle(engine: catalog.Engine, facts: HostFacts, fit: resources.CpuFit) -> Eligibility:
     data = facts.snapshot
     advice = resources.advice(data, engine.id) if data is not None else []
     if cpu := _cpu_reason(fit):
@@ -216,8 +256,15 @@ def _assess_whistle(engine: catalog.Engine, facts: HostFacts,
 class NetworkProbe:
     """HEAD the asset URL (redirects followed), 5 s timeout, results cached for 10 minutes."""
 
-    def __init__(self, opener=urllib.request.urlopen, clock=time.monotonic, ttl=600, *,
-                 engines=catalog.ENGINES, timeout=5.0):
+    def __init__(
+        self,
+        opener=urllib.request.urlopen,
+        clock=time.monotonic,
+        ttl=600,
+        *,
+        engines=catalog.ENGINES,
+        timeout=5.0,
+    ):
         self.opener, self.clock, self.ttl = opener, clock, ttl
         self.engines, self.timeout = engines, timeout
         self._results: dict[str, tuple[float, NetworkStatus]] = {}

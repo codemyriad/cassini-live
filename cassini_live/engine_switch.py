@@ -23,8 +23,16 @@ from .settings import EngineSettings, SettingsStore
 LOGGER = logging.getLogger(__name__)
 
 SwitchState = Literal[
-    "idle", "validating", "downloading", "verifying", "stopping", "loading",
-    "rolling_back", "succeeded", "failed", "cancelled",
+    "idle",
+    "validating",
+    "downloading",
+    "verifying",
+    "stopping",
+    "loading",
+    "rolling_back",
+    "succeeded",
+    "failed",
+    "cancelled",
 ]
 ACTIVE_STATES = {"validating", "downloading", "verifying", "stopping", "loading", "rolling_back"}
 ENDED_STATES = {"succeeded", "failed", "cancelled"}
@@ -88,10 +96,20 @@ def _failure_code(reason):
 
 
 class EngineManager:
-    def __init__(self, safety, service, config, store: ModelStore, settings: SettingsStore, *,
-                 backend_factory=engines.create_backend, facts=eligibility.host_facts,
-                 probe: NetworkProbe | None = None, clock=time.time,
-                 check_timeout: float | None = None):
+    def __init__(
+        self,
+        safety,
+        service,
+        config,
+        store: ModelStore,
+        settings: SettingsStore,
+        *,
+        backend_factory=engines.create_backend,
+        facts=eligibility.host_facts,
+        probe: NetworkProbe | None = None,
+        clock=time.time,
+        check_timeout: float | None = None,
+    ):
         self.safety, self.service, self.config = safety, service, config
         self.store, self.settings = store, settings
         self.backend_factory, self.facts_source, self.probe = backend_factory, facts, probe
@@ -217,9 +235,13 @@ class EngineManager:
             try:
                 saved = self.settings.read()
             except ValueError:
-                saved = EngineSettings(last_error=self._error(
-                    "settings", "Saved engine settings were unreadable; using Whistle", "whistle"
-                ))
+                saved = EngineSettings(
+                    last_error=self._error(
+                        "settings",
+                        "Saved engine settings were unreadable; using Whistle",
+                        "whistle",
+                    )
+                )
             if saved.pending:
                 saved.last_error = self._error(
                     "interrupted",
@@ -326,8 +348,11 @@ class EngineManager:
             if self.busy or self.active != engine:
                 return
             self.status = SwitchStatus(
-                state="rolling_back", target=engine, previous=catalog.DEFAULT_ENGINE,
-                started_at=self.clock(), updated_at=self.clock(),
+                state="rolling_back",
+                target=engine,
+                previous=catalog.DEFAULT_ENGINE,
+                started_at=self.clock(),
+                updated_at=self.clock(),
             )
             try:
                 await self._rollback(catalog.DEFAULT_ENGINE, engine, _failure_code(why), why)
@@ -343,12 +368,16 @@ class EngineManager:
             await self.safety.close(reason="Changing the speech engine")
             self.safety.replace_pool(self._backend(catalog.DEFAULT_ENGINE))
             self.active = catalog.DEFAULT_ENGINE
-            self._save(engine=engine, pending=None, last_error=self._error(
-                "restore_deferred",
-                f"{why} {_name(engine)} stays selected and returns when Cassini Live "
-                "restarts with enough free memory.",
-                engine,
-            ))
+            self._save(
+                engine=engine,
+                pending=None,
+                last_error=self._error(
+                    "restore_deferred",
+                    f"{why} {_name(engine)} stays selected and returns when Cassini Live "
+                    "restarts with enough free memory.",
+                    engine,
+                ),
+            )
             await self.safety.start()
 
     async def stop(self) -> None:
@@ -618,7 +647,8 @@ class EngineManager:
                 raise SwitchRefused(409, "active", f"{_name(engine)} is in use")
             if engine == self.deferred:
                 raise SwitchRefused(
-                    409, "selected",
+                    409,
+                    "selected",
                     f"{_name(engine)} is selected and returns when Cassini Live restarts with "
                     f"suitable limits. Keep using {_name(self.active)} first to remove its files.",
                 )
@@ -633,8 +663,12 @@ class EngineManager:
         # No lock: a running switch may hold it for minutes, and its models are kept.
         removed = []
         for engine, spec in catalog.ENGINES.items():
-            keep = {self.active, self.status.target if self.busy else None, self.store.busy,
-                    self.deferred}
+            keep = {
+                self.active,
+                self.status.target if self.busy else None,
+                self.store.busy,
+                self.deferred,
+            }
             if spec.asset is None or engine in keep:
                 continue
             if self.store.state(engine).state not in REMOVABLE:
@@ -663,7 +697,8 @@ class EngineManager:
             return
         if engine_ids is None:
             engine_ids = [
-                e for e, spec in catalog.ENGINES.items()
+                e
+                for e, spec in catalog.ENGINES.items()
                 if spec.asset is not None and self.store.state(e).state != "ready"
             ]
         if engine_ids:
@@ -710,6 +745,10 @@ class EngineManager:
             # Selected but waiting for a restart with suitable limits; counts as in use.
             "deferred": engine_id == self.deferred,
             "summary": engine.summary,
+            "streamingMode": engine.streaming_mode,
+            "languageNote": engine.language_note,
+            "bestFor": list(engine.best_for),
+            "tradeoffs": list(engine.tradeoffs),
             "accuracy": {"meetingWer": engine.meeting_wer, "note": engine.accuracy_note},
             "languages": list(engine.languages),
             "automaticLanguage": engine.automatic_language,
@@ -777,7 +816,8 @@ class EngineManager:
             "selected": self.desired,
             "activeCalls": len(getattr(self.service, "clients", ())),
             "measurements": {
-                "measuredOn": catalog.MEASURED_ON, "estimates": list(catalog.ESTIMATED)
+                "measuredOn": catalog.MEASURED_ON,
+                "estimates": list(catalog.ESTIMATED),
             },
             "switch": switch,
             "lastError": self.saved.last_error,
