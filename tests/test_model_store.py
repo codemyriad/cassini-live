@@ -504,3 +504,56 @@ def test_raw_uncompressed_gguf_download_resume_and_verify(tmp_path):
     assert "CohereLabs/cohere-transcribe-2.0-nano" in (final / "NOTICE.txt").read_text()
     assert store.state("cohere-transcribe-2-nano").state == "ready"
     assert asyncio.run(store.verify("cohere-transcribe-2-nano")).state == "ready"
+
+
+def test_raw_gguf_accepts_chunked_response_without_content_length_and_rejects_wrong_length(
+    tmp_path,
+):
+    import dataclasses
+    import hashlib
+
+    from cassini_live import catalog
+    from tests.fakes_models import FakeResponse
+
+    raw_bytes = b"GGUF" + b"\x03\x00\x00\x00" + b"chunked-cohere" * 100
+    sha = hashlib.sha256(raw_bytes).hexdigest()
+    gguf_name = "cohere-transcribe-2-nano-q4_k.gguf"
+    asset = catalog.ModelAsset(
+        model="cohere-transcribe-2.0-nano-q4_k",
+        files=(
+            catalog.ModelFile(
+                name=gguf_name,
+                sha256=sha,
+                size=len(raw_bytes),
+                raw_url=f"https://huggingface.co/cstr/test/resolve/rev/{gguf_name}",
+            ),
+        ),
+    )
+    engines = dict(catalog.ENGINES)
+    engines["cohere-transcribe-2-nano"] = dataclasses.replace(
+        engines["cohere-transcribe-2-nano"], asset=asset
+    )
+
+    # Wrong Content-Length when present is still refused before writing.
+    wrong_len_store = ModelStore(
+        tmp_path / "wrong",
+        engines=engines,
+        opener=lambda _req, timeout=None: FakeResponse(
+            200, raw_bytes, {"Content-Length": len(raw_bytes) + 16}, 128
+        ),
+        disk_usage=Disk(),
+    )
+    with pytest.raises(ModelError) as err:
+        asyncio.run(wrong_len_store.download("cohere-transcribe-2-nano"))
+    assert err.value.code == "size_mismatch"
+
+    # Chunked 200 OK without Content-Length succeeds once size bound and SHA-256 match.
+    chunked_store = ModelStore(
+        tmp_path / "chunked",
+        engines=engines,
+        opener=lambda _req, timeout=None: FakeResponse(200, raw_bytes, {"ETag": '"v1"'}, 128),
+        disk_usage=Disk(),
+    )
+    final = asyncio.run(chunked_store.download("cohere-transcribe-2-nano"))
+    assert (final / gguf_name).read_bytes() == raw_bytes
+    assert chunked_store.state("cohere-transcribe-2-nano").state == "ready"

@@ -433,7 +433,10 @@ class ModelStore:
                     raise ModelError("network", "The download server resumed at the wrong offset")
                 mode = "ab"
             elif status == 200:
-                if _int(response.headers.get("Content-Length")) != expected:
+                length = _int(response.headers.get("Content-Length"))
+                if (f.compressed and length != expected) or (
+                    length is not None and length != expected
+                ):
                     raise _changed()
                 done, mode = 0, "wb"
                 meta = {

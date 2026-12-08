@@ -52,6 +52,8 @@ class _Stream:
         self.samples = 0
         self.since_partial = 0
         self.pending = ""
+        self.previewed = False
+        self.preview_covered_full = False
         self.request: str | None = None
         self.order = order
         self.received: float | None = None
@@ -60,6 +62,7 @@ class _Stream:
         self.chunks.append(samples)
         self.samples += len(samples)
         self.since_partial += len(samples)
+        self.preview_covered_full = False
         while self.samples > MAX_SEGMENT_SAMPLES and self.chunks:
             excess = self.samples - MAX_SEGMENT_SAMPLES
             head = self.chunks[0]
@@ -83,6 +86,8 @@ class _Stream:
         self.samples = 0
         self.since_partial = 0
         self.pending = ""
+        self.previewed = False
+        self.preview_covered_full = False
 
 
 class Host:
@@ -130,7 +135,13 @@ class Host:
         if stream.request is not None:
             raise StreamError("protocol", "A request is already outstanding on this stream")
         if kind == "audio":
-            raw = base64.b64decode(message.get("pcm", ""), validate=True)
+            pcm_field = message.get("pcm", "")
+            if not isinstance(pcm_field, str):
+                raise StreamError("protocol", "Expected base64 PCM string")
+            try:
+                raw = base64.b64decode(pcm_field, validate=True)
+            except ValueError as error:
+                raise StreamError("protocol", "Invalid base64 PCM payload") from error
             if not raw or len(raw) % 4 or len(raw) > 4 * RATE:
                 raise StreamError("protocol", "Expected 1 to 16000 float32 samples")
             stream.append(np.frombuffer(raw, dtype="<f4").copy())
@@ -144,7 +155,7 @@ class Host:
     def _should_decode_partial(self, stream: _Stream) -> bool:
         if stream.samples == 0:
             return False
-        if not stream.pending:
+        if not stream.previewed:
             return True
         active = sum(1 for s in self.streams.values() if s.samples > 0)
         cadence = RATE if active <= 1 else 2 * RATE
@@ -162,16 +173,24 @@ class Host:
         started = time.monotonic()
         if kind == "audio":
             if self._should_decode_partial(stream):
+                covered_full = stream.samples <= PARTIAL_WINDOW_SAMPLES
                 text, tag = self.recognizer.transcribe(
                     stream.audio(PARTIAL_WINDOW_SAMPLES), language=stream.language
                 )
                 stream.pending = text
+                stream.previewed = True
+                stream.preview_covered_full = covered_full
                 stream.since_partial = 0
                 if tag in COHERE_LANGUAGES:
                     stream.detected = tag
             result = {"text": "", "pending": stream.pending}
         else:
-            text, tag = self.recognizer.transcribe(stream.audio(), language=stream.language)
+            if stream.samples == 0:
+                text, tag = "", None
+            elif stream.preview_covered_full:
+                text, tag = stream.pending, None
+            else:
+                text, tag = self.recognizer.transcribe(stream.audio(), language=stream.language)
             if tag in COHERE_LANGUAGES:
                 stream.detected = tag
             result = {"text": text, "pending": ""}

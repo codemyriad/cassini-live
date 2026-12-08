@@ -130,10 +130,47 @@ def test_multi_speaker_adaptive_cadence_skips_odd_second_redecodes(host):
     assert r3["result"]["pending"] == "words-3s"
     assert len(host.recognizer.calls) == 3
 
-    # Commit always decodes the full accumulated segment immediately.
+    # Stream 2 had a 1 s chunk already fully decoded; adding a 2nd chunk under overlap skips
+    # the odd-second partial, so commit decodes the full 2 s buffer once.
+    r2_s2 = host.call({"type": "audio", "id": 2, "pcm": pcm(SECOND)})
+    assert r2_s2["result"]["pending"] == "words-1s"
+    assert len(host.recognizer.calls) == 3
+
     c2 = host.call({"type": "commit", "id": 2})
-    assert c2["result"]["text"] == "words-1s"
+    assert c2["result"]["text"] == "words-2s"
     assert len(host.recognizer.calls) == 4
+
+    # Stream 1's 3 s buffer was already fully decoded on r3 (<= 8 s preview window) and received
+    # no new samples afterward, so commit reuses that full-segment result with 0 extra decodes.
+    c1 = host.call({"type": "commit", "id": 1})
+    assert c1["result"]["text"] == "words-3s"
+    assert len(host.recognizer.calls) == 4
+
+
+def test_empty_first_preview_still_throttles_under_multi_speaker_overlap():
+    class EmptyFirstRecognizer(FakeCohereRecognizer):
+        def transcribe(self, pcm_samples: np.ndarray, *, language: str = "auto"):
+            self.calls.append((len(pcm_samples), language))
+            return "", None
+
+    harness = CohereHarness(recognizer=EmptyFirstRecognizer())
+    try:
+        harness.call({"type": "open", "id": 1, "language": "en"})
+        harness.call({"type": "open", "id": 2, "language": "en"})
+        assert harness.call({"type": "audio", "id": 1, "pcm": pcm(SECOND)})["result"][
+            "pending"
+        ] == ("")
+        assert harness.call({"type": "audio", "id": 2, "pcm": pcm(SECOND)})["result"][
+            "pending"
+        ] == ("")
+        assert len(harness.recognizer.calls) == 2
+        # Even though pending is "", the first preview was attempted, so the 2nd second skips.
+        assert harness.call({"type": "audio", "id": 1, "pcm": pcm(SECOND)})["result"][
+            "pending"
+        ] == ("")
+        assert len(harness.recognizer.calls) == 2
+    finally:
+        harness.close()
 
 
 def test_partial_window_and_max_segment_bounds():
@@ -172,6 +209,8 @@ def test_supported_cohere_languages_and_ukrainian_rejection():
         {"type": "audio", "id": 1, "pcm": pcm(np.zeros(16001))},
         {"type": "audio", "id": 1, "pcm": base64.b64encode(b"abc").decode()},
         {"type": "audio", "id": 1, "pcm": ""},
+        {"type": "audio", "id": 1, "pcm": "!!!not-base64!!!"},
+        {"type": "audio", "id": 1, "pcm": 12345},
         {"type": "audio", "id": 9, "pcm": pcm(SECOND)},
         {"type": "bogus", "id": 1},
         {"type": "open", "id": 1},
