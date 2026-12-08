@@ -206,7 +206,7 @@ ADVISORY = [{"code": "cpu_quota", "message": "The CPU quota is too high."}]
         (
             "cohere-transcribe-2-nano",
             {},
-            "Cohere Transcribe 2 Nano — available · 14 languages, 0.26 GiB download",
+            "Cohere Transcribe 2 Nano — available · 14 languages, 0.25 GiB download",
         ),
         (
             "nemotron-en",

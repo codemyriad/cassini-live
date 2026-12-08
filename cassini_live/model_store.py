@@ -37,17 +37,8 @@ CACHE_DROP = 64 * BLOCK
 PACE_SLEEP = 3.0
 log = logging.getLogger(__name__)
 
-ModelStateName = Literal[
-    "bundled",
-    "absent",
-    "partial",
-    "downloading",
-    "verifying",
-    "installing",
-    "ready",
-    "corrupt",
-    "error",
-]
+ModelStateName = Literal["bundled", "absent", "partial", "downloading", "verifying",
+                         "installing", "ready", "corrupt", "error"]
 
 
 @dataclass
@@ -149,17 +140,9 @@ class _PacedReader:
 
 
 class ModelStore:
-    def __init__(
-        self,
-        root: Path | None,
-        *,
-        engines=catalog.ENGINES,
-        opener=urllib.request.urlopen,
-        disk_usage=shutil.disk_usage,
-        clock=time.time,
-        license_root: Path = REPO_ROOT,
-        calls_active=None,
-    ):
+    def __init__(self, root: Path | None, *, engines=catalog.ENGINES,
+                 opener=urllib.request.urlopen, disk_usage=shutil.disk_usage,
+                 clock=time.time, license_root: Path = REPO_ROOT, calls_active=None):
         self.engines, self.opener, self.disk_usage, self.clock = engines, opener, disk_usage, clock
         self.calls_active = calls_active  # hashing and decoding slow down while True
         self.license_root = Path(license_root)
@@ -179,11 +162,8 @@ class ModelStore:
 
     def _cleanup(self):
         try:
-            leftovers = [
-                p
-                for p in self.root.iterdir()
-                if p.is_dir() and not p.is_symlink() and p.name.startswith((".staging-", ".old-"))
-            ]
+            leftovers = [p for p in self.root.iterdir() if p.is_dir() and not p.is_symlink()
+                         and p.name.startswith((".staging-", ".old-"))]
         except OSError:
             return
         for path in leftovers:
@@ -212,8 +192,7 @@ class ModelStore:
         return self.root / ".partial" / engine_id
 
     def _partial(self, engine_id: str, f: catalog.ModelFile) -> tuple[Path, Path]:
-        filename = f"{f.name}.zst" if f.compressed else f.name
-        partial = self._partial_dir(engine_id) / filename
+        partial = self._partial_dir(engine_id) / f"{f.name}.zst"
         return partial, partial.with_name(partial.name + ".json")
 
     def _partial_bytes(self, engine: catalog.Engine) -> int:
@@ -233,14 +212,10 @@ class ModelStore:
         try:
             manifest = json.loads((final / "manifest.json").read_text())
             pins = {f.name: {"sha256": f.sha256, "size": f.size} for f in engine.asset.files}
-            return (
-                manifest.get("engine") == engine.id
-                and manifest.get("files") == pins
-                and all(
-                    (final / f.name).stat().st_size == f.size and not (final / f.name).is_symlink()
-                    for f in engine.asset.files
-                )
-            )
+            return (manifest.get("engine") == engine.id
+                    and manifest.get("files") == pins
+                    and all((final / f.name).stat().st_size == f.size
+                            and not (final / f.name).is_symlink() for f in engine.asset.files))
         except (OSError, ValueError, AttributeError):
             return False
 
@@ -249,27 +224,18 @@ class ModelStore:
         if engine.asset is None:
             return ModelState(engine_id, "bundled", self._bundled_dir())
         if self.root is None:
-            return ModelState(
-                engine_id, "absent", None, error="Persistent app storage is unavailable"
-            )
+            return ModelState(engine_id, "absent", None,
+                              error="Persistent app storage is unavailable")
         if self._busy == engine_id and self._progress is not None:
             name = {"extracting": "verifying"}.get(self._progress.phase, self._progress.phase)
-            return ModelState(
-                engine_id,
-                name,
-                None,
-                self._progress.bytes_done if self._progress.phase == "downloading" else 0,
-            )
+            return ModelState(engine_id, name, None, self._progress.bytes_done
+                              if self._progress.phase == "downloading" else 0)
         final = self.root / engine_id
         if final.is_dir() and not final.is_symlink():
             if self._manifest_ok(engine, final):
                 return ModelState(engine_id, "ready", final)
-            return ModelState(
-                engine_id,
-                "corrupt",
-                None,
-                error="The installed model files are incomplete or changed",
-            )
+            return ModelState(engine_id, "corrupt", None,
+                              error="The installed model files are incomplete or changed")
         error = self._errors.get(engine_id)
         size = self._partial_bytes(engine)
         if size:
@@ -293,9 +259,8 @@ class ModelStore:
             except OSError:
                 ok = False
             if not ok:
-                return ModelState(
-                    engine_id, "corrupt", None, error=f"{f.name} does not match its pinned checksum"
-                )
+                return ModelState(engine_id, "corrupt", None,
+                                  error=f"{f.name} does not match its pinned checksum")
         return ModelState(engine_id, "ready", final)
 
     def progress(self, engine_id: str) -> Progress | None:
@@ -322,15 +287,12 @@ class ModelStore:
         if self._busy is not None:
             raise ModelError("busy", "Another model download is already running")
         if self.root is None:
-            raise ModelError(
-                "storage",
-                "Persistent app storage is unavailable, so the model cannot be downloaded",
-            )
+            raise ModelError("storage", "Persistent app storage is unavailable, so the model "
+                             "cannot be downloaded")
         self._busy, self._discard = engine_id, False
         self._cancel = threading.Event()
-        self._progress = Progress(
-            engine_id, "downloading", 0, engine.asset.download_bytes, self.clock()
-        )
+        self._progress = Progress(engine_id, "downloading", 0, engine.asset.download_bytes,
+                                  self.clock())
         self._errors.pop(engine_id, None)
         work = asyncio.ensure_future(asyncio.to_thread(self._download_sync, engine, self._cancel))
         try:
@@ -357,14 +319,12 @@ class ModelStore:
             need = catalog.asset_disk_bytes(asset, self._partial_bytes(engine)) + replacing
             free = self.disk_usage(self.root).free
             if free < need:
-                raise ModelError(
-                    "disk_space",
-                    f"Downloading needs {_gib(need)} GiB of free space; {_gib(free)} GiB is free.",
-                )
+                raise ModelError("disk_space", f"Downloading needs {_gib(need)} GiB of free "
+                                 f"space; {_gib(free)} GiB is free.")
             before = 0
             for f in asset.files:
                 self._fetch(engine.id, f, cancelled, before)
-                before += f.download_bytes
+                before += f.zst_bytes
             pace = _Pacer(self.calls_active)
             self._check_objects(engine, cancelled, pace)
             staging = self.root / f".staging-{engine.id}-{secrets.token_hex(4)}"
@@ -394,9 +354,8 @@ class ModelStore:
             raise ModelError("storage", "Persistent app storage is not writable")
 
     def _fetch(self, engine_id: str, f: catalog.ModelFile, cancelled, before: int):
-        """Download one model object; `before` counts the objects ahead of it, for progress."""
+        """Download one .zst object; `before` counts the objects ahead of it, for progress."""
         partial, sidecar = self._partial(engine_id, f)
-        expected = f.download_bytes
         partial.parent.mkdir(exist_ok=True)
         try:
             done = partial.stat().st_size
@@ -407,14 +366,14 @@ class ModelStore:
         except (OSError, ValueError):
             meta = {}
         validator = meta.get("etag") or meta.get("lastModified")
-        if done > expected or meta.get("bytes") != expected:
+        if done > f.zst_bytes or meta.get("bytes") != f.zst_bytes:
             done = 0
         if done and not validator:
             done = 0
         self._progress.bytes_done = before + done
-        if done == expected:
+        if done == f.zst_bytes:
             return
-        # identity: a transfer encoding would alter Content-Length and break Range.
+        # identity: the object is already compressed; a transfer encoding would break Range.
         headers = {"User-Agent": f"cassini-live/{__version__}", "Accept-Encoding": "identity"}
         if done:
             headers |= {"Range": f"bytes={done}-", "If-Range": validator}
@@ -427,24 +386,18 @@ class ModelStore:
             status = getattr(response, "status", None) or response.getcode()
             if status == 206 and done:
                 first, total = _content_range(response.headers.get("Content-Range", ""))
-                if total != expected:
+                if total != f.zst_bytes:
                     raise _changed()
                 if first != done:
                     raise ModelError("network", "The download server resumed at the wrong offset")
                 mode = "ab"
             elif status == 200:
-                length = _int(response.headers.get("Content-Length"))
-                if (f.compressed and length != expected) or (
-                    length is not None and length != expected
-                ):
+                if _int(response.headers.get("Content-Length")) != f.zst_bytes:
                     raise _changed()
                 done, mode = 0, "wb"
-                meta = {
-                    "url": f.url,
-                    "etag": response.headers.get("ETag"),
-                    "lastModified": response.headers.get("Last-Modified"),
-                    "bytes": expected,
-                }
+                meta = {"url": f.url, "etag": response.headers.get("ETag"),
+                        "lastModified": response.headers.get("Last-Modified"),
+                        "bytes": f.zst_bytes}
                 tmp = sidecar.with_name(sidecar.name + ".tmp")
                 tmp.write_text(json.dumps(meta))
                 os.replace(tmp, sidecar)
@@ -459,8 +412,8 @@ class ModelStore:
                         block = response.read(BLOCK)
                         if not block:
                             break
-                        if done + len(block) > expected:
-                            out.write(block[: expected - done])
+                        if done + len(block) > f.zst_bytes:
+                            out.write(block[: f.zst_bytes - done])
                             raise _changed()
                         out.write(block)
                         done += len(block)
@@ -473,7 +426,7 @@ class ModelStore:
                     out.flush()
                     os.fsync(out.fileno())
                     _drop_cache(out)
-        if done != expected:
+        if done != f.zst_bytes:
             raise ModelError("network", "The download ended early; it will resume next time")
 
     def _check_objects(self, engine: catalog.Engine, cancelled, pace):
@@ -482,11 +435,10 @@ class ModelStore:
         self._progress.phase = "verifying"
         self._progress.bytes_done, self._progress.bytes_total = 0, engine.asset.download_bytes
         for f in engine.asset.files:
-            if _hash_file(self._partial(engine.id, f)[0], cancelled, pace) != f.download_sha256:
-                raise ModelError(
-                    "hash_mismatch", f"The downloaded {f.name} does not match its pinned checksum"
-                )
-            self._progress.bytes_done += f.download_bytes
+            if _hash_file(self._partial(engine.id, f)[0], cancelled, pace) != f.zst_sha256:
+                raise ModelError("hash_mismatch", f"The downloaded {f.name} does not match its "
+                                 "pinned checksum")
+            self._progress.bytes_done += f.zst_bytes
 
     def _decode(self, engine: catalog.Engine, staging: Path, cancelled, pace):
         self._progress.phase = "extracting"
@@ -495,18 +447,15 @@ class ModelStore:
         staging.mkdir(mode=0o750)
         for f in engine.asset.files:
             with self._partial(engine.id, f)[0].open("rb") as raw:
-                paced = _PacedReader(raw, cancelled, pace)
-                if not f.compressed:
-                    self._copy(paced, staging / f.name, f, cancelled)
-                    continue
                 # Each object is many independent frames, then a skippable seek-table frame.
                 source = zstandard.ZstdDecompressor().stream_reader(
-                    paced, read_size=BLOCK, read_across_frames=True
-                )
+                    _PacedReader(raw, cancelled, pace), read_size=BLOCK,
+                    read_across_frames=True)
                 try:
                     self._copy(source, staging / f.name, f, cancelled)
                 except zstandard.ZstdError as error:
-                    raise ModelError("hash_mismatch", f"{f.name} cannot be decompressed: {error}")
+                    raise ModelError("hash_mismatch", f"{f.name} cannot be decompressed: "
+                                     f"{error}")
 
     def _copy(self, source, target: Path, pin: catalog.ModelFile, cancelled):
         digest = hashlib.sha256()
@@ -537,13 +486,11 @@ class ModelStore:
             (staging / "NOTICE.txt").write_text(license.notice + "\n")
         manifest = {
             "engine": engine.id,
-            "source": engine.asset.source,
+            "source": catalog.DIST_URL,
             "model": engine.asset.model,
             "files": {f.name: {"sha256": f.sha256, "size": f.size} for f in engine.asset.files},
-            "downloads": {
-                f.name: {"url": f.url, "sha256": f.download_sha256, "bytes": f.download_bytes}
-                for f in engine.asset.files
-            },
+            "downloads": {f.name: {"url": f.url, "sha256": f.zst_sha256, "bytes": f.zst_bytes}
+                          for f in engine.asset.files},
             "license": license.id,
             "licenseVersion": license.version,
             "installedAt": int(self.clock()),
@@ -619,10 +566,8 @@ def _int(value) -> int | None:
 
 
 def _changed() -> ModelError:
-    return ModelError(
-        "size_mismatch",
-        "The published model file changed; this version of Cassini Live cannot verify it",
-    )
+    return ModelError("size_mismatch", "The published model file changed; this version of "
+                      "Cassini Live cannot verify it")
 
 
 def _why(error: BaseException) -> str:

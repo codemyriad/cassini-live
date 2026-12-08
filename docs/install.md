@@ -190,7 +190,7 @@ language coverage and live-preview behaviour:
 | Engine | Languages | Word errors on our English meetings | Container memory | Download |
 |---|---|---|---|---|
 | Whistle (default) | 7 European, automatic detection | 19.0% | 384 MiB + 192 MiB per worker; 2 GiB recommended | none, bundled |
-| Cohere Transcribe 2 Nano | 14 (no Ukrainian), automatic detection | 5.3% | at least 1.25 GiB; 2 GiB recommended | 271 MiB |
+| Cohere Transcribe 2 Nano | 14 (no Ukrainian), automatic detection | 5.3% | at least 1.25 GiB; 2 GiB recommended | 254 MiB |
 | Nemotron English | English only | 8.6% | at least 2.25 GiB; 3 GiB recommended | 425 MiB |
 | Nemotron Multilingual | 34 (incl. Ukrainian), automatic detection | 12.8% | at least 2.25 GiB; 3 GiB recommended | 435 MiB |
 

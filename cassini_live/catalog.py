@@ -96,10 +96,6 @@ NEMOTRON_MULTILINGUAL_LANGUAGES = (
     "th",
     "tr",
 )
-COHERE_NANO_GGUF_URL = (
-    "https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/"
-    "9a191d6b52e9f34aeb69411cb801c0ec4931f857/cohere-transcribe-2-nano-q4_k.gguf"
-)
 
 
 @dataclass(frozen=True)
@@ -107,32 +103,17 @@ class ModelFile:
     name: str
     sha256: str  # of the installed (decompressed) file
     size: int
-    zst_sha256: str = ""  # of the .zst object; checked before a byte of it is decoded
-    zst_bytes: int = 0  # exact Content-Length of the .zst object
-    raw_url: str | None = None  # direct uncompressed URL at a pinned revision
-
-    @property
-    def compressed(self) -> bool:
-        return self.raw_url is None
+    zst_sha256: str  # of the .zst object; checked before a byte of it is decoded
+    zst_bytes: int  # exact Content-Length; a changed object is refused
 
     @property
     def url(self) -> str:
-        if self.raw_url is not None:
-            return self.raw_url
         return f"{DIST_URL}{self.zst_sha256}/{self.name}.zst"
-
-    @property
-    def download_sha256(self) -> str:
-        return self.zst_sha256 if self.compressed else self.sha256
-
-    @property
-    def download_bytes(self) -> int:
-        return self.zst_bytes if self.compressed else self.size
 
 
 @dataclass(frozen=True)
 class ModelAsset:
-    model: str  # model id in https://dist.gocassini.com/manifest.json or upstream repo
+    model: str  # model id in https://dist.gocassini.com/manifest.json
     files: tuple[ModelFile, ...]
 
     @property
@@ -141,14 +122,8 @@ class ModelAsset:
         return self.files[0].url
 
     @property
-    def source(self) -> str:
-        if all(f.compressed for f in self.files):
-            return DIST_URL
-        return self.files[0].url.rsplit("/", 1)[0] + "/"
-
-    @property
     def download_bytes(self) -> int:
-        return sum(f.download_bytes for f in self.files)
+        return sum(f.zst_bytes for f in self.files)
 
     @property
     def extracted_bytes(self) -> int:
@@ -277,14 +252,15 @@ NEMOTRON_MULTILINGUAL_ASSET = _asset(
         ),
     ),
 )
-COHERE_NANO_ASSET = ModelAsset(
-    model="cohere-transcribe-2.0-nano-q4_k",
-    files=(
-        ModelFile(
-            name="cohere-transcribe-2-nano-q4_k.gguf",
-            sha256="8371a9b6f043166d2775094de78bf070f949959abb5739be247c5300b8deb3b6",
-            size=283641920,
-            raw_url=COHERE_NANO_GGUF_URL,
+COHERE_NANO_ASSET = _asset(
+    "cohere-transcribe-2.0-nano-q4_k",
+    (
+        (
+            "cohere-transcribe-2-nano-q4_k.gguf",
+            "8371a9b6f043166d2775094de78bf070f949959abb5739be247c5300b8deb3b6",
+            283641920,
+            "8e1c4f484273a7d247cefcc385b86b584fe6a96dc0f7efa189abc40c04bfc5d6",
+            266282160,
         ),
     ),
 )
@@ -495,7 +471,7 @@ ENGINES: dict[str, Engine] = {
         best_for=(
             "Highest transcription accuracy (5.3% English WER, 11.7% Italian WER) with "
             "natural punctuation and capitalization.",
-            "Smaller servers (1.25 GiB container memory minimum, 271 MiB download) and "
+            "Smaller servers (1.25 GiB container memory minimum, 254 MiB download) and "
             "deployments requiring Apache 2.0.",
         ),
         tradeoffs=(

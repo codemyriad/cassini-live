@@ -84,21 +84,25 @@ def test_cohere_nano_gguf_pin():
     asset = cohere.asset
     assert len(asset.files) == 1
     (gguf,) = asset.files
-    assert not gguf.compressed
     assert gguf.name == "cohere-transcribe-2-nano-q4_k.gguf"
     assert re.fullmatch(r"[0-9a-f]{64}", gguf.sha256) and gguf.size == 283641920
-    assert gguf.download_bytes == gguf.size and gguf.download_sha256 == gguf.sha256
-    assert "9a191d6b52e9f34aeb69411cb801c0ec4931f857" in gguf.url
-    assert asset.download_bytes == asset.extracted_bytes == gguf.size
+    assert re.fullmatch(r"[0-9a-f]{64}", gguf.zst_sha256) and gguf.zst_bytes == 266282160
+    assert gguf.url == (
+        f"https://dist.gocassini.com/models/files/{gguf.zst_sha256}/{gguf.name}.zst"
+    )
+    assert asset.download_bytes == gguf.zst_bytes and asset.extracted_bytes == gguf.size
 
 
-@pytest.mark.parametrize("engine_id", NEMOTRON)
+@pytest.mark.parametrize("engine_id", SHARED_HOSTS)
 def test_model_pins(engine_id):
     asset = catalog.get(engine_id).asset
     assert asset.url == asset.files[0].url
     assert 0 < asset.download_bytes < asset.extracted_bytes
     names = [f.name for f in asset.files]
-    assert names == ["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"]
+    if engine_id in NEMOTRON:
+        assert names == ["encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"]
+    else:
+        assert names == ["cohere-transcribe-2-nano-q4_k.gguf"]
     for f in asset.files:
         assert re.fullmatch(r"[0-9a-f]{64}", f.sha256) and f.size > 0
         assert re.fullmatch(r"[0-9a-f]{64}", f.zst_sha256) and 0 < f.zst_bytes < f.size
