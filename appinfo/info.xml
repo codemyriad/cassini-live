@@ -33,7 +33,7 @@ Nextcloud's Live Transcription app can stay installed; Talk's **Show captions** 
 
 ## Requirements
 
-- Nextcloud 33 to 35 with Talk's High-performance backend, AppAPI and a deploy daemon.
+- Nextcloud 33 to 36 with Talk's High-performance backend, AppAPI and a deploy daemon.
 - The HPB internal secret, entered once after installation: the **Cassini Live** page in the app menu shows administrators what is left to set up and links to the settings page. Its URL is discovered from Talk.
 - Linux with cgroup v2, and CPU, memory and PID limits set on the container (`nc_app_cassini_live`) after installation: until then Cassini Live loads no engine. The [installation guide](https://github.com/codemyriad/cassini-live/blob/main/docs/install.md) has the commands. Whistle needs about 2 GiB of container memory; Nemotron 2.25-3 GiB, and twice that on the host.
 
@@ -57,7 +57,7 @@ Cassini Live is a companion to [Cassini](https://apps.nextcloud.com/apps/gocassi
        img/screenshots/ and are served from main, so a file must be on main before
        its URL is listed here. The Apps page shows only the first. -->
   <screenshot>https://raw.githubusercontent.com/codemyriad/cassini-live/main/img/screenshots/01-talk-transcript-panel.png</screenshot>
-  <dependencies><nextcloud min-version="33" max-version="35"/></dependencies>
+  <dependencies><nextcloud min-version="33" max-version="36"/></dependencies>
   <external-app>
     <docker-install>
       <registry>ghcr.io</registry>
