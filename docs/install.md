@@ -4,7 +4,7 @@ Cassini Live installs from the Nextcloud App Store, under the app id
 `cassini_live`. To run a build of your own, or before the first store release
 is published, [install from a checkout](#from-a-checkout) under the same id.
 
-It needs Nextcloud 33 to 35 with Talk's High-performance backend (HPB), AppAPI
+It needs Nextcloud 33 to 36 with Talk's High-performance backend (HPB), AppAPI
 with a Docker deploy daemon, and a Linux host with cgroup v2. Nextcloud's own
 Live Transcription app can stay installed. See
 [known limitations](known-limitations.md).

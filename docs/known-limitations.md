@@ -49,7 +49,7 @@ in the pull request that lifts it.
 - **The Nemotron engines need outbound access to dist.gocassini.com** when an
   administrator chooses one: the models (about 450 MiB) are not in the image.
   Whistle, the default, runs offline.
-- **Nextcloud 33 to 35 are declared, but no automated test covers each
+- **Nextcloud 33 to 36 are declared, but no automated test covers each
   version.** Each release is checked by hand on a disposable Nextcloud (see
   [install](install.md#check-before-a-release)).
 
