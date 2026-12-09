@@ -72,18 +72,74 @@ async def _noop():
     return None
 
 
+SID, SID2 = "sess-alice", "sess-alice-2"
+ALICE = {"sessionId": SID, "actorType": "users", "actorId": "alice"}
+
+
 def test_joins_are_recorded_on_the_timeline():
     client = make_client()
-    client.record_join(
-        {"sessionId": "sess-alice", "userid": "alice", "user": {"displayname": "Alice"}}
-    )
-    client.record_join({"sessionId": "sess-bob", "userid": "bob"})  # no display name
+    client.note_actor(ALICE)
+    client.record_join({**ALICE, "userId": "alice", "user": {"displayname": "Alice"}})
+    client.record_join({"sessionId": "sess-bob"})  # Talk named no actor
     snap = client.history_snapshot()
-    assert [e["type"] for e in snap] == ["join", "join"]
-    assert snap[0]["speakerSessionId"] == "sess-alice"
-    assert snap[0]["displayName"] == "Alice"
-    assert snap[0]["userId"] == "alice"
-    assert snap[1]["displayName"] is None
+    # Only the contract's fields: Talk passes on nothing else.
+    assert set(snap[0]) == {"seq", "type", "speakerSessionId", "t", "actorType", "actorId"}
+    assert (snap[0]["type"], snap[0]["speakerSessionId"]) == ("join", "sess-alice")
+    assert (snap[0]["actorType"], snap[0]["actorId"]) == ("users", "alice")
+    assert set(snap[1]) == {"seq", "type", "speakerSessionId", "t"}
+
+
+def test_finals_and_messages_carry_the_actor_talk_reports_for_the_session():
+    client = make_client()
+    client.targets["sess-target"] = Target()
+    sent = []
+    client.send_message = lambda msg: sent.append(msg) or _noop()
+    client.note_actor(ALICE)
+
+    async def run():
+        await _send(client, final=False, lang_id="en", message="hel", speaker_session_id=SID)
+        await _send(client, final=True, lang_id="en", message="hello", speaker_session_id=SID)
+        await _send(client, final=True, lang_id="en", message="hi", speaker_session_id="sess-bob")
+
+    asyncio.run(run())
+    partial, final, unknown = [m["message"]["data"] for m in sent]
+    # Partials too, unlike seq.
+    for data in (partial, final):
+        assert (data["actorType"], data["actorId"]) == ("users", "alice")
+        assert data["speakerSessionId"] == "sess-alice"
+    assert "actorType" not in unknown and "actorId" not in unknown
+    known, unknown = client.history_snapshot()
+    assert (known["actorType"], known["actorId"]) == ("users", "alice")
+    assert "actorType" not in unknown and "actorId" not in unknown
+    assert "actorDisplayName" not in known
+
+
+def test_the_actor_survives_a_rejoin_under_a_new_session():
+    client = make_client()
+    client.note_actor(ALICE)
+    client.note_actor({**ALICE, "sessionId": SID2})
+
+    async def run():
+        await _send(client, final=True, lang_id="en", message="before", speaker_session_id=SID)
+        await _send(client, final=True, lang_id="en", message="after", speaker_session_id=SID2)
+
+    asyncio.run(run())
+    before, after = client.history_snapshot()
+    assert before["speakerSessionId"] != after["speakerSessionId"]
+    assert (before["actorType"], before["actorId"]) == (after["actorType"], after["actorId"])
+
+
+def test_half_an_actor_is_no_actor():
+    client = make_client()
+    for half in (
+        {"sessionId": "s1", "actorType": "users"},
+        {"sessionId": "s2", "actorId": "alice"},
+        {"sessionId": "s3", "actorType": "users", "actorId": None},
+        {"sessionId": "s4", "actorType": "users", "actorId": 7},
+        {"sessionId": "s5", "actorType": "", "actorId": "alice"},
+    ):
+        client.note_actor(half)
+        assert client.actor_fields(half["sessionId"]) == {}
 
 
 def test_history_is_bounded():
