@@ -448,6 +448,8 @@ def create_app(
 
     @app.get("/history")
     async def history(request: Request, token: str = "", since: int = 0):
+        # Deprecated: panels now read the history through the stand-in for Talk's route
+        # (mock_talk_proxy). Kept for one release for a tab holding an old panel.
         # Late-joiner catch-up (D-830): the current call's timeline in `token`
         # (finals from every speaker, plus participant joins) newer than `since`,
         # for a participant. The panel polls this with its last seq. USER-level at

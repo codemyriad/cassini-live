@@ -19,10 +19,17 @@
  * - `block`: a run of consecutive FINAL lines by one speaker.
  * - `join`:  a participant join marker ("… joined").
  *
+ * Every item carries its speaker (speaker.js): `sid`, `actor`, `actorDisplayName`
+ * and the `key` lines are grouped by, Talk's actor when the entry names one and
+ * the session id otherwise. So a speaker who rejoins under a new session id
+ * stays one speaker.
+ *
  * Partials (in-progress speech) are a separate, transient channel fed by the
  * live feed — never part of the durable timeline, cleared when the speaker's
  * final lands.
  */
+
+import { speakerOf } from './speaker.js'
 
 let nextItemId = 1
 
@@ -30,7 +37,7 @@ export function createStore() {
   let items = []
   let appliedSeq = 0 // highest contiguously-applied seq; what the poll asks after
   let pending = new Map() // seq -> entry, held until the gap below it fills
-  const partials = new Map() // sid -> { text, lang }
+  const partials = new Map() // sid -> { text, lang, ...speaker }
   const listeners = new Set()
 
   function emit(change) {
@@ -43,16 +50,22 @@ export function createStore() {
   }
 
   function renderFinal(entry) {
-    const sid = entry.speakerSessionId
+    const speaker = speakerOf(entry)
+    const sid = speaker.sid
     const text = entry.message
-    if (typeof sid !== 'string' || sid === '' || typeof text !== 'string' || text === '') return
+    if (sid === '' || typeof text !== 'string' || text === '') return
     const at = typeof entry.t === 'number' ? entry.t : Date.now()
     const lang = typeof entry.langId === 'string' ? entry.langId : null
     let block = lastBlock()
-    if (!block || block.sid !== sid) {
-      block = { id: nextItemId++, kind: 'block', sid, startedAt: at, lines: [] }
+    if (!block || block.key !== speaker.key) {
+      block = { id: nextItemId++, kind: 'block', ...speaker, startedAt: at, lines: [] }
       items.push(block)
       emit({ type: 'add', item: block })
+    } else {
+      // The same actor under a new session (a rejoin): the latest session is the
+      // one Talk still knows, for naming.
+      block.sid = sid
+      block.actorDisplayName = speaker.actorDisplayName || block.actorDisplayName
     }
     block.lines.push({ text, lang, at })
     emit({ type: 'final', item: block, line: block.lines[block.lines.length - 1] })
@@ -67,9 +80,7 @@ export function createStore() {
     const item = {
       id: nextItemId++,
       kind: 'join',
-      sid: typeof entry.speakerSessionId === 'string' ? entry.speakerSessionId : '',
-      displayName: typeof entry.displayName === 'string' ? entry.displayName : null,
-      userId: typeof entry.userId === 'string' ? entry.userId : null,
+      ...speakerOf(entry),
       at: typeof entry.t === 'number' ? entry.t : Date.now(),
     }
     items.push(item)
@@ -121,13 +132,15 @@ export function createStore() {
   }
 
   // In-progress speech for a speaker (from the live hook). Empty text clears it.
-  function setPartial(sid, text, lang) {
+  // `actorFields` are the message's actor fields, when it carried any.
+  function setPartial(sid, text, lang, actorFields = {}) {
     if (typeof sid !== 'string' || sid === '') return
     if (typeof text !== 'string' || text === '') {
       if (partials.delete(sid)) emit({ type: 'partial', sid })
       return
     }
-    partials.set(sid, { text, lang: typeof lang === 'string' ? lang : null })
+    const speaker = speakerOf({ ...actorFields, speakerSessionId: sid })
+    partials.set(sid, { text, lang: typeof lang === 'string' ? lang : null, ...speaker })
     emit({ type: 'partial', sid })
   }
 
@@ -156,7 +169,7 @@ export function createStore() {
       return partials.get(sid) || null
     },
     get activePartials() {
-      return [...partials.entries()].map(([sid, p]) => ({ sid, ...p }))
+      return [...partials.values()]
     },
     subscribe(listener) {
       listeners.add(listener)

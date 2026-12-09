@@ -6,7 +6,8 @@
  * {id, message, languageId, final} and drops cassini-live's `seq`, but the raw
  * "message" event (what Talk's own SimpleWebRTC listens to) carries the full
  * payload — including the `seq` that lets the panel merge this live feed with
- * the /history poll on one shared seq space (D-830). It also still sees the
+ * the /history poll on one shared seq space (D-830), and the actor fields that
+ * say who the speaker is across sessions (speaker.js). It also still sees the
  * viewer's own lines (no CallParticipantModel filtering).
  *
  * The connection appears only once in a call and is replaced on rejoin, so we
@@ -26,10 +27,15 @@ export function createTap({ onFinal, onPartial, onStatus }) {
     const sid = typeof data.speakerSessionId === 'string' ? data.speakerSessionId : ''
     const text = typeof data.message === 'string' ? data.message : ''
     const lang = typeof data.langId === 'string' ? data.langId : null
+    const actorFields = {
+      actorType: data.actorType,
+      actorId: data.actorId,
+      actorDisplayName: data.actorDisplayName,
+    }
     if (data.final === false) {
-      onPartial({ sid, text, lang })
+      onPartial({ sid, text, lang, actorFields })
     } else if (typeof data.seq === 'number') {
-      onFinal({ seq: data.seq, type: 'final', speakerSessionId: sid, message: text, langId: lang })
+      onFinal({ seq: data.seq, type: 'final', speakerSessionId: sid, message: text, langId: lang, ...actorFields })
     }
     // A final without a seq (e.g. the disabled translation path) is ignored —
     // the /history poll is the source of truth for anything the live feed drops.

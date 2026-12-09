@@ -1,18 +1,24 @@
 /**
- * Polls the catch-up transcript for a conversation from the cassini-live ExApp
- * (D-830). Same-origin through the AppAPI proxy, so it passes the Talk page's
- * `connect-src 'self'`. The backend authorizes by room membership and returns
- * `{ entries: [{ seq, type, … }, …], head }` — the timeline newer than `since`,
- * oldest first (finals from every speaker, plus participant joins).
+ * Polls the history of a call's captions (D-830): `{ entries: [{ seq, type, … },
+ * …], head }`, the timeline newer than `since`, oldest first (finals from every
+ * speaker, plus participant joins).
  *
- * Tolerant by design: any error (not a participant, app absent, network) yields
+ * Talk is to serve this, at GET /ocs/v2.php/apps/spreed/api/v1/live-transcription/
+ * {token}/history?since= (nextcloud/spreed#20400). Until it does, the request goes
+ * to the ExApp's stand-in for that route, which makes Talk's checks and passes on
+ * what Talk passes on, the same body without the OCS envelope: see
+ * cassini_live/mock_talk_proxy.py. Same-origin through the AppAPI proxy, so it
+ * passes the Talk page's `connect-src 'self'`.
+ *
+ * Tolerant by design: any error (not in the call, app absent, network) yields
  * an empty delta so the panel keeps whatever it already has.
  */
 
 import { proxyUrl } from './app-id.js'
 
 function historyUrl(appId, token, since) {
-  return proxyUrl(appId, 'history') + `?token=${encodeURIComponent(token)}&since=${since | 0}`
+  const route = `mock_talk_proxy/live-transcription/${encodeURIComponent(token)}/history`
+  return proxyUrl(appId, route) + `?since=${since | 0}`
 }
 
 export async function fetchHistory(appId, token, since = 0) {

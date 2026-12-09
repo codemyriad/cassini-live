@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { createStore } from '../../src/store.js'
 
 const final = (seq, sid, message, t = seq) => ({ seq, type: 'final', speakerSessionId: sid, message, langId: 'en', t })
-const join = (seq, sid, displayName, t = seq) => ({ seq, type: 'join', speakerSessionId: sid, displayName, t })
+const join = (seq, sid, t = seq) => ({ seq, type: 'join', speakerSessionId: sid, t })
+const as = (entry, actorId, actorType = 'users') => ({ ...entry, actorType, actorId })
 const texts = (store) => store.items.filter((i) => i.kind === 'block').flatMap((b) => b.lines.map((l) => l.text))
 
 test('a contiguous live feed renders in order and advances the confirmed seq', () => {
@@ -37,13 +38,13 @@ test('the live feed and the poll never double-count a shared seq', () => {
 
 test('joins (poll-only) interleave with finals by seq', () => {
   const store = createStore()
-  store.applyPoll([join(1, 's-al', 'Alice'), final(2, 's-al', 'hello'), join(3, 's-bob', 'Bob')])
+  store.applyPoll([join(1, 's-al'), final(2, 's-al', 'hello'), join(3, 's-bob')])
   assert.deepEqual(
-    store.items.map((i) => (i.kind === 'join' ? ['join', i.displayName] : ['block', i.sid])),
+    store.items.map((i) => [i.kind, i.sid]),
     [
-      ['join', 'Alice'],
+      ['join', 's-al'],
       ['block', 's-al'],
-      ['join', 'Bob'],
+      ['join', 's-bob'],
     ],
   )
 })
@@ -79,7 +80,10 @@ test('consecutive same-speaker finals group into one block; a change opens a new
 test('partials are transient and a final clears the speaker partial', () => {
   const store = createStore()
   store.setPartial('a', 'typing some')
-  assert.deepEqual(store.activePartials, [{ sid: 'a', text: 'typing some', lang: null }])
+  assert.deepEqual(
+    store.activePartials.map((p) => [p.sid, p.text, p.lang]),
+    [['a', 'typing some', null]],
+  )
   store.applyLiveFinal(final(1, 'a', 'typing some done'))
   assert.equal(store.partialFor('a'), null)
   assert.deepEqual(texts(store), ['typing some done'])
@@ -119,4 +123,71 @@ test('poll eviction releases an already pending first retained final and its suc
   assert.equal(store.confirmedSeq, 4)
   store.applyPoll([final(3, 'a', 'three'), final(4, 'a', 'four')])
   assert.deepEqual(texts(store), ['three', 'four'])
+})
+
+test('a speaker is their actor: lines across a rejoin under a new session stay one block', () => {
+  const store = createStore()
+  store.applyPoll([
+    as(final(1, 's-al-1', 'before'), 'alice'),
+    as(join(2, 's-al-2'), 'alice'),
+    as(final(3, 's-al-2', 'after'), 'alice'),
+    as(final(4, 's-al-2', 'again'), 'alice'),
+    as(final(5, 's-bob', 'hi'), 'bob'),
+  ])
+  const blocks = store.items.filter((i) => i.kind === 'block')
+  assert.deepEqual(
+    blocks.map((b) => [b.key, b.sid, b.lines.map((l) => l.text)]),
+    [
+      ['actor:users/alice', 's-al-1', ['before']],
+      // the latest session is kept for naming
+      ['actor:users/alice', 's-al-2', ['after', 'again']],
+      ['actor:users/bob', 's-bob', ['hi']],
+    ],
+  )
+  assert.deepEqual(store.items[1].actor, { type: 'users', id: 'alice' })
+})
+
+test('consecutive lines of one actor from two sessions share a block', () => {
+  const store = createStore()
+  store.applyPoll([as(final(1, 'phone', 'one'), 'alice'), as(final(2, 'laptop', 'two'), 'alice')])
+  assert.deepEqual(store.items.map((i) => [i.sid, i.lines.length]), [['laptop', 2]])
+})
+
+test('the same id under another actor type is another speaker', () => {
+  const store = createStore()
+  store.applyPoll([as(final(1, 'a', 'one'), 'x', 'users'), as(final(2, 'b', 'two'), 'x', 'guests')])
+  assert.equal(store.items.length, 2)
+})
+
+test('half an actor is no actor: the session id is the speaker', () => {
+  const store = createStore()
+  store.applyPoll([
+    { ...final(1, 'a', 'one'), actorType: 'users' },
+    { ...final(2, 'a', 'two'), actorId: 'alice' },
+    { ...final(3, 'b', 'three'), actorType: 'users', actorId: '' },
+  ])
+  assert.deepEqual(store.items.map((i) => [i.key, i.actor]), [['sid:a', null], ['sid:b', null]])
+})
+
+test('actorDisplayName is kept as a label and is not who the speaker is', () => {
+  const store = createStore()
+  store.applyPoll([
+    { ...final(1, 'a', 'one'), actorDisplayName: 'Ana' },
+    { ...final(2, 'a', 'two'), actorDisplayName: 'Ana F.' },
+  ])
+  assert.equal(store.items.length, 1)
+  assert.equal(store.items[0].actorDisplayName, 'Ana F.')
+})
+
+test('a partial carries the actor of its message', () => {
+  const store = createStore()
+  store.setPartial('s-al', 'typing', 'en', { actorType: 'users', actorId: 'alice' })
+  store.setPartial('s-bob', 'also', 'en')
+  assert.deepEqual(
+    store.activePartials.map((p) => [p.sid, p.key, p.text]),
+    [
+      ['s-al', 'actor:users/alice', 'typing'],
+      ['s-bob', 'sid:s-bob', 'also'],
+    ],
+  )
 })

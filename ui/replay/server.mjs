@@ -45,18 +45,26 @@ export function loadReplay(json) {
   // epoch that at least reads as "today" in the panel's time column.
   const epoch = body.source?.startedAt ? Date.parse(body.source.startedAt) : Date.now() - toMs
   // The durable timeline the panel polls: joins and finals, in order, with seq.
+  // Entries are the provider contract's (nextcloud/spreed#20400): the speaker's
+  // actor when the recording knows the user, and the recorded name as
+  // actorDisplayName, since no Talk is here to name anyone.
+  const actorFields = (sid) => {
+    const p = byId.get(sid) || {}
+    return {
+      ...(p.userId ? { actorType: 'users', actorId: p.userId } : {}),
+      ...(p.name ? { actorDisplayName: p.name } : {}),
+    }
+  }
   const timeline = []
   for (const e of events) {
     if (e.type === 'join') {
-      const p = byId.get(e.speakerSessionId) || {}
       timeline.push({
         seq: timeline.length + 1,
         at: e.at,
         type: 'join',
         speakerSessionId: e.speakerSessionId,
-        displayName: p.name || null,
-        userId: p.userId || null,
         t: epoch + e.at,
+        ...actorFields(e.speakerSessionId),
       })
     } else if (e.type === 'final' && e.message) {
       timeline.push({
@@ -67,6 +75,7 @@ export function loadReplay(json) {
         message: e.message,
         langId: e.langId ?? null,
         t: epoch + e.at,
+        ...actorFields(e.speakerSessionId),
       })
     }
   }
@@ -229,9 +238,10 @@ export async function startReplayServer({ replay, port = 4318, host = '127.0.0.1
       if (path === `${PROXY}/mock_talk_proxy/live-transcription/${TOKEN}` && req.method === 'POST') {
         return json(res, 200, {})
       }
-      if (path === `${PROXY}/history`) {
-        const token = url.searchParams.get('token') || ''
-        if (token !== TOKEN) return json(res, 200, { entries: [], head: 0 })
+      // The stand-in for Talk's history route, as the panel asks it.
+      const history = path.match(/\/mock_talk_proxy\/live-transcription\/([^/]+)\/history$/)
+      if (history && path.startsWith(PROXY)) {
+        if (decodeURIComponent(history[1]) !== TOKEN) return json(res, 200, { entries: [], head: 0 })
         const since = Number(url.searchParams.get('since') || 0)
         return json(res, 200, historyAt(replay, clock.now(), since))
       }

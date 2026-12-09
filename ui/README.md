@@ -35,8 +35,8 @@ Two sources share **one seq space**, so they merge exactly:
  cassini-live buffers every final (all speakers) + joins, each with a seq, and
  sends each final over the HPB tagged with that same seq.
 
-   HPB ─ connection.on('message') {type:transcript, seq, final, message, sid} ─▶ live feed (instant)
-   HTTP ─ GET /history?token=<room>&since=<contiguousSeq>  (every ~3s) ─────────▶ gap-fill + joins + catch-up
+   HPB ─ connection.on('message') {type:transcript, seq, final, message, sid, actor} ─▶ live feed (instant)
+   HTTP ─ GET mock_talk_proxy/live-transcription/<room>/history?since=<contiguousSeq>  (every ~3s) ─▶ gap-fill + joins + catch-up
                          │
             store: reorder buffer over the shared seq
               seq == applied+1 → render, advance, flush held
@@ -52,19 +52,37 @@ content-matching.
 
 Why read the live feed from `connection.on('message')` and not
 `SimpleWebRTC.on('transcript')`: the filtered `transcript` event keeps only
-`{id, message, languageId, final}` and **drops** the `seq`, but the raw
+`{id, message, languageId, final}` and **drops** the `seq` and the actor fields, but the raw
 `message` event (what Talk's own SimpleWebRTC listens to) carries the full
 payload. `window.signalingSocket` is a raw fallback. It also still sees the
 viewer's own lines (no `CallParticipantModel` filtering).
 
 `session.js` scopes everything per conversation: it watches the room and call
 tokens, resets on a new call or a switch to another conversation (and enables
-captions for the session so it is on the feed), and polls `/history` for gaps.
+captions for the session so it is on the feed), and polls the history for gaps.
+The history is read as a client of Talk would read it: from the ExApp's stand-in
+for the history route Talk is to have (nextcloud/spreed#20400), which passes on
+only the contract's fields (`cassini_live/mock_talk_proxy.py`).
 An ended call's transcript stays until the viewer navigates away. Join events
 render as a divider per participant — the viewer's own reads "You joined here".
 
-Speaker names resolve in the browser (the payload only carries the speaker's
-signalling session id). The authoritative source is `connection.joinedUsers`,
+Who a line is from comes with the line (`src/speaker.js`): Talk's actor,
+`actorType` + `actorId`, when the message or entry carries both, and otherwise
+only the speaker's signalling session id. The session id changes when a
+participant rejoins the call and the actor does not, so lines are grouped by
+actor when there is one: a speaker who reloads stays one speaker, and the
+viewer's own earlier lines stay theirs.
+
+The name is looked up in the browser (`src/names.js`), in this order:
+
+1. what the Talk page knows now: the logged-in user for own lines, the roster
+   entry with the actor's user id, then the session id (roster → peer `nick` →
+   `nick` events → participant card DOM);
+2. the last name step 1 found for that speaker, so a name stays when they leave;
+3. `actorDisplayName`, if the provider sent one (Cassini Live sends none);
+4. a generic label: "Guest", the user id, or a shortened session id.
+
+For the session id the authoritative source is `connection.joinedUsers`,
 the signalling roster that maps session id → `{userid, user.displayname}` for
 everyone in the call. One wrinkle makes this non-trivial: the `transcript`
 event carries a **shorter** session id than the roster/peers/cards are keyed
@@ -81,8 +99,10 @@ roster → peer `nick` → `nick` events → participant card DOM → shortened 
 - `src/tap.js` — the live feed: subscribes to `connection.on('message')` for the
   raw payload (incl. `seq`), emits finals and partials, exposes the connection
   (room / call tokens, own session id), re-attaches on rejoin.
-- `src/names.js` — prefix-aware name resolution (see above).
-- `src/history.js` — `fetchHistory(token, since)` for the gap-fill poll.
+- `src/speaker.js` — who an entry is from: the actor pair, else the session id.
+- `src/names.js` — the name of a speaker (see above), session ids prefix-aware.
+- `src/history.js` — `fetchHistory(token, since)` for the gap-fill poll, from
+  the stand-in for Talk's history route.
 - `src/session.js` — conversation/call scoping and the ~3s gap-fill poll;
   resets + enables captions on a new call or a change of conversation; an ended
   call stays until navigation.
