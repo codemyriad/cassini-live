@@ -83,9 +83,11 @@ empty and enter it on the Cassini Live settings page after installation.</descri
          settings page and its API are admin-only; the app checks methods and CSRF itself. -->
     <routes>
       <route><url>^/?status$</url><verb>GET</verb><access_level>USER</access_level></route>
-      <!-- USER: late-joiner catch-up. GET /history?token=<roomToken> returns the
-           current call's finals; membership is re-checked in the handler by acting
-           as the caller over Talk's OCS API. -->
+      <!-- USER, deprecated: the history route panels built before the stand-in for
+           Talk's history route call. GET /history?token=<roomToken> returns the current
+           call's history; membership is re-checked in the handler by acting as the
+           caller over Talk's OCS API. Kept for one release so a tab holding an old panel
+           keeps working across an upgrade. -->
       <route><url>^/?history$</url><verb>GET</verb><access_level>USER</access_level></route>
       <!-- USER, temporary: stand-ins for Talk's live-transcription endpoints (POST starts
            captions for the caller's session, DELETE stops them), because Talk calls only
@@ -94,6 +96,13 @@ empty and enter it on the Cassini Live settings page after installation.</descri
            the call to start, past the lobby), requires a same-origin JSON request with
            X-Cassini-Request, rate-limits, then sends the native route what Talk sends. -->
       <route><url>^/?mock_talk_proxy/live-transcription/[A-Za-z0-9]{1,64}$</url><verb>POST,DELETE</verb><access_level>USER</access_level></route>
+      <!-- USER, temporary: the stand-in for Talk's history route proposed in
+           nextcloud/spreed#20400, GET /live-transcription/{token}/history?since=. The
+           handler makes Talk's checks, acting as the caller over Talk's OCS API (a
+           participant past the lobby, in the call, of a conversation that is not
+           classified), then asks the native route what Talk asks and passes on what
+           Talk passes on. -->
+      <route><url>^/?mock_talk_proxy/live-transcription/[A-Za-z0-9]{1,64}/history$</url><verb>GET</verb><access_level>USER</access_level></route>
       <!-- USER, deprecated: the route panels built before mock_talk_proxy call. Kept for
            one release so a tab holding an old panel keeps working across an upgrade. -->
       <route><url>^/?captions/transcribe$</url><verb>POST</verb><access_level>USER</access_level></route>

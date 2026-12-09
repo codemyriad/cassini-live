@@ -13,6 +13,10 @@ caller is; these are the checks Talk would otherwise have made, asked of Talk as
 - to turn captions on, the caller is in the call.
 
 Answers are not cached: a toggle is rare, and whether a session is in the call changes.
+
+Reading the history of a call's captions has Talk's checks for its own history route
+(CallReaders): a participant past the lobby, in a call that is on, of a conversation that
+is not classified. The panel polls that route, so those answers are kept for a short time.
 """
 
 import re
@@ -52,6 +56,60 @@ class CallSessions:
             # Talk reports inCall per attendee (the union of its sessions' call flags).
             return not enable or bool(participant.get("inCall"))
         return False
+
+
+# Talk's RoomAttributes::CLASSIFIED, in the `attributes` of a room.
+CLASSIFIED = 4
+
+
+class CallReaders:
+    """Talk's checks for reading the history of a call's captions
+    (LiveTranscriptionController::getHistory), asked of Talk as the caller.
+
+    The panel polls, and one answer costs Talk two requests, so an answer is kept per
+    (user, room): a yes for `ttl` seconds, as RoomMembership keeps its own, and a no for
+    `refused_ttl`, short because a call that has just been joined is refused at first."""
+
+    def __init__(self, nc_factory: Callable, ttl=30.0, refused_ttl=5.0, clock=time.monotonic):
+        self.nc_factory, self.clock = nc_factory, clock
+        self.ttl, self.refused_ttl = ttl, refused_ttl
+        self._answers: dict[tuple[str, str], tuple[float, str | None]] = {}
+
+    async def refusal(self, username: str, room_token: str) -> str | None:
+        """None if `username` may read the history of the call in `room_token`. Otherwise
+        why not: "participant" (not one, or held in the lobby), or Talk's own error for
+        the route, "classified" or "in-call". Any failure to ask Talk is a refusal."""
+        if not username or not ROOM_TOKEN.fullmatch(room_token or ""):
+            return "participant"
+        now = self.clock()
+        self._answers = {k: kept for k, kept in self._answers.items() if kept[0] > now}
+        key = (username, room_token)
+        if key in self._answers:
+            return self._answers[key][1]
+        answer = await self._ask(username, room_token)
+        self._answers[key] = (now + (self.refused_ttl if answer else self.ttl), answer)
+        return answer
+
+    async def _ask(self, username: str, room_token: str) -> str | None:
+        base = f"/ocs/v2.php/apps/spreed/api/v4/room/{room_token}"
+        try:
+            async with nc_client(self.nc_factory) as nc:
+                await nc.set_user(username)
+                room = await nc.ocs("GET", base)
+                # Talk returns a room's participants only to one of them past the lobby.
+                participants = await nc.ocs("GET", f"{base}/participants")
+        except Exception:
+            return "participant"
+        attributes = room.get("attributes") if isinstance(room, dict) else None
+        if isinstance(attributes, int) and attributes & CLASSIFIED:
+            return "classified"
+        for participant in participants if isinstance(participants, list) else []:
+            if not isinstance(participant, dict):
+                continue
+            if participant.get("actorType") == "users" and participant.get("actorId") == username:
+                # inCall is the union of the attendee's sessions' call flags.
+                return None if participant.get("inCall") else "in-call"
+        return "participant"
 
 
 class RateLimit:
