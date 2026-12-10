@@ -6,7 +6,11 @@ compatibility stacks. That commit's ci/nextcloud-compatibility.json is the singl
 source of truth for which Nextcloud majors are supported and tested:
 
   check     the manifest's <nextcloud> bounds must equal the inventory bounds,
-            so the advertised and the tested support window cannot drift apart
+            so the advertised and the tested support window cannot drift apart.
+            --allow-unreleased lets max-version run ahead of the inventory, for
+            work on a Nextcloud major that has no locked baseline yet;
+            .github/workflows/nc-support.yml passes it only for a draft pull
+            request that carries the `allow-unreleased-nc` label
   matrix    the GitHub Actions baseline matrix for a tier ("pr": reference plus
             the exact minimum; "all": every locked baseline)
 
@@ -70,17 +74,27 @@ def validate(policy):
     return floor, ceiling
 
 
-def check(policy):
+def check(policy, allow_unreleased=False):
     floor, ceiling = validate(policy)
+    ahead = None
     for name in MANIFESTS:
         nextcloud = ET.parse(ROOT / name).getroot().find("dependencies/nextcloud")
         assert nextcloud is not None, f"{name}: missing <dependencies><nextcloud>"
         for attribute, bound in (("min-version", floor), ("max-version", ceiling)):
             value = nextcloud.get(attribute)
+            if (allow_unreleased and attribute == "max-version" and value is not None
+                    and major(value) > bound):
+                ahead = major(value)
+                continue
             assert value is not None and major(value) == bound, (
                 f"{name}: {attribute} {value!r} does not match the pinned inventory "
                 f"(minimum {policy['minimum']}, maximum major {ceiling}); update the "
                 "manifest or move ci/cassini-harness.lock to a commit that tests it")
+    if ahead is not None:
+        print(f"Advertised Nextcloud {floor}..{ahead} runs ahead of the pinned harness "
+              f"inventory ({floor}..{ceiling}): allowed as unreleased, and no locked "
+              f"baseline tests Nextcloud {ceiling + 1}..{ahead}")
+        return
     print(f"Advertised Nextcloud {floor}..{ceiling} matches the pinned harness "
           f"inventory ({len(policy['baselines'])} locked baselines)")
 
@@ -102,7 +116,9 @@ def main(argv=None):
     parser.add_argument("--lock", default=str(LOCK))
     parser.add_argument("--inventory", help="local inventory JSON instead of fetching the pin")
     actions = parser.add_subparsers(dest="action", required=True)
-    actions.add_parser("check")
+    checks = actions.add_parser("check")
+    checks.add_argument("--allow-unreleased", action="store_true",
+                        help="accept a max-version above the pinned inventory's maximum major")
     tiers = actions.add_parser("matrix")
     tiers.add_argument("--tier", choices=["pr", "all"], required=True)
     args = parser.parse_args(argv)
@@ -111,7 +127,7 @@ def main(argv=None):
     else:
         policy = fetch_inventory(read_lock(args.lock))
     if args.action == "check":
-        check(policy)
+        check(policy, args.allow_unreleased)
     else:
         matrix(policy, args.tier)
 

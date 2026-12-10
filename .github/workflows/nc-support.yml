@@ -1,0 +1,77 @@
+# Advertised Nextcloud support — the declared half of the support claim.
+#
+# The manifest's <nextcloud> bounds must equal the inventory pinned in
+# ci/cassini-harness.lock, the one .github/workflows/nextcloud-compat.yml
+# boots, so the advertised and the tested support window cannot drift apart.
+#
+# One exception, for keeping track of work on a Nextcloud major that is not
+# released yet and so has no locked baseline: the `allow-unreleased-nc` label.
+#
+#   pull request   label     result
+#   any            absent    strict: the bounds must equal the inventory
+#   draft          present   max-version may run ahead of the inventory;
+#                            min-version must still match
+#   ready          present   fails without checking: the label has to come
+#                            off before the merge, and taking it off re-runs
+#                            this strictly
+#   push to main   -         strict
+#
+# The label only relaxes this check. The compatibility workflow still boots
+# the locked baselines alone, so nothing tests the major the manifest runs
+# ahead to. No `paths` filter: the check is cheap, and it can then be made a
+# required status check without leaving unrelated pull requests waiting on it.
+name: Nextcloud support window
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    # `labeled`/`unlabeled` so toggling `allow-unreleased-nc` re-runs the gate;
+    # `ready_for_review`/`converted_to_draft` because the label counts only on
+    # a draft.
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+      - unlabeled
+      - ready_for_review
+      - converted_to_draft
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nc-support-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  window:
+    name: advertised window matches the pinned inventory
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the manifest against the pinned inventory
+        env:
+          # Both are false on a push: only a pull request has labels or a draft state.
+          LABELLED: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'allow-unreleased-nc') }}
+          DRAFT: ${{ github.event_name == 'pull_request' && github.event.pull_request.draft }}
+        run: |
+          set -euo pipefail
+          if [[ "$LABELLED" != "true" ]]; then
+            python3 scripts/check_nc_support.py check
+          elif [[ "$DRAFT" == "true" ]]; then
+            echo "allow-unreleased-nc on a draft: max-version may run ahead of the pinned inventory."
+            python3 scripts/check_nc_support.py check --allow-unreleased
+          else
+            {
+              echo "### \`allow-unreleased-nc\` on a pull request that is ready for review"
+              echo
+              echo "The label lets a draft advertise a Nextcloud version that no locked"
+              echo "baseline tests. It cannot be merged that way: remove the label, and"
+              echo "this check runs again against the pinned inventory"
+              echo "(\`ci/cassini-harness.lock\`). Or convert the pull request back to a draft."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::allow-unreleased-nc is only allowed on a draft pull request; remove the label (or convert to draft)."
+            exit 1
+          fi
