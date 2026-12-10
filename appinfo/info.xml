@@ -83,12 +83,6 @@ empty and enter it on the Cassini Live settings page after installation.</descri
          settings page and its API are admin-only; the app checks methods and CSRF itself. -->
     <routes>
       <route><url>^/?status$</url><verb>GET</verb><access_level>USER</access_level></route>
-      <!-- USER, deprecated: the history route panels built before the stand-in for
-           Talk's history route call. GET /history?token=<roomToken> returns the current
-           call's history; membership is re-checked in the handler by acting as the
-           caller over Talk's OCS API. Kept for one release so a tab holding an old panel
-           keeps working across an upgrade. -->
-      <route><url>^/?history$</url><verb>GET</verb><access_level>USER</access_level></route>
       <!-- USER, temporary: stand-ins for Talk's live-transcription endpoints (POST starts
            captions for the caller's session, DELETE stops them), because Talk calls only
            the app id live_transcription (nextcloud/spreed#20296). The handler makes Talk's

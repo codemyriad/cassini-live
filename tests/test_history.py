@@ -210,61 +210,6 @@ def build_history_app(*, client_for=None, member=True):
     return app, service
 
 
-def test_history_returns_entries_and_head_for_a_member(headers):
-    entries = [
-        {"seq": 1, "type": "final", "speakerSessionId": "a", "message": "x", "langId": "en", "t": 1}
-    ]
-    app, _ = build_history_app(client_for={"room1": FakeClientWithHistory(entries)}, member=True)
-    res = TestClient(app).get("/history?token=room1", headers=headers)
-    assert res.status_code == 200
-    assert res.json() == {"entries": entries, "head": 1}
-
-
-def test_history_passes_since_through(headers):
-    client = FakeClientWithHistory([])
-    app, _ = build_history_app(client_for={"room1": client}, member=True)
-    TestClient(app).get("/history?token=room1&since=7", headers=headers)
-    assert client.since_seen == 7
-
-
-def test_history_refuses_a_non_member(headers):
-    app, _ = build_history_app(client_for={"room1": FakeClientWithHistory([])}, member=False)
-    res = TestClient(app).get("/history?token=room1", headers=headers)
-    assert res.status_code == 403
-
-
-def test_history_is_empty_when_no_caption_client(headers):
-    # No membership check needed (and none performed) when nothing is buffered.
-    app, _ = build_history_app(client_for={}, member=False)
-    res = TestClient(app).get("/history?token=room-with-no-captions", headers=headers)
-    assert res.status_code == 200
-    assert res.json() == {"entries": [], "head": 0}
-
-
-def test_membership_is_checked_once_then_cached(headers):
-    # The panel polls, so the OCS membership check is cached per (user, room).
-    entries = [
-        {"seq": 1, "type": "final", "speakerSessionId": "a", "message": "x", "langId": "en", "t": 1}
-    ]
-    app, _ = build_history_app(client_for={"room1": FakeClientWithHistory(entries)}, member=True)
-    client = TestClient(app)
-    for _ in range(3):
-        assert client.get("/history?token=room1", headers=headers).status_code == 200
-    # one OCS round-trip for three polls
-    assert CALLS["set_user"] == 1
-
-
-def test_history_requires_a_token(headers):
-    app, _ = build_history_app(client_for={}, member=True)
-    assert TestClient(app).get("/history", headers=headers).status_code == 400
-
-
-def test_history_requires_the_appapi_gateway():
-    app, _ = build_history_app(client_for={"room1": FakeClientWithHistory([])}, member=True)
-    # no auth headers → middleware refuses, like every route
-    assert TestClient(app).get("/history?token=room1").status_code == 401
-
-
 def test_native_history_route_trusts_talk_and_follows_the_contract(headers):
     # nextcloud/spreed#20400: Talk has checked the participant, so no membership check here.
     entries = [

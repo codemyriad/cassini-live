@@ -43,7 +43,6 @@ def main():
     ]
     user_patterns = [
         "^/?status$",
-        "^/?history$",
         MOCK_TALK,
         MOCK_TALK_HISTORY,
         "^/?captions/transcribe$",
@@ -84,6 +83,7 @@ def main():
         "api/v1/translation/set-target-language", "mock_talk_proxy/api/v1/call/transcribe",
         "mock_talk_proxy/live-transcription/room1/language", "mock_talk_proxy/live-transcription/",
         "init", "capacity/check", "ui/live.js", "ui/live.css", "img/other.svg", "heartbeat",
+        "history",
     )
     for path in private:
         assert not matches(path), f"{path} must stay server-to-server"

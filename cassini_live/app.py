@@ -446,25 +446,6 @@ def create_app(
     async def status():
         return status_body()
 
-    @app.get("/history")
-    async def history(request: Request, token: str = "", since: int = 0):
-        # Deprecated: panels now read the history through the stand-in for Talk's route
-        # (mock_talk_proxy). Kept for one release for a tab holding an old panel.
-        # Late-joiner catch-up (D-830): the current call's timeline in `token`
-        # (finals from every speaker, plus participant joins) newer than `since`,
-        # for a participant. The panel polls this with its last seq. USER-level at
-        # the proxy; membership re-checked here because any logged-in user can
-        # reach the route.
-        if not token:
-            raise HTTPException(400, "A room token is required")
-        client = getattr(service, "clients", {}).get(token)
-        if client is None:
-            # No active caption client — nothing has been transcribed to catch up on.
-            return {"entries": [], "head": 0}
-        if not await membership.check(request.scope.get("username") or "", token):
-            raise HTTPException(403, "Not a participant of this call")
-        return {"entries": client.history_snapshot(since), "head": client.history_head()}
-
     @app.post("/capacity/check")
     async def check_capacity(request: Request):
         # Container CLI only (capacity --installed --measure); not a browser proxy route.
