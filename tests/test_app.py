@@ -44,8 +44,9 @@ def test_native_talk_contract(headers):
     supported = client.get("/api/v1/languages", headers=headers).json()
     assert set(supported) == {"auto", "en", "de", "fr", "es", "it", "nl", "pl"}
     assert supported["de"] == {"name": "German", "metadata": {"separator": " ", "rtl": False}}
-    caps = client.get("/capabilities", headers=headers).json()["live_transcription"]
-    assert caps["features"] == ["live_transcription"] and "live_translation" not in caps
+    caps = client.get("/capabilities", headers=headers).json()["cassini_live"]
+    assert caps["features"] == ["live_transcription", "live_transcription_history"]
+    assert "live_translation" not in caps
     assert caps["live_transcription"]["supported_languages"] == supported
     req = {"roomToken": "room1", "ncSessionId": "session1"}
     assert client.post("/api/v1/call/transcribe", headers=headers, json=req).status_code == 200
@@ -298,6 +299,16 @@ def make_engine_app(engine_id):
     return app, service
 
 
+@pytest.mark.parametrize("app_id", ["cassini_live", "live_transcription"])
+def test_capabilities_are_keyed_by_the_app_id(headers, app_id):
+    # Talk reads the capabilities under the id of the app it asks (nextcloud/spreed#20517).
+    app, _ = make_app(app_id)
+    headers["EX-APP-ID"] = app_id
+    caps = TestClient(app).get("/capabilities", headers=headers).json()
+    assert list(caps) == [app_id]
+    assert "live_transcription" in caps[app_id]["features"]
+
+
 @pytest.mark.parametrize(
     "engine, languages",
     [
@@ -310,7 +321,7 @@ def test_languages_follow_the_active_engine(headers, engine, languages):
     app, _ = make_engine_app(engine)
     client = TestClient(app)
     assert set(client.get("/api/v1/languages", headers=headers).json()) == languages
-    caps = client.get("/capabilities", headers=headers).json()["live_transcription"]
+    caps = client.get("/capabilities", headers=headers).json()["cassini_live"]
     assert set(caps["live_transcription"]["supported_languages"]) == languages
     status = client.get("/status", headers=headers).json()
     assert status["engine"]["id"] == engine and status["engine"]["switchState"] == "idle"

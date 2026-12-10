@@ -52,7 +52,7 @@ const seekTo = (page, ms) => page.evaluate((t) => window.__REPLAY_CONTROL__.seek
 test('the server-side timeline is cut at the replay time', () => {
   const replay = loadReplay(timeline)
   expect(historyAt(replay, 0).entries.map((e) => e.type)).toEqual(['join'])
-  expect(historyAt(replay, 11000).entries.map((e) => [e.type, e.message ?? e.displayName])).toEqual([
+  expect(historyAt(replay, 11000).entries.map((e) => [e.type, e.message ?? e.actorDisplayName])).toEqual([
     ['join', 'Alice Lovelace'],
     ['final', 'good morning'],
     ['join', 'Bob Babbage'],

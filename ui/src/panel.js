@@ -141,14 +141,6 @@ function detectNextcloudDark() {
   return null
 }
 
-function currentUid() {
-  try {
-    return window.OC?.getCurrentUser?.()?.uid || null
-  } catch {
-    return null
-  }
-}
-
 export function createTranscriptView({ store, names, shadow, appId }) {
   try {
     const sheet = new CSSStyleSheet()
@@ -225,10 +217,9 @@ export function createTranscriptView({ store, names, shadow, appId }) {
 
   // --- Rendering -------------------------------------------------------------
   const itemEls = new Map() // item.id -> entry
-  const uid = currentUid()
 
   function renderSpeaker(entry, item) {
-    const resolved = names.resolve(item.sid)
+    const resolved = names.resolve(item)
     entry.speakerEl.textContent = resolved.name
     entry.resolved = resolved.resolved
     entry.root.classList.toggle('own', resolved.own)
@@ -255,23 +246,16 @@ export function createTranscriptView({ store, names, shadow, appId }) {
     return entry
   }
 
-  function joinOwn(item) {
-    const resolved = names.resolve(item.sid)
-    if (resolved.own) return true
-    return Boolean(uid && item.userId && item.userId === uid)
-  }
-
-  function joinLabel(item) {
-    if (joinOwn(item)) return 'You joined here'
-    const name = item.displayName || names.resolve(item.sid).name
-    return `${name} joined`
+  function joinLabel(resolved) {
+    return resolved.own ? 'You joined here' : `${resolved.name} joined`
   }
 
   function addJoin(item) {
     const root = el('div', 'marker')
-    root.textContent = joinLabel(item)
-    if (joinOwn(item)) root.classList.add('you')
-    const entry = { kind: 'join', root, item, resolved: Boolean(item.displayName) }
+    const resolved = names.resolve(item)
+    root.textContent = joinLabel(resolved)
+    if (resolved.own) root.classList.add('you')
+    const entry = { kind: 'join', root, item, resolved: resolved.resolved }
     itemEls.set(item.id, entry)
     itemsHostEl.appendChild(root)
     hint.hidden = true
@@ -310,7 +294,7 @@ export function createTranscriptView({ store, names, shadow, appId }) {
   function renderPartials() {
     partialsEl.replaceChildren()
     for (const partial of store.activePartials) {
-      const resolved = names.resolve(partial.sid)
+      const resolved = names.resolve(partial)
       const line = el('p', 'partial-line')
       line.setAttribute('dir', 'auto')
       if (partial.lang) line.lang = partial.lang
@@ -351,7 +335,7 @@ export function createTranscriptView({ store, names, shadow, appId }) {
     }
     renderItem(change.item)
     if (change.type === 'final' && change.line) {
-      const resolved = names.resolve(change.item.sid)
+      const resolved = names.resolve(change.item)
       liveRegion.textContent = `${resolved.name}: ${change.line.text}`
     }
     if (following) scrollToBottom()
@@ -365,8 +349,10 @@ export function createTranscriptView({ store, names, shadow, appId }) {
       if (entry.resolved) continue
       if (entry.kind === 'block') renderSpeaker(entry, entry.item)
       else {
-        entry.root.textContent = joinLabel(entry.item)
-        entry.resolved = names.resolve(entry.item.sid).resolved
+        const resolved = names.resolve(entry.item)
+        entry.root.textContent = joinLabel(resolved)
+        entry.root.classList.toggle('you', resolved.own)
+        entry.resolved = resolved.resolved
       }
     }
     renderPartials()

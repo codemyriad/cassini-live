@@ -47,7 +47,9 @@ const panel = (page) => page.locator('#cassini-live-tabpanel')
 const tabButton = (page) => page.locator('#cassini-live-tab')
 const lines = (page) => panel(page).locator('.block .line')
 const fin = (seq, speakerSessionId, message, t) => ({ seq, type: 'final', speakerSessionId, message, langId: 'en', t })
-const joined = (seq, speakerSessionId, displayName, userId, t) => ({ seq, type: 'join', speakerSessionId, displayName, userId, t })
+// history entries as Talk passes them on: an actor only when given one
+const joined = (seq, speakerSessionId, actorId, t) => ({ seq, type: 'join', speakerSessionId, t, ...(actorId ? { actorType: 'users', actorId } : {}) })
+const as = (entry, actorId, actorType = 'users') => ({ ...entry, actorType, actorId })
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -142,10 +144,10 @@ test('shows a join marker per participant; the viewer’s own reads "You joined 
   await clickBookmarklet(page)
   await setCall(page, 't-joins', 't-joins')
   await append(page, 't-joins', [
-    joined(1, await full(page, 'alice'), 'Alice Lovelace', 'alice'),
+    joined(1, await full(page, 'alice'), 'alice'),
     fin(2, await full(page, 'alice'), 'hello all'),
-    joined(3, await full(page, 'me'), 'Mel Me', 'me'),
-    joined(4, await full(page, 'bob'), 'Bob Babbage', 'bob'),
+    joined(3, await full(page, 'me'), 'me'),
+    joined(4, await full(page, 'bob')), // no actor: named by its session
   ])
   await expect(panel(page).locator('.marker')).toHaveText(
     ['Alice Lovelace joined', 'You joined here', 'Bob Babbage joined'],
@@ -247,10 +249,62 @@ test('punctuation does not move across speaker or join boundaries', async ({ pag
   await append(page, 't-punctuation-boundaries', [
     fin(1, bob, 'First speaker'),
     fin(2, alice, ', second speaker'),
-    joined(3, bob, 'Bob', 'bob'),
+    joined(3, bob, 'bob'),
     fin(4, alice, '. after a join'),
     fin(5, alice, 'Next caption'),
     fin(6, alice, '  …  More'),
   ])
   await expect(lines(page)).toHaveText(['First speaker', ', second speaker', '. after a join', 'Next caption…', 'More'], { timeout: 8000 })
+})
+
+test('a speaker who rejoined under a new session stays one named speaker', async ({ page }) => {
+  await clickBookmarklet(page)
+  await enterCall(page, 't-rejoin')
+  const alice = await full(page, 'alice')
+  // Alice's first session is gone from Talk's roster; only her actor ties the
+  // earlier lines to her.
+  await append(page, 't-rejoin', [
+    as(fin(1, 'gone-session-of-alice-0000000000000000000', 'before the reload'), 'alice'),
+    as(joined(2, alice), 'alice'),
+    as(fin(3, alice, 'after the reload'), 'alice'),
+  ])
+  await expect(lines(page)).toHaveText(['before the reload', 'after the reload'], { timeout: 8000 })
+  await expect(panel(page).locator('.block .speaker')).toHaveText(['Alice Lovelace', 'Alice Lovelace'])
+})
+
+test('own lines from an earlier session are still marked as the viewer’s', async ({ page }) => {
+  await clickBookmarklet(page)
+  await enterCall(page, 't-own-rejoin')
+  await append(page, 't-own-rejoin', [as(fin(1, 'gone-session-of-me-00000000000000000000000', 'said earlier'), 'me')])
+  await expect(panel(page).locator('.block.own .speaker')).toHaveText('Mel Me', { timeout: 8000 })
+})
+
+test('a speaker Talk no longer knows is named by actorDisplayName, then generically', async ({ page }) => {
+  await clickBookmarklet(page)
+  await enterCall(page, 't-left')
+  await append(page, 't-left', [
+    { ...as(fin(1, 'gone-session-of-carol-000000000000000000', 'one'), 'carol'), actorDisplayName: 'Carol Shaw' },
+    as(fin(2, 'gone-session-of-guest-000000000000000000', 'two'), 'f3a9', 'guests'),
+    as(fin(3, 'gone-session-of-dave-0000000000000000000', 'three'), 'dave'),
+    // Talk's own name wins over the provider's.
+    { ...as(fin(4, await full(page, 'bob'), 'four'), 'bob'), actorDisplayName: 'Robert (old name)' },
+  ])
+  await expect(panel(page).locator('.block .speaker')).toHaveText(
+    ['Carol Shaw', 'Guest', 'dave', 'Bob Babbage'],
+    { timeout: 8000 },
+  )
+})
+
+test('live messages carry the actor: a partial and a final name the same speaker', async ({ page }) => {
+  await clickBookmarklet(page)
+  await enterCall(page, 't-live-actor')
+  const message = (extra) =>
+    page.evaluate((data) => window.__FIXTURE__.message(data), {
+      type: 'transcript', speakerSessionId: 'gone-session-of-alice-0000000000000000000', langId: 'en',
+      actorType: 'users', actorId: 'alice', ...extra,
+    })
+  await message({ final: false, message: 'typing' })
+  await expect(panel(page).locator('.partial-speaker')).toHaveText('Alice Lovelace:')
+  await message({ final: true, seq: 1, message: 'typed' })
+  await expect(panel(page).locator('.block .speaker')).toHaveText(['Alice Lovelace'])
 })

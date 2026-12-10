@@ -92,7 +92,7 @@ The page has Nextcloud's CSP posture and the sidebar structure the panel
 mounts into, so the bundle on screen is the one the ExApp serves, mounted the
 way the loader bookmarklet mounts it. The server owns the meeting clock:
 
-- The panel's own `/history` poll gets exactly the joins and finals that
+- The panel's own history poll gets exactly the joins and finals that
   existed at the current replay time, so catching up after a seek is the same
   code path as a late joiner's catch-up in a real call.
 - The page feeds the panel the partial each speaker had in progress at that

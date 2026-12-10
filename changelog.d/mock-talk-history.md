@@ -1,0 +1,2 @@
+### Added
+- A route that stands in for Talk's history route proposed in nextcloud/spreed#20400: `GET /mock_talk_proxy/live-transcription/{token}/history?since=`. It makes Talk's checks (a participant past the lobby, in the call, of a conversation that is not classified), asks the native `GET /api/v1/call/history` what Talk asks, and passes on only what Talk passes on, refusing a history with an entry that breaks the contract.
