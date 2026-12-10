@@ -8,7 +8,12 @@ import math
 from dataclasses import dataclass
 from typing import Literal
 
-EngineId = Literal["whistle", "nemotron-en", "nemotron-multilingual"]
+EngineId = Literal[
+    "whistle",
+    "nemotron-en",
+    "nemotron-multilingual",
+    "cohere-transcribe-2-nano",
+]
 DEFAULT_ENGINE: EngineId = "whistle"
 MIB = 1024 * 1024
 # Native streams on a shared engine host. A speaker's stream opens at its first admitted
@@ -18,12 +23,13 @@ MIB = 1024 * 1024
 # caption streams") until someone's stream idles out. It was safety.max_tracks (10) plus a
 # margin of 2. Raising it raises the memory floor by stream_mib per stream (see _SHARED).
 MAX_STREAMS = 12
-# Memory is measured (local/stt-eval/resources/specs.md, 2026-10-15): resident 944-947 MiB
-# after load (en), 957-965 MiB (multilingual), peak about 1.47 GiB with 6 streams. CPU comes
-# from a harness at 1.3x speed, not yet from a Cassini capacity run, so it stays provisional.
-# Shown on the settings page: when the requirements were measured and which figures are
-# still estimates (engine cards mark the affected engines with requirements.provisional).
-MEASURED_ON = "2026-10-15"
+# Memory is measured (local/stt-eval/resources/specs.md, 2026-10-15, and Cohere Nano Q4_K
+# cgroup v2 runs, 2026-12-08): resident 944-947 MiB after load (nemotron-en), 957-965 MiB
+# (nemotron-multilingual), 338 MiB idle / 537 MiB active peak (cohere-transcribe-2-nano).
+# CPU comes from a harness at 1.3x speed, not yet from a Cassini capacity run, so it stays
+# provisional. Shown on the settings page: when the requirements were measured and which
+# figures are still estimates (engine cards mark the affected engines with provisional).
+MEASURED_ON = "2026-12-08"
 ESTIMATED = ("cpu",)
 # One CPU of every budget stays with the main process (D-930): it serves HTTP and Talk
 # signalling, decodes every speaker's audio and runs Silero voice detection on it
@@ -38,6 +44,58 @@ WHISTLE_WORKER_CPUS = 2
 # the User-Agent below, are how we count installs.
 DIST_URL = "https://dist.gocassini.com/models/files/"
 LANGUAGES = ("en", "de", "fr", "es", "it", "nl", "pl")
+COHERE_LANGUAGES = (
+    "en",
+    "de",
+    "fr",
+    "es",
+    "it",
+    "nl",
+    "pl",
+    "pt",
+    "el",
+    "ar",
+    "zh",
+    "ja",
+    "ko",
+    "vi",
+)
+NEMOTRON_MULTILINGUAL_LANGUAGES = (
+    "en",
+    "de",
+    "fr",
+    "es",
+    "it",
+    "nl",
+    "pl",
+    "pt",
+    "el",
+    "ar",
+    "zh",
+    "ja",
+    "ko",
+    "vi",
+    "uk",
+    "ru",
+    "bg",
+    "cs",
+    "da",
+    "et",
+    "fi",
+    "he",
+    "hi",
+    "hr",
+    "hu",
+    "lt",
+    "lv",
+    "no",
+    "ro",
+    "sk",
+    "sl",
+    "sv",
+    "th",
+    "tr",
+)
 
 
 @dataclass(frozen=True)
@@ -112,6 +170,11 @@ class Engine:
     asset: ModelAsset | None  # None: bundled in the image
     license: License
     requirements: Requirements
+    host_module: str | None = None
+    streaming_mode: str = ""
+    language_note: str = ""
+    best_for: tuple[str, ...] = ()
+    tradeoffs: tuple[str, ...] = ()
 
 
 def _asset(model, files):
@@ -126,35 +189,79 @@ def _asset(model, files):
 NEMOTRON_EN_ASSET = _asset(
     "nemotron-speech-streaming-en-0.6b-int8-v2",
     (
-        ("encoder.int8.onnx",
-         "bf223b98e59faae4c3871663de130039c2273dd82da1ac81eb6a093ee66cbfc0", 653930107,
-         "afc82e33524a8d0aa2713ba4f5d7b48163f8b4a0a9e9adfe65d99ecd91f40481", 439348396),
-        ("decoder.int8.onnx",
-         "0be9702c2f427a2b6bb241d298e0d3836a558de1f5b9fd3018f1cce6e2b3fa98", 7257753,
-         "caf4a8887d81bdb5b2f75de794f4376a5700c5582b838a2480b4cc12da437beb", 5105864),
-        ("joiner.int8.onnx",
-         "a35eac38a22ebceb04d230ed7afe0d68f446ba6914a036b97f14fece95967e23", 1735862,
-         "93b5acec2df4497cd116248b1125f0a545a3cf00c24929756b39fb6a2bbac44a", 1078167),
-        ("tokens.txt",
-         "dc0b4584ab2e4ddbf888425c076c61b736e7356a015250db7d307e6f1a8188ff", 8952,
-         "7d095b3bcac882b3a2f32df66e2d989935e9a43b4a3e8586f2a5ca77daeeae3b", 4742),
+        (
+            "encoder.int8.onnx",
+            "bf223b98e59faae4c3871663de130039c2273dd82da1ac81eb6a093ee66cbfc0",
+            653930107,
+            "afc82e33524a8d0aa2713ba4f5d7b48163f8b4a0a9e9adfe65d99ecd91f40481",
+            439348396,
+        ),
+        (
+            "decoder.int8.onnx",
+            "0be9702c2f427a2b6bb241d298e0d3836a558de1f5b9fd3018f1cce6e2b3fa98",
+            7257753,
+            "caf4a8887d81bdb5b2f75de794f4376a5700c5582b838a2480b4cc12da437beb",
+            5105864,
+        ),
+        (
+            "joiner.int8.onnx",
+            "a35eac38a22ebceb04d230ed7afe0d68f446ba6914a036b97f14fece95967e23",
+            1735862,
+            "93b5acec2df4497cd116248b1125f0a545a3cf00c24929756b39fb6a2bbac44a",
+            1078167,
+        ),
+        (
+            "tokens.txt",
+            "dc0b4584ab2e4ddbf888425c076c61b736e7356a015250db7d307e6f1a8188ff",
+            8952,
+            "7d095b3bcac882b3a2f32df66e2d989935e9a43b4a3e8586f2a5ca77daeeae3b",
+            4742,
+        ),
     ),
 )
 NEMOTRON_MULTILINGUAL_ASSET = _asset(
     "nemotron-3.5-asr-streaming-0.6b-int8-v2",
     (
-        ("encoder.int8.onnx",
-         "2ba9902fff5bbe4a792fcbbcc12a1858ae8969c654feb89205a36531d60e05a6", 658611969,
-         "17205ad40fd388a4223b848fdd725d0d03b5fa42275b436b0ec700083a76b556", 439393595),
-        ("decoder.int8.onnx",
-         "19f9c98fc6d0a2c33a65a43b36fdb2e914c26c0aa9764be3aebc502a1e982fb0", 14978075,
-         "e0ab803b260711c37e0a4bd96ae32cd114d4bfd93a94fe704c83e791ca5f6302", 11269868),
-        ("joiner.int8.onnx",
-         "4101c7c679a0bc30483794b27a059e34e79232aa2068d78d51231a22c8b0d7ce", 9504438,
-         "7c4f98bb9fac85528efda39ef8c32b4797e036e15462afd6278d7d44184013f6", 5712589),
-        ("tokens.txt",
-         "729cc103155bafa785f9cd45746cd41cabe97eab7182fc04d594129587958f8a", 131440,
-         "dcd0b9649b5aac460711bd7a63adbaad5b9f92e2c2f02cb0170e09b86d533bb3", 69977),
+        (
+            "encoder.int8.onnx",
+            "2ba9902fff5bbe4a792fcbbcc12a1858ae8969c654feb89205a36531d60e05a6",
+            658611969,
+            "17205ad40fd388a4223b848fdd725d0d03b5fa42275b436b0ec700083a76b556",
+            439393595,
+        ),
+        (
+            "decoder.int8.onnx",
+            "19f9c98fc6d0a2c33a65a43b36fdb2e914c26c0aa9764be3aebc502a1e982fb0",
+            14978075,
+            "e0ab803b260711c37e0a4bd96ae32cd114d4bfd93a94fe704c83e791ca5f6302",
+            11269868,
+        ),
+        (
+            "joiner.int8.onnx",
+            "4101c7c679a0bc30483794b27a059e34e79232aa2068d78d51231a22c8b0d7ce",
+            9504438,
+            "7c4f98bb9fac85528efda39ef8c32b4797e036e15462afd6278d7d44184013f6",
+            5712589,
+        ),
+        (
+            "tokens.txt",
+            "729cc103155bafa785f9cd45746cd41cabe97eab7182fc04d594129587958f8a",
+            131440,
+            "dcd0b9649b5aac460711bd7a63adbaad5b9f92e2c2f02cb0170e09b86d533bb3",
+            69977,
+        ),
+    ),
+)
+COHERE_NANO_ASSET = _asset(
+    "cohere-transcribe-2.0-nano-q4_k",
+    (
+        (
+            "cohere-transcribe-2-nano-q4_k.gguf",
+            "8371a9b6f043166d2775094de78bf070f949959abb5739be247c5300b8deb3b6",
+            283641920,
+            "8e1c4f484273a7d247cefcc385b86b584fe6a96dc0f7efa189abc40c04bfc5d6",
+            266282160,
+        ),
     ),
 )
 
@@ -167,6 +274,23 @@ APACHE = License(
     notice=None,
     requires_acknowledgement=False,
     summary=("Bundled with Cassini Live.",),
+)
+COHERE_APACHE = License(
+    id="Apache-2.0",
+    name="Apache License 2.0",
+    url="https://www.apache.org/licenses/LICENSE-2.0",
+    version="2.0",
+    text_file="LICENSES/Apache-2.0.txt",
+    notice=(
+        "CohereLabs/cohere-transcribe-2.0-nano by Cohere, converted to 4-bit Q4_K GGUF in "
+        "cstr/cohere-transcribe-2.0-nano-GGUF. Licensed under Apache-2.0."
+    ),
+    requires_acknowledgement=False,
+    summary=(
+        "Permissive open-source license: commercial and non-commercial use allowed.",
+        "Includes an express patent grant from contributors.",
+        "Keep the license and attribution notice with the model file.",
+    ),
 )
 NVIDIA_NOTICE = "Licensed by NVIDIA Corporation under the NVIDIA Open Model License"
 NVIDIA_OML = License(
@@ -227,13 +351,26 @@ ENGINES: dict[str, Engine] = {
         id="whistle",
         name="Whistle",
         kind="worker_pool",
-        summary="Light and bundled. Seven languages with automatic detection.",
+        summary=(
+            "Light and bundled offline. Seven European languages with automatic detection; "
+            "lowest memory use, highest word error rate."
+        ),
         languages=LANGUAGES,
         automatic_language=True,
         meeting_wer=0.19,
         accuracy_note="Word error rate on our recorded English meetings; lower is better.",
         asset=None,
         license=APACHE,
+        streaming_mode="Per-utterance workers",
+        language_note="7 Western/Central European languages; no Ukrainian, Asian or Arabic.",
+        best_for=(
+            "Servers under 1.25 GiB container memory or older CPUs without AVX2.",
+            "Air-gapped deployments that cannot download model weights.",
+        ),
+        tradeoffs=(
+            "Highest word error rate (19.0% on English meetings; 42.7% on Italian).",
+            "Needs 2 CPUs per worker process (3 CPUs minimum container budget).",
+        ),
         requirements=Requirements(
             min_memory_mib=576,  # memory_floor_mib at one worker
             recommended_memory_mib=2048,
@@ -252,27 +389,111 @@ ENGINES: dict[str, Engine] = {
         id="nemotron-en",
         name="Nemotron English",
         kind="shared_host",
-        summary="Most accurate. English only.",
+        host_module="cassini_live.engine_host",
+        summary=(
+            "Native 560 ms causal streaming for English-only calls, with steady word-by-word "
+            "live previews."
+        ),
         languages=("en",),
         automatic_language=False,
         meeting_wer=0.086,
         accuracy_note="Word error rate on our recorded English meetings; lower is better.",
         asset=NEMOTRON_EN_ASSET,
         license=NVIDIA_OML,
+        streaming_mode="560 ms causal streaming",
+        language_note="English only.",
+        best_for=(
+            "English-only calls where live partial captions must never revise earlier words.",
+            "Multi-speaker calls with 3–4 simultaneous speakers on 3+ CPUs.",
+        ),
+        tradeoffs=(
+            "English only, and 60% more word errors than Cohere Nano (8.6% vs 5.3%).",
+            "Needs 2.25 GiB container memory (nearly double Cohere Nano) under NVIDIA OML.",
+        ),
         requirements=Requirements(min_memory_mib=2304, model_mib=1024, **_SHARED),
     ),
     "nemotron-multilingual": Engine(
         id="nemotron-multilingual",
         name="Nemotron Multilingual",
         kind="shared_host",
-        summary="More accurate than Whistle. Seven languages with automatic detection.",
-        languages=LANGUAGES,
+        host_module="cassini_live.engine_host",
+        summary=(
+            "Broadest language coverage (34 languages, including Ukrainian) with steady "
+            "560 ms causal streaming."
+        ),
+        languages=NEMOTRON_MULTILINGUAL_LANGUAGES,
         automatic_language=True,
         meeting_wer=0.128,
-        accuracy_note="Word error rate on our recorded English meetings; lower is better.",
+        accuracy_note=(
+            "Word error rate on our recorded English meetings; 28.8% on our Italian meeting."
+        ),
         asset=NEMOTRON_MULTILINGUAL_ASSET,
         license=OPENMDW,
+        streaming_mode="560 ms causal streaming",
+        language_note=(
+            "34 languages (40 locales), including Ukrainian, Russian, Czech, Nordic, Baltic, "
+            "Turkish, Hebrew, Hindi and Thai."
+        ),
+        best_for=(
+            "Calls in Ukrainian, Czech, Russian, Swedish, Finnish, Romanian, Turkish, Hebrew, "
+            "Hindi or other languages outside Cohere Nano's 14.",
+            "Steady, low-flicker causal partial previews across up to 4 simultaneous speakers.",
+        ),
+        tradeoffs=(
+            "More than twice as many word errors as Cohere Nano on shared languages "
+            "(12.8% vs 5.3% on English meetings; 28.8% vs 11.7% on Italian).",
+            "Needs 2.25 GiB container memory (3.0 GiB recommended).",
+        ),
         requirements=Requirements(min_memory_mib=2304, model_mib=1056, **_SHARED),
+    ),
+    "cohere-transcribe-2-nano": Engine(
+        id="cohere-transcribe-2-nano",
+        name="Cohere Transcribe 2 Nano",
+        kind="shared_host",
+        host_module="cassini_live.cohere_host",
+        summary=(
+            "Most accurate overall and half Nemotron's memory. Fourteen languages on a "
+            "lightweight C++ runtime (4-bit Q4_K, Apache 2.0)."
+        ),
+        languages=COHERE_LANGUAGES,
+        automatic_language=True,
+        meeting_wer=0.053,
+        accuracy_note=(
+            "Word error rate on our recorded English meetings; 11.7% on our Italian meeting."
+        ),
+        asset=COHERE_NANO_ASSET,
+        license=COHERE_APACHE,
+        streaming_mode="Rolling window re-decode",
+        language_note=(
+            "14 languages (Western/Southern Europe, Polish, Greek, Arabic, Chinese, Japanese, "
+            "Korean, Vietnamese); missing Ukrainian and other Eastern/Northern European languages."
+        ),
+        best_for=(
+            "Highest transcription accuracy (5.3% English WER, 11.7% Italian WER) with "
+            "natural punctuation and capitalization.",
+            "Smaller servers (1.25 GiB container memory minimum, 254 MiB download) and "
+            "deployments requiring Apache 2.0.",
+        ),
+        tradeoffs=(
+            "Does not support Ukrainian, Russian, Czech, Nordic, Baltic, Turkish, Hebrew or "
+            "Hindi — choose Nemotron Multilingual if your calls use those languages.",
+            "Re-decodes rolling speech windows for live previews, so in-progress partial words "
+            "may revise slightly before settling into the final line.",
+        ),
+        # Shared-host floor: (192 + 576 + 2*12) / 0.7 = 1131 -> 1280 MiB (1.25 GiB).
+        requirements=Requirements(
+            min_memory_mib=1280,
+            recommended_memory_mib=2048,
+            engine_cpus=1,
+            cpu_flags=("avx2",),
+            base_mib=192,
+            model_mib=576,
+            stream_mib=2,
+            batch_mib=0,
+            max_batch=1,
+            start_timeout_s=60,
+            provisional=True,
+        ),
     ),
 }
 
@@ -320,8 +541,8 @@ def download_disk_bytes(engine_id: str, partial_bytes: int = 0) -> int:
 
 
 def asset_disk_bytes(asset: ModelAsset | None, partial_bytes: int = 0) -> int:
-    """Free space a download still needs: the rest of the .zst objects, which stay until the
-    install, the decompressed files and a margin."""
+    """Free space a download still needs: the rest of the download objects, which stay until
+    the install, the unpacked/staged files and a margin."""
     if asset is None:
         return 0
     return asset.download_bytes - partial_bytes + asset.extracted_bytes + 256 * MIB

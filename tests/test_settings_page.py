@@ -140,7 +140,16 @@ def test_index_html_hygiene(page):
     for control in parser.controls:
         assert control.get("id") in parser.labels or control.get("aria-label"), control
     assert parser.lang and parser.viewport and parser.status
-    for required in ("notice", "live", "progress", "cancel", "engine-list", "back"):
+    for required in (
+        "notice",
+        "live",
+        "progress",
+        "cancel",
+        "engine-guide",
+        "engine-compare-body",
+        "engine-list",
+        "back",
+    ):
         assert required in parser.ids, required
 
 
@@ -220,8 +229,9 @@ def test_license_texts(page):
     assert response.content == (ROOT / "LICENSES/NVIDIA-Open-Model-License.txt").read_bytes()
     assert_secure(response, CACHED)
     for license_id in ("Apache-2.0", "OpenMDW-1.1"):
-        assert client.get(f"/settings/licenses/{license_id}.txt", headers=headers).status_code \
-            == 200
+        assert (
+            client.get(f"/settings/licenses/{license_id}.txt", headers=headers).status_code == 200
+        )
     error(client.get("/settings/licenses/MIT.txt", headers=headers), 404, "not_found")
 
 
@@ -236,7 +246,20 @@ def test_state(page):
     body = response.json()
     assert set(body) == {"version", "panel", "status", "links", "talk"}
     assert body["version"] == __version__
-    assert body["panel"]["active"] == "whistle" and len(body["panel"]["engines"]) == 3
+    assert body["panel"]["active"] == "whistle" and len(body["panel"]["engines"]) == 4
+    by_id = {c["id"]: c for c in body["panel"]["engines"]}
+    assert set(by_id) == {
+        "whistle",
+        "nemotron-en",
+        "nemotron-multilingual",
+        "cohere-transcribe-2-nano",
+    }
+    cohere_card = by_id["cohere-transcribe-2-nano"]
+    assert cohere_card["accuracy"]["meetingWer"] == 0.053
+    assert cohere_card["streamingMode"] == "Rolling window re-decode"
+    assert any("Ukrainian" in t for t in cohere_card["tradeoffs"])
+    assert "uk" not in cohere_card["languages"]
+    assert "uk" in by_id["nemotron-multilingual"]["languages"]
     assert body["status"]["name"] == "Cassini Live"
     assert body["links"]["licenses"] == {
         "Apache-2.0": "licenses/Apache-2.0.txt",
@@ -295,8 +318,9 @@ def test_post_needs_the_custom_header(switch):
 @pytest.mark.parametrize("site", ["cross-site", "same-site", "none"])
 def test_post_from_another_site_is_rejected(switch, site):
     manager, client, headers = switch
-    response = post_engine(client, same_origin(headers, **{"Sec-Fetch-Site": site}),
-                           {"engine": "nemotron-en"})
+    response = post_engine(
+        client, same_origin(headers, **{"Sec-Fetch-Site": site}), {"engine": "nemotron-en"}
+    )
     error(response, 403, "csrf")
     manager.request_switch.assert_not_awaited()
 
@@ -344,7 +368,8 @@ def test_post_without_sec_fetch_site_is_accepted(switch):
 def test_form_and_text_bodies_are_rejected(switch, content_type):
     manager, client, headers = switch
     response = post_engine(
-        client, same_origin(headers, **{"Content-Type": content_type}),
+        client,
+        same_origin(headers, **{"Content-Type": content_type}),
         content=b'{"engine": "nemotron-en"}',
     )
     error(response, 415, "unsupported_media_type")
@@ -373,18 +398,29 @@ def test_refusals_use_the_envelope_and_are_not_recorded(page):
         side_effect=SwitchRefused(409, "busy", "A speech engine change is already in progress")
     )
     body = error(post_engine(client, same_origin(headers), {"engine": "nemotron-en"}), 409, "busy")
-    assert body == {"code": "busy", "message": "A speech engine change is already in progress",
-                    "reasons": []}
+    assert body == {
+        "code": "busy",
+        "message": "A speech engine change is already in progress",
+        "reasons": [],
+    }
     reason = Reason("memory_limit", "The container memory limit is too low.", 2048, 2304)
-    manager.request_switch = AsyncMock(side_effect=SwitchRefused(
-        400, "not_eligible", "Nemotron English cannot run here.", (reason,)
-    ))
+    manager.request_switch = AsyncMock(
+        side_effect=SwitchRefused(
+            400, "not_eligible", "Nemotron English cannot run here.", (reason,)
+        )
+    )
     body = error(
         post_engine(client, same_origin(headers), {"engine": "nemotron-en"}), 400, "not_eligible"
     )
-    assert body["reasons"] == [{"code": "memory_limit",
-                                "message": "The container memory limit is too low.",
-                                "measured": 2048, "required": 2304, "fix": None}]
+    assert body["reasons"] == [
+        {
+            "code": "memory_limit",
+            "message": "The container memory limit is too low.",
+            "measured": 2048,
+            "required": 2304,
+            "fix": None,
+        }
+    ]
     assert manager.last_refusal is None
 
 
@@ -397,8 +433,10 @@ def test_real_manager_refuses_unknown_and_active_engines(page):
 
 def test_keep_the_running_engine_while_another_is_deferred(page):
     manager, client, headers = page
-    manager.saved = EngineSettings(engine="nemotron-en", last_error={
-        "code": "restore_deferred", "message": "x", "engine": "nemotron-en", "at": 0})
+    manager.saved = EngineSettings(
+        engine="nemotron-en",
+        last_error={"code": "restore_deferred", "message": "x", "engine": "nemotron-en", "at": 0},
+    )
     panel = client.get("/settings/api/state", headers=headers).json()["panel"]
     cards = {c["id"]: c for c in panel["engines"]}
     assert panel["selected"] == "nemotron-en" and cards["nemotron-en"]["deferred"]
@@ -416,8 +454,11 @@ def test_other_methods_are_not_allowed(page):
     response = client.put("/settings/api/engine", headers=same_origin(headers), json={})
     error(response, 405, "method_not_allowed")
     error(client.get("/settings/api/engine", headers=headers), 405, "method_not_allowed")
-    error(client.post("/settings/api/state", headers=same_origin(headers), json={}), 405,
-          "method_not_allowed")
+    error(
+        client.post("/settings/api/state", headers=same_origin(headers), json={}),
+        405,
+        "method_not_allowed",
+    )
 
 
 def test_cancel(page):
@@ -443,13 +484,24 @@ def test_measure_capacity(page):
     plain = same_origin(headers)
     del plain["X-Cassini-Request"]
     error(client.post(url, headers=plain, json={}), 403, "csrf")
-    error(client.post(url, headers=same_origin(headers, **{"Sec-Fetch-Site": "cross-site"}),
-                      json={}), 403, "csrf")
-    error(client.post(url, headers={**headers, "X-Cassini-Request": "1",
-                                    "Sec-Fetch-Site": "same-origin"}, content="x"), 415,
-          "unsupported_media_type")
-    no_user = {**same_origin(headers),
-               "AUTHORIZATION-APP-API": base64.b64encode(b":test-exapp-secret").decode()}
+    error(
+        client.post(url, headers=same_origin(headers, **{"Sec-Fetch-Site": "cross-site"}), json={}),
+        403,
+        "csrf",
+    )
+    error(
+        client.post(
+            url,
+            headers={**headers, "X-Cassini-Request": "1", "Sec-Fetch-Site": "same-origin"},
+            content="x",
+        ),
+        415,
+        "unsupported_media_type",
+    )
+    no_user = {
+        **same_origin(headers),
+        "AUTHORIZATION-APP-API": base64.b64encode(b":test-exapp-secret").decode(),
+    }
     error(client.post(url, headers=no_user, json={}), 403, "forbidden")
     # The real manager refuses with why: the test app's backend is not idle and loaded.
     error(client.post(url, headers=same_origin(headers), json={}), 409, "unavailable")
@@ -487,8 +539,9 @@ def test_switch_and_delete_while_busy_are_refused_at_once(page):
     """The page refuses like the form does instead of queueing behind a running switch."""
     manager, client, headers = page
     manager.status = SwitchStatus("loading", "nemotron-en", "whistle")
-    body = error(post_engine(client, same_origin(headers), {"engine": "nemotron-multilingual"}),
-                 409, "busy")
+    body = error(
+        post_engine(client, same_origin(headers), {"engine": "nemotron-multilingual"}), 409, "busy"
+    )
     assert "in progress" in body["message"]
     error(delete(client, same_origin(headers), "nemotron-multilingual"), 409, "busy")
     assert manager.last_refusal is None

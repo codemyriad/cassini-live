@@ -22,8 +22,13 @@ ENCODER = "encoder.int8.onnx"
 def store_for(tmp_path, objects=None, opener=None, engines=None, disk=None, **opener_args):
     objects = make_objects() if objects is None else objects
     opener = opener or FakeOpener(objects, **opener_args)
-    store = ModelStore(tmp_path / "models", engines=engines or fake_catalog(objects),
-                       opener=opener, disk_usage=disk or Disk(), clock=lambda: 1760000000)
+    store = ModelStore(
+        tmp_path / "models",
+        engines=engines or fake_catalog(objects),
+        opener=opener,
+        disk_usage=disk or Disk(),
+        clock=lambda: 1760000000,
+    )
     return store, opener
 
 
@@ -101,8 +106,7 @@ def write_partial(store, data, etag='"v1"', size=None, name=ENCODER):
     partial, sidecar = partial_paths(store, name)
     partial.parent.mkdir(parents=True, exist_ok=True)
     partial.write_bytes(data)
-    sidecar.write_text(json.dumps({"url": "x", "etag": etag, "lastModified": None,
-                                   "bytes": size}))
+    sidecar.write_text(json.dumps({"url": "x", "etag": etag, "lastModified": None, "bytes": size}))
 
 
 def test_resume_with_206_appends_and_skips_finished_objects(tmp_path):
@@ -213,8 +217,9 @@ def test_unpinned_object_is_refused_before_it_is_decoded(tmp_path, monkeypatch):
     objects = make_objects()
     engines = fake_catalog(objects, zst_sha={"tokens.txt": "0" * 64})
     store, _ = store_for(tmp_path, objects, engines=engines)
-    monkeypatch.setattr(model_store.zstandard, "ZstdDecompressor",
-                        lambda *a, **k: pytest.fail("decoded"))
+    monkeypatch.setattr(
+        model_store.zstandard, "ZstdDecompressor", lambda *a, **k: pytest.fail("decoded")
+    )
     error = asyncio.run(failure(store, "hash_mismatch"))
     assert "tokens.txt" in str(error)
     assert no_partial(store)
@@ -290,13 +295,22 @@ def test_install_from_the_old_archive_download_stays_ready(tmp_path):
     final.mkdir(parents=True)
     for name, data in FILES.items():
         (final / name).write_bytes(data)
-    pins = {f.name: {"sha256": f.sha256, "size": f.size}
-            for f in store.engines[ENGINE].asset.files}
-    (final / "manifest.json").write_text(json.dumps({
-        "engine": ENGINE, "archive": f"{ENGINE}.tar.bz2", "url": "https://github.com/x",
-        "archiveBytes": 1, "archiveSha256Observed": "a" * 64, "files": pins,
-        "license": "NVIDIA-OML", "licenseVersion": "2025-10-24", "installedAt": 1,
-    }))
+    pins = {f.name: {"sha256": f.sha256, "size": f.size} for f in store.engines[ENGINE].asset.files}
+    (final / "manifest.json").write_text(
+        json.dumps(
+            {
+                "engine": ENGINE,
+                "archive": f"{ENGINE}.tar.bz2",
+                "url": "https://github.com/x",
+                "archiveBytes": 1,
+                "archiveSha256Observed": "a" * 64,
+                "files": pins,
+                "license": "NVIDIA-OML",
+                "licenseVersion": "2025-10-24",
+                "installedAt": 1,
+            }
+        )
+    )
     assert store.state(ENGINE).state == "ready"
     assert asyncio.run(store.verify(ENGINE)).state == "ready"
     assert not opener.requests
@@ -433,9 +447,54 @@ def test_reinstall_counts_the_old_directory_in_the_disk_check(tmp_path):
     asyncio.run(store.download(ENGINE))
     (store.root / ENGINE / "tokens.txt").write_bytes(b"changed")
     installed = sum(p.stat().st_size for p in (store.root / ENGINE).iterdir())
-    need = (sum(len(o) for o in objects.values()) + sum(len(d) for d in FILES.values())
-            + 256 * 1024 * 1024)
+    need = (
+        sum(len(o) for o in objects.values())
+        + sum(len(d) for d in FILES.values())
+        + 256 * 1024 * 1024
+    )
     store.disk_usage = Disk(free=need + installed - 1)
     asyncio.run(failure(store, "disk_space"))
     store.disk_usage = Disk(free=need + installed)
     asyncio.run(store.download(ENGINE))
+
+
+def test_cohere_zst_object_installs_from_dist_with_apache_license_and_notice(tmp_path):
+    import dataclasses
+    import hashlib
+
+    from cassini_live import catalog
+
+    gguf_name = "cohere-transcribe-2-nano-q4_k.gguf"
+    raw_bytes = b"GGUF" + b"\x03\x00\x00\x00" + b"cohere-nano-q4" * 200
+    compressed = compress(raw_bytes)
+    asset = catalog.ModelAsset(
+        model="cohere-transcribe-2.0-nano-q4_k",
+        files=(
+            catalog.ModelFile(
+                gguf_name,
+                hashlib.sha256(raw_bytes).hexdigest(),
+                len(raw_bytes),
+                hashlib.sha256(compressed).hexdigest(),
+                len(compressed),
+            ),
+        ),
+    )
+    engines = dict(catalog.ENGINES)
+    engines["cohere-transcribe-2-nano"] = dataclasses.replace(
+        engines["cohere-transcribe-2-nano"], asset=asset
+    )
+    opener = FakeOpener({gguf_name: compressed})
+    store = ModelStore(
+        tmp_path / "models",
+        engines=engines,
+        opener=opener,
+        disk_usage=Disk(),
+        clock=lambda: 1765000000,
+    )
+    final = asyncio.run(store.download("cohere-transcribe-2-nano"))
+    assert opener.requests[0].full_url.startswith("https://dist.gocassini.com/models/files/")
+    assert opener.requests[0].full_url.endswith(f"/{gguf_name}.zst")
+    assert (final / gguf_name).read_bytes() == raw_bytes
+    assert "Apache License" in (final / "LICENSE.txt").read_text()
+    assert "CohereLabs/cohere-transcribe-2.0-nano" in (final / "NOTICE.txt").read_text()
+    assert store.state("cohere-transcribe-2-nano").state == "ready"

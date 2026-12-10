@@ -63,6 +63,22 @@ below, and the license text (and notice) is stored next to it.
   * `decoder.int8.onnx` `19f9c98fc6d0a2c33a65a43b36fdb2e914c26c0aa9764be3aebc502a1e982fb0`
   * `joiner.int8.onnx` `4101c7c679a0bc30483794b27a059e34e79232aa2068d78d51231a22c8b0d7ce`
   * `tokens.txt` `729cc103155bafa785f9cd45746cd41cabe97eab7182fc04d594129587958f8a`
+* **Cohere Transcribe 2 Nano** (`cohere-transcribe-2.0-nano-q4_k`):
+  [CohereLabs/cohere-transcribe-2.0-nano](https://huggingface.co/CohereLabs/cohere-transcribe-2.0-nano)
+  (revision `5c711e69110b7a9759876fe2e1ad4d831ab7bdc8`, converted to 4-bit `Q4_K` GGUF in
+  [cstr/cohere-transcribe-2.0-nano-GGUF](https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF)
+  at revision `9a191d6b52e9f34aeb69411cb801c0ec4931f857`).
+  Apache-2.0 (`LICENSES/Apache-2.0.txt`). Downloaded on demand as a seekable `.zst` object
+  from https://dist.gocassini.com when selected and verified against its pinned SHA-256:
+  * `cohere-transcribe-2-nano-q4_k.gguf` `8371a9b6f043166d2775094de78bf070f949959abb5739be247c5300b8deb3b6`
+
+The optional Cohere Transcribe 2 Nano engine runs on the native C++/ggml `cohere_v2`
+library from [CrispStrobe/CrispASR](https://github.com/CrispStrobe/CrispASR) `v0.8.57`
+(`LICENSES/CrispASR-MIT.txt`), pinned and checksum-verified in `scripts/prepare_crispasr.py`.
+Its extracted directory retains `THIRD_PARTY_NOTICES.txt` for ggml (MIT), BLAS / OpenBLAS
+and Xiph components (BSD-3-Clause), and the unmodified GNU OpenMP runtime `libgomp.so.1`
+(GPL-3.0-or-later with GCC Runtime Library Exception 3.1; source from `gcc-12` at
+<https://gcc.gnu.org/>).
 
 These model licenses are separate from Cassini Live's AGPL-3.0-or-later. The pins
 live in `cassini_live/catalog.py`.

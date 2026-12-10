@@ -54,13 +54,13 @@ without them.
 For development, and until the first store release is published. The steps are
 those of the App Store install, except that the image is built locally and the
 app is registered from the manifest in the checkout. The image tag must match
-`appinfo/info.xml`, here `ghcr.io/codemyriad/cassini-live:0.11.5`.
+`appinfo/info.xml`, here `ghcr.io/codemyriad/cassini-live:0.11.6`.
 
 1. Check that Talk calls work through the HPB. Obtain the HPB's internal secret.
 2. Build and tag the image on the Docker host used by your deploy daemon:
 
    ```sh
-   docker build -t ghcr.io/codemyriad/cassini-live:0.11.5 .
+   docker build -t ghcr.io/codemyriad/cassini-live:0.11.6 .
    ```
 
 3. For a dedicated development daemon, configure AppAPI's local registry
@@ -168,15 +168,31 @@ to the `cassini` user before starting FRP, the API or model workers.
 ## Choose a speech engine
 
 Cassini Live runs one speech engine for the whole server. Whistle is bundled and
-needs the least memory. Two optional NVIDIA Nemotron engines are more accurate
-but need much more memory. They are downloaded only when an administrator
-chooses one.
+needs the least memory. Three optional downloadable engines let you trade memory,
+language coverage and live-preview behaviour:
+
+* **Cohere Transcribe 2 Nano** (`cohere-transcribe-2-nano`) uses the lightweight
+  C++/ggml runtime with 4-bit `Q4_K` quantization. It delivers the lowest word
+  error rate on our meeting corpus (5.3% in English, 11.7% in Italian), natural
+  punctuation and capitalization, half Nemotron's container memory requirement
+  (1.25 GiB minimum), and Apache 2.0 licensing across 14 major world languages —
+  but does **not** include Ukrainian, Russian, Czech, Nordic or Baltic languages,
+  and re-decodes rolling windows so in-progress partial previews may revise
+  slightly before settling.
+* **Nemotron Multilingual** (`nemotron-multilingual`) covers **34 languages**
+  (40 locales, including Ukrainian, Russian, Czech, Swedish, Finnish, Romanian,
+  Turkish, Hebrew, Hindi and Thai) and uses causal 560 ms streaming for steady
+  low-flicker live previews, at higher word error rate and memory use.
+* **Nemotron English** (`nemotron-en`) offers causal 560 ms word-by-word
+  streaming tuned strictly for English calls, under the NVIDIA Open Model
+  License.
 
 | Engine | Languages | Word errors on our English meetings | Container memory | Download |
 |---|---|---|---|---|
-| Whistle (default) | 7, automatic detection | 19% | 384 MiB + 192 MiB per worker; 2 GiB recommended | none, bundled |
+| Whistle (default) | 7 European, automatic detection | 19.0% | 384 MiB + 192 MiB per worker; 2 GiB recommended | none, bundled |
+| Cohere Transcribe 2 Nano | 14 (no Ukrainian), automatic detection | 5.3% | at least 1.25 GiB; 2 GiB recommended | 254 MiB |
 | Nemotron English | English only | 8.6% | at least 2.25 GiB; 3 GiB recommended | 425 MiB |
-| Nemotron Multilingual | 7, automatic detection | 12.8% | at least 2.25 GiB; 3 GiB recommended | 435 MiB |
+| Nemotron Multilingual | 34 (incl. Ukrainian), automatic detection | 12.8% | at least 2.25 GiB; 3 GiB recommended | 435 MiB |
 
 Every engine needs a CPU budget of its own CPUs plus one for Cassini Live's main
 process: 3 CPUs for Whistle (one worker of two threads), 2 for Nemotron (one

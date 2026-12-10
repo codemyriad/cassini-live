@@ -108,6 +108,31 @@
     <section id="engines" aria-labelledby="engines-title">
       <h2 id="engines-title">Speech engines</h2>
       <p class="muted">One engine serves the whole server. Changing it stops captions in active calls while the new engine loads (seconds when its files are on disk).</p>
+      <div id="engine-guide" class="compare-guide" aria-labelledby="compare-guide-title">
+        <h3 id="compare-guide-title">Which engine should I choose?</h3>
+        <ul class="guide-list">
+          <li><strong>Highest accuracy &amp; lower memory (14 major languages):</strong> <strong>Cohere Transcribe 2 Nano</strong> cuts English and Italian meeting word errors by more than half compared with Nemotron Multilingual, uses half the container memory (1.25 GiB minimum, 4-bit C++ runtime), and is Apache 2.0 licensed — but does <em>not</em> include Ukrainian or other Eastern/Northern European languages.</li>
+          <li><strong>Ukrainian &amp; broad European coverage (34 languages):</strong> <strong>Nemotron Multilingual</strong> adds Ukrainian, Russian, Czech, Swedish, Finnish, Romanian, Turkish, Hebrew, Hindi and Thai, and streams partial words causally every 560 ms with minimal revision flicker.</li>
+          <li><strong>English-only calls with strictly non-revising live previews:</strong> <strong>Nemotron English</strong> streams causally word by word for English calls, at higher memory use (2.25 GiB) and under the NVIDIA Open Model License.</li>
+          <li><strong>Small containers, older CPUs without AVX2, or offline servers:</strong> <strong>Whistle</strong> is bundled in the image with no download and runs in under 1 GiB, at lower accuracy.</li>
+        </ul>
+        <div class="table-scroll">
+          <table class="compare-table" aria-label="Side-by-side comparison of speech engines">
+            <thead>
+              <tr>
+                <th scope="col">Engine</th>
+                <th scope="col">English meeting errors</th>
+                <th scope="col">Languages</th>
+                <th scope="col">Live previews</th>
+                <th scope="col">Min memory</th>
+                <th scope="col">Download</th>
+                <th scope="col">License</th>
+              </tr>
+            </thead>
+            <tbody id="engine-compare-body"></tbody>
+          </table>
+        </div>
+      </div>
       <ul id="engine-list" class="cards"></ul>
     </section>
 

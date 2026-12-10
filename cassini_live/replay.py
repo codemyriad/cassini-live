@@ -273,6 +273,7 @@ def default_weights() -> str | None:
 REFERENCE_DIRS = {
     "nemotron-en": "nemotron-speech-streaming-en-0.6b-int8-v2",
     "nemotron-multilingual": "nemotron-3.5-asr-streaming-0.6b-int8-v2",
+    "cohere-transcribe-2-nano": "cohere-transcribe-2.0-nano-q4_k",
 }
 
 

@@ -308,6 +308,8 @@ class SharedEngine:
             raise CapacityError("Too many open caption streams")
         if not self.multilingual:
             option = "en"
+        elif self.engine.host_module == "cassini_live.cohere_host":
+            option = language
         else:
             option = "auto" if language == "auto" else LANGUAGE_OPTION.get(language, language)
         self._next_id += 1
@@ -444,10 +446,11 @@ class SharedEngine:
             self.failure_circuit_open = True
 
     def _argv(self):
-        return [
+        module = self.engine.host_module or "cassini_live.engine_host"
+        argv = [
             sys.executable,
             "-m",
-            "cassini_live.engine_host",
+            module,
             "--engine",
             self.engine_id,
             "--model-dir",
@@ -456,11 +459,10 @@ class SharedEngine:
             str(self.threads),
             "--max-streams",
             str(self.max_streams),
-            "--max-batch",
-            str(self.max_batch),
-            "--segments",
-            SEGMENTS,
         ]
+        if module == "cassini_live.engine_host":
+            argv.extend(["--max-batch", str(self.max_batch), "--segments", SEGMENTS])
+        return argv
 
     async def _spawn(self):
         if self.start_check and (problem := self.start_check()):

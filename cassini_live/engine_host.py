@@ -19,13 +19,16 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .catalog import NEMOTRON_MULTILINGUAL_LANGUAGES
+
 RATE = 16000
 COMMIT_PAD_S = 0.56
 FINISH_PAD_S = 1.2
 ROTATE_SAMPLES = 30 * 60 * RATE
-CASSINI_LANGUAGES = ("en", "de", "fr", "es", "it", "nl", "pl")
-# The option form sherpa-onnx accepts; tests/test_engine_integration.py checks it.
-LANGUAGE_OPTION = {code: code for code in CASSINI_LANGUAGES}
+CASSINI_LANGUAGES = NEMOTRON_MULTILINGUAL_LANGUAGES
+# The option form sherpa-onnx accepts (Norwegian maps to Bokmal <nb-NO>).
+LANGUAGE_OPTION = {**{code: code for code in CASSINI_LANGUAGES}, "no": "nb"}
+DETECTED_LANGUAGE = {"nb": "no", "nn": "no"}
 TAG = re.compile(r"<([a-z]{2,3})(?:[-_][A-Za-z0-9]{2,4})?>")
 MODEL_FILES = ("tokens.txt", "encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx")
 
@@ -63,7 +66,8 @@ class _Stream:
 def clean(text):
     """Strip locale tags; return the text and the last tag's language code, if any."""
     tags = TAG.findall(text)
-    return " ".join(TAG.sub(" ", text).split()), tags[-1] if tags else None
+    tag = DETECTED_LANGUAGE.get(tags[-1], tags[-1]) if tags else None
+    return " ".join(TAG.sub(" ", text).split()), tag
 
 
 class Host:
@@ -81,7 +85,8 @@ class Host:
     def _native(self, language):
         native = self.recognizer.create_stream()
         if self.options.multilingual:
-            native.set_option("language", language)
+            option = "auto" if language == "auto" else LANGUAGE_OPTION.get(language, language)
+            native.set_option("language", option)
         return native
 
     def _accept(self, stream, samples):
@@ -111,7 +116,7 @@ class Host:
                 raise StreamError("limit", "Too many open streams")
             language = message.get("language", "auto")
             if self.options.multilingual and language != "auto":
-                if language not in LANGUAGE_OPTION.values():
+                if language not in LANGUAGE_OPTION and language not in LANGUAGE_OPTION.values():
                     raise StreamError("language", "Unsupported language")
             self.streams[sid] = _Stream(self._native(language), language, self.order)
             self.order += 1

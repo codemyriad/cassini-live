@@ -38,7 +38,9 @@ def codes(result):
     return [reason.code for reason in result.reasons]
 
 
-@pytest.mark.parametrize("engine_id", ["nemotron-en", "nemotron-multilingual"])
+@pytest.mark.parametrize(
+    "engine_id", ["nemotron-en", "nemotron-multilingual", "cohere-transcribe-2-nano"]
+)
 def test_a_good_host_is_eligible(engine_id):
     result = assess(catalog.get(engine_id), GOOD, ABSENT)
     assert result.eligible and result.reasons == () and not result.advisory
@@ -103,9 +105,7 @@ def test_every_failing_rule_is_reported():
 def test_missing_limits_are_advice_with_the_command_not_a_block():
     # D-930: a bare store install stays eligible on a default budget; the advisory names
     # the budget and the command that enforces kernel limits instead.
-    bare = dataclasses.replace(
-        GOOD, cpu_quota=None, memory_limit_bytes=None, swap_limit_bytes=None
-    )
+    bare = dataclasses.replace(GOOD, cpu_quota=None, memory_limit_bytes=None, swap_limit_bytes=None)
     result = assess(catalog.get("nemotron-en"), bare, ABSENT)
     assert result.eligible and result.advisory and codes(result) == ["budget"]
     assert "docker update" in result.reasons[0].message
@@ -245,7 +245,11 @@ def test_host_facts_from_a_fake_reader_and_cpuinfo(tmp_path):
     assert facts.host_memory_bytes == 16 * GIB
     assert facts.free_disk_bytes == 7 * GIB and seen == [tmp_path / "state"]
     assert facts.cpu_flags == {"fpu", "sse4_2", "avx2"}
-    assert facts.network == {"nemotron-en": "unreachable", "nemotron-multilingual": "reachable"}
+    assert facts.network == {
+        "nemotron-en": "unreachable",
+        "nemotron-multilingual": "reachable",
+        "cohere-transcribe-2-nano": "reachable",
+    }
     facts = host_facts(reader=snapshot, store_root=None, cpuinfo=tmp_path / "missing")
     assert facts.free_disk_bytes is None and facts.cpu_flags == frozenset()
     assert set(facts.network.values()) == {"unknown"}

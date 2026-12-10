@@ -187,15 +187,26 @@ ADVISORY = [{"code": "cpu_quota", "message": "The CPU quota is too high."}]
         (
             "nemotron-multilingual",
             {},
-            "Nemotron Multilingual — available · 7 languages, 0.43 GiB download",
+            "Nemotron Multilingual — available · 34 languages, 0.43 GiB download",
         ),
         (
             "nemotron-multilingual",
-            {"cards": {"nemotron-multilingual": card(
-                "nemotron-multilingual", model={"state": "partial"}, advisory=True,
-                reasons=ADVISORY,
-            )}},
-            "Nemotron Multilingual — available · 7 languages, 0.43 GiB download · warning",
+            {
+                "cards": {
+                    "nemotron-multilingual": card(
+                        "nemotron-multilingual",
+                        model={"state": "partial"},
+                        advisory=True,
+                        reasons=ADVISORY,
+                    )
+                }
+            },
+            "Nemotron Multilingual — available · 34 languages, 0.43 GiB download · warning",
+        ),
+        (
+            "cohere-transcribe-2-nano",
+            {},
+            "Cohere Transcribe 2 Nano — available · 14 languages, 0.25 GiB download",
         ),
         (
             "nemotron-en",
@@ -215,21 +226,43 @@ ADVISORY = [{"code": "cpu_quota", "message": "The CPU quota is too high."}]
         ),
         (
             "nemotron-multilingual",
-            {"cards": {"nemotron-multilingual": card(
-                "nemotron-multilingual", eligible=False, reasons=[{
-                    "code": "budget",
-                    "message": "Container limits are not fully enforced; captions run on a "
-                               "budget of 4 CPUs and 3.0 GiB.",
-                }],
-            )}},
+            {
+                "cards": {
+                    "nemotron-multilingual": card(
+                        "nemotron-multilingual",
+                        eligible=False,
+                        reasons=[
+                            {
+                                "code": "budget",
+                                "message": (
+                                    "Container limits are not fully enforced; "
+                                    "captions run on a budget of 4 CPUs and 3.0 GiB."
+                                ),
+                            }
+                        ],
+                    )
+                }
+            },
             "Nemotron Multilingual — unavailable: container limits advised",
         ),
         (
             "nemotron-en",
-            {"cards": {"nemotron-en": card("nemotron-en", eligible=False, reasons=[{
-                "code": "cpu_instructions", "message": "This CPU lacks AVX2, so ...",
-                "measured": None, "required": "avx2",
-            }])}},
+            {
+                "cards": {
+                    "nemotron-en": card(
+                        "nemotron-en",
+                        eligible=False,
+                        reasons=[
+                            {
+                                "code": "cpu_instructions",
+                                "message": "This CPU lacks AVX2, so ...",
+                                "measured": None,
+                                "required": "avx2",
+                            }
+                        ],
+                    )
+                }
+            },
             "Nemotron English — unavailable: CPU lacks AVX2",
         ),
         (
@@ -271,7 +304,7 @@ def test_option_labels(engine_id, situation, expected):
     assert option_label(target, p) == expected
     form_labels = labels(build_form(p, status()))
     assert expected in form_labels
-    assert len(set(form_labels)) == 3
+    assert len(set(form_labels)) == len(catalog.ENGINES)
     assert all(len(label) <= MAX_LABEL for label in form_labels)
     joined = " ".join(form_labels)
     assert not any(word in joined for word in ("word errors", "NVIDIA", "GiB memory"))
@@ -328,11 +361,19 @@ def test_build_is_deterministic():
     assert first["fields"][0]["description"].endswith("2 calls have captions on now.")
 
 
-LONG_FAILURE = {"state": "failed", "target": "nemotron-multilingual", "previous": "nemotron-en",
-                "rolledBack": True, "error": {"message": "Capacity check failed " + "x" * 300}}
-LONG_REFUSAL = {"code": "not_eligible", "engine": "nemotron-en",
-                "message": "Nemotron English cannot run here.",
-                "reasons": [{"message": "Reason one " + "y" * 60}, {"message": "Reason two."}]}
+LONG_FAILURE = {
+    "state": "failed",
+    "target": "nemotron-multilingual",
+    "previous": "nemotron-en",
+    "rolledBack": True,
+    "error": {"message": "Capacity check failed " + "x" * 300},
+}
+LONG_REFUSAL = {
+    "code": "not_eligible",
+    "engine": "nemotron-en",
+    "message": "Nemotron English cannot run here.",
+    "reasons": [{"message": "Reason one " + "y" * 60}, {"message": "Reason two."}],
+}
 
 
 def test_refusal_comes_first_and_survives_a_long_status():
@@ -356,13 +397,19 @@ def test_page_hint_is_never_cut():
 
 
 def test_refused_choice_is_visible_in_the_form_description():
-    refusal = {"code": "not_eligible", "engine": "nemotron-en", "at": 1,
-               "message": "Nemotron English cannot run here.",
-               "reasons": [{"code": "memory_limit", "message": MEMORY_REASON}]}
+    refusal = {
+        "code": "not_eligible",
+        "engine": "nemotron-en",
+        "at": 1,
+        "message": "Nemotron English cannot run here.",
+        "reasons": [{"code": "memory_limit", "message": MEMORY_REASON}],
+    }
     description = build_form(panel(lastRefusal=refusal), status()).to_dict()["description"]
     assert description == (
         "Not applied: Nemotron English. Nemotron English cannot run here. "
-        + MEMORY_REASON + " Using Whistle. Captions are ready. " + PAGE_HINT
+        + MEMORY_REASON
+        + " Using Whistle. Captions are ready. "
+        + PAGE_HINT
     )
 
 
