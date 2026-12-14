@@ -11,9 +11,12 @@ is sent through the existing HPB to participants who enabled captions.
 Cassini Live writes neither recordings nor transcripts to disk. It keeps a
 bounded in-memory transcript of the **current call** so that someone who joins
 late can catch up on what was said; this is served only to participants of that
-conversation (membership is checked against Talk as that user, and a yes is
-remembered for 30 seconds) and is dropped when the call's caption session
-ends. The status API still exposes neither caption history nor room lists.
+conversation who are in the call (checked against Talk as that user; a yes is
+remembered for 30 seconds and a no for 5) and is dropped when the call's caption
+session ends. Each line names its speaker by the signalling session and by the
+actor type and id Talk reports for that session, which for a logged-in user is
+their user id; these are kept and dropped with the transcript. The status API
+still exposes neither caption history nor room lists.
 Participants' clients may retain displayed text; other installed Talk features
 have their own policies.
 

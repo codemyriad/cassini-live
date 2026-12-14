@@ -1,25 +1,32 @@
 /**
- * Speaker name resolution: a caption's speaker id → display name.
+ * Speaker name resolution: a caption's speaker → display name.
  *
- * The caption payload carries only the speaker's signalling session id. Talk's
- * 'transcript' event re-emits it as a SHORTER form than the session ids that
- * peers, participant cards and the signalling roster are keyed by: measured on
- * Talk 25 + the standalone HPB, the event id is a ~30-char prefix of the
- * full ~43-char session id (`…A5` boundary + a per-connection suffix). Exact
- * matching therefore resolves only the viewer's own lines (whose own id Talk
- * happens to report in the same short form) and leaves every remote speaker as
- * a raw id — the bug this module now fixes with prefix-aware matching.
+ * Who the speaker is comes with the caption (speaker.js): Talk's actor when the
+ * provider sent one, else only the signalling session id. The name is looked up
+ * here, in the order of nextcloud/spreed#20400:
  *
- * Sources, best first:
- *  1. own session → the logged-in user's display name, marked `you`
- *  2. signalling roster `connection.joinedUsers` — {sessionid: {userid,
- *     user:{displayname}}}, the authoritative map and present for everyone in
- *     the call, not only those with a media peer
- *  3. SimpleWebRTC peers `.nick`
- *  4. 'nick' events
- *  5. the participant card in the DOM
+ *  1. what this Talk page knows now, for the actor or for the session:
+ *     a. own speaker → the logged-in user's display name, marked `you`
+ *     b. actor of type `users` → the signalling roster entry with that user id,
+ *        whatever its session (so a name survives a rejoin)
+ *     c. the session id → roster `connection.joinedUsers` ({sessionid: {userid,
+ *        user:{displayname}}}, present for everyone in the call), SimpleWebRTC
+ *        peers `.nick`, 'nick' events, the participant card in the DOM
+ *  2. the last name step 1 found for this speaker, kept so a name does not
+ *     vanish when the speaker leaves
+ *  3. `actorDisplayName`, the name the provider sent with the caption
+ *  4. a generic label: "Guest" for a guest actor, the user id for a user, a
+ *     shortened session id when there is no actor
  *
- * Everything is feature-detected; the worst case is a shortened session id.
+ * Only step 1 and 2 count as `resolved`; the panel asks again for the others.
+ *
+ * Session ids need care: Talk's 'transcript' event re-emits the speaker id as a
+ * SHORTER form than the session ids that peers, participant cards and the
+ * signalling roster are keyed by: measured on Talk 25 + the standalone HPB, the
+ * event id is a ~30-char prefix of the full ~43-char session id (`…A5` boundary
+ * + a per-connection suffix). So session ids are matched prefix-aware.
+ *
+ * Everything is feature-detected; the worst case is a generic label.
  */
 
 export function createNames({ tap }) {
@@ -122,7 +129,20 @@ export function createNames({ tap }) {
     return sid.length > 12 ? `${sid.slice(0, 6)}…${sid.slice(-4)}` : sid
   }
 
-  function isOwn(sid) {
+  // The current name of a Nextcloud user from any of their sessions in the roster.
+  function fromRosterByUser(userId) {
+    const users = roster()
+    if (!users) return null
+    for (const entry of Object.values(users)) {
+      if (!entry || (entry.userid || entry.userId) !== userId) continue
+      const displayName = entry.user?.displayname || entry.user?.displayName || null
+      if (displayName) return displayName
+    }
+    return null
+  }
+
+  function isOwnSession(sid) {
+    if (!sid) return false
     const ownSid = tap.ownSessionId()
     if (ownSid && sidMatch(ownSid, sid)) return true
     // Fall back to the roster: the entry matching sid is ours if its userid is
@@ -134,32 +154,48 @@ export function createNames({ tap }) {
     return false
   }
 
-  /** @returns {{ name: string, own: boolean, resolved: boolean }} */
-  function resolve(sid) {
+  function isOwn({ sid, actor }) {
+    // A user actor is ours or not by its id alone, also for lines from before a
+    // reload. Other actors (guests) can only be told by the session.
+    if (actor && actor.type === 'users') return actor.id === currentUser()?.uid
+    return isOwnSession(sid)
+  }
+
+  const remembered = new Map() // speaker key -> the last name Talk's data gave
+
+  function genericName({ sid, actor }) {
+    if (actor) return actor.type === 'guests' || actor.type === 'emails' ? 'Guest' : actor.id
+    return fromRoster(sid)?.userId || shortSid(sid)
+  }
+
+  /**
+   * @param {{ sid: string, actor: {type: string, id: string}|null, actorDisplayName: string|null, key: string }} speaker
+   * @returns {{ name: string, own: boolean, resolved: boolean }}
+   */
+  function resolve(speaker) {
     ensureNickListener()
+    const { sid, actor, key } = speaker
+    const own = isOwn(speaker)
 
-    if (isOwn(sid)) {
-      const user = currentUser()
-      const name = user?.displayName || fromRoster(sid)?.displayName || 'You'
-      return { name, own: true, resolved: true }
+    const current =
+      (own && currentUser()?.displayName) ||
+      (actor && actor.type === 'users' && fromRosterByUser(actor.id)) ||
+      (sid && (fromRoster(sid)?.displayName || fromPeers(sid) || fromNickEvents(sid) || fromDom(sid))) ||
+      null
+    if (current) {
+      remembered.set(key, current)
+      return { name: current, own, resolved: true }
     }
-
-    const rosterHit = fromRoster(sid)
-    const name =
-      (rosterHit && (rosterHit.displayName || rosterHit.userId)) ||
-      fromPeers(sid) ||
-      fromNickEvents(sid) ||
-      fromDom(sid)
-    if (name) {
-      return { name, own: false, resolved: true }
-    }
-    return { name: shortSid(sid), own: false, resolved: false }
+    if (remembered.has(key)) return { name: remembered.get(key), own, resolved: true }
+    const name = speaker.actorDisplayName || (own ? 'You' : genericName(speaker))
+    return { name, own, resolved: false }
   }
 
   function destroy() {
     if (nickWebrtc && typeof nickWebrtc.off === 'function') nickWebrtc.off('nick', nickHandler)
     nickWebrtc = null
     known.clear()
+    remembered.clear()
   }
 
   return { resolve, destroy }

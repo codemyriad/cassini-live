@@ -55,6 +55,8 @@ async def test_handshake_targeting_reconnect_and_final_before_bye(monkeypatch):
                                             "sessionId": "bob-hpb",
                                             "nextcloudSessionId": "bob-nc",
                                             "inCall": 1,
+                                            "actorType": "users",
+                                            "actorId": "bob",
                                         },
                                         {"sessionId": "bot", "inCall": 1, "internal": True},
                                     ]
@@ -94,7 +96,12 @@ async def test_handshake_targeting_reconnect_and_final_before_bye(monkeypatch):
                 "message": "hello",
                 "speakerSessionId": "bob-hpb",
                 "type": "transcript",
+                # The actor Talk reported for the speaker's session in the update.
+                "actorType": "users",
+                "actorId": "bob",
             }
+            # Alice's update named no actor: nothing is guessed for her.
+            assert client.actor_fields("alice-hpb") == {}
             # Explicit full reconnect uses a new socket and preserves opt-in receivers.
             assert await client.connect(ReconnectMethod.FULL_RECONNECT) == SigConnectResult.SUCCESS
             assert len(connections) == 2

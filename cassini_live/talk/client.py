@@ -115,6 +115,11 @@ class SpreedClient:
 		self.targets: dict[str, Target] = {}
 		self.target_lock = asyncio.Lock()
 		self.nc_sid_map: dict[str, str] = {}  # {"nc_session_id": "session_id"}, use the same target lock
+		# Talk's actor for each signaling session seen in the call, as Talk reports it in
+		# the participants update: {"session_id": ("actorType", "actorId")}. Unlike the
+		# session id it stays the same when a participant rejoins. Kept after the session
+		# leaves, as the history is, so text that is still being transcribed is attributed.
+		self.actors: dict[str, tuple[str, str]] = {}
 		# Display names for the diagnostics, read as the latest Nextcloud user who enabled
 		# captions here, only while someone holds them (diagnostics.NameHolds): a member of
 		# this room watching the diagnostics page: {"nc_session_id": label}. Never logged.
@@ -612,15 +617,36 @@ class SpreedClient:
 		"""The latest seq, so a poller can tell it is up to date on an empty delta."""
 		return self._history_seq
 
+	def note_actor(self, user_desc: dict) -> None:
+		"""Remember the actor Talk reports for a session in the call."""
+		session_id = user_desc.get("sessionId")
+		actor_type, actor_id = user_desc.get("actorType"), user_desc.get("actorId")
+		# Only as a pair of non-empty strings: the contract knows no half actor.
+		if (
+			isinstance(session_id, str) and session_id
+			and isinstance(actor_type, str) and actor_type
+			and isinstance(actor_id, str) and actor_id
+		):
+			self.actors[session_id] = (actor_type, actor_id)
+
+	def actor_fields(self, session_id: str) -> dict:
+		"""`actorType` and `actorId` of a session's speaker, both or neither
+		(nextcloud/spreed#20400). Sent on transcript messages and history entries."""
+		actor = self.actors.get(session_id)
+		if actor is None:
+			return {}
+		return {"actorType": actor[0], "actorId": actor[1]}
+
 	def record_join(self, user_desc: dict) -> None:
 		"""Note a participant joining the call, for the timeline's join markers."""
-		user = user_desc.get("user") or {}
+		session_id = user_desc.get("sessionId")
+		session_id = session_id if isinstance(session_id, str) else ""
+		# Only the contract's fields: Talk passes on nothing else.
 		self._record({
 			"type": "join",
-			"speakerSessionId": user_desc.get("sessionId", ""),
-			"displayName": user.get("displayname") or user.get("displayName") or None,
-			"userId": user_desc.get("userid") or user_desc.get("userId") or None,
+			"speakerSessionId": session_id,
 			"t": int(time.time() * 1000),
+			**self.actor_fields(session_id),
 		})
 
 	async def send_transcript(self, transcript: Transcript):
@@ -638,6 +664,7 @@ class SpreedClient:
 				"message": transcript.message,
 				"langId": transcript.lang_id,
 				"t": int(time.time() * 1000),
+				**self.actor_fields(transcript.speaker_session_id),
 			})["seq"]
 		async with self.target_lock:
 			if not self.targets:
@@ -655,6 +682,8 @@ class SpreedClient:
 			"message": transcript.message,
 			"speakerSessionId": transcript.speaker_session_id,
 			"type": "transcript",
+			# On partials too, unlike seq: every line names its speaker the same way.
+			**self.actor_fields(transcript.speaker_session_id),
 		}
 		if seq is not None:
 			data["seq"] = seq
@@ -685,6 +714,7 @@ class SpreedClient:
 						"langId": segment.target_language,
 						"message": segment.message,
 						"speakerSessionId": segment.speaker_session_id,
+						**self.actor_fields(segment.speaker_session_id),
 						"final": True,
 						# todo: change to "translate"?
 						"type": "transcript",
@@ -1176,7 +1206,9 @@ class SpreedClient:
 							self.nc_sid_map.pop(user_desc.get("nextcloudSessionId", ""), None)
 						continue
 
-					# user connected, keep a map of Nextcloud session IDs to HPB session IDs
+					# user connected, keep the actor Talk reports for the session
+					self.note_actor(user_desc)
+					# and a map of Nextcloud session IDs to HPB session IDs
 					if user_desc.get("nextcloudSessionId") not in self.speaker_names:
 						self.refresh_names()
 					# A participant not yet mapped is a fresh join — note it on the

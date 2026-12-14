@@ -38,7 +38,7 @@ Install the `cassini_live` external app from a checkout while the first App Stor
 | --- | --- |
 | Start a caption session | The temporary proxy verifies the user’s call session, then sends the same HTTP start or stop request Talk would send to the native provider API. The room manager owns the signalling connection and subscriptions. [Proxy](cassini_live/mock_talk_proxy.py) · [API](cassini_live/app.py) · [Room manager](cassini_live/service.py) |
 | Turn speech into text | The Talk client receives one audio track per speaker. The transcriber gates speech and feeds bounded audio queues to a pool of Whistle worker processes or one shared Nemotron process with a stream per speaker. [Talk transport](cassini_live/talk/) · [Transcriber](cassini_live/transcriber.py) · [Whistle pool](cassini_live/pool.py) · [Nemotron host](cassini_live/engine_host.py) |
-| Render the transcript | The sidebar merges live HPB messages with finalized lines from the history endpoint. Shared sequence numbers let it fill gaps and catch up late joiners without duplicating lines. [Panel code](ui/src/) · [UI design and tests](ui/README.md) |
+| Render the transcript | The sidebar merges live HPB messages with finalized lines from the history endpoint, read through the temporary Talk proxy as Talk would pass it on. Shared sequence numbers let it fill gaps and catch up late joiners without duplicating lines, and Talk's actor on each line keeps a speaker who rejoins one speaker. [Panel code](ui/src/) · [UI design and tests](ui/README.md) |
 
 [Architecture details](docs/architecture.md) · [Load and recovery](docs/capacity.md)
 

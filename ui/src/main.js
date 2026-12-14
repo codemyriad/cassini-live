@@ -36,7 +36,7 @@ function mount() {
     // The live HPB feed: finals carry the server seq and merge with the poll;
     // partials are transient liveness.
     onFinal: (entry) => store.applyLiveFinal(entry),
-    onPartial: (p) => store.setPartial(p.sid, p.text, p.lang),
+    onPartial: (p) => store.setPartial(p.sid, p.text, p.lang, p.actorFields),
     onStatus: (status) => {
       lastStatus = status
       if (panel) panel.setStatus(status)

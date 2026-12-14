@@ -15,9 +15,16 @@ with AppAPI's timeout, and reads only what Talk reads from the answer. The nativ
 gets no special treatment from here, so what works through this module works for Talk.
 
 They are the only caption routes declared for the browser, and only what the transcript
-panel needs is here: starting and stopping captions. The paths follow Talk's
-(`POST` and `DELETE /live-transcription/{token}`), with one difference: Talk knows the
-caller's session, and here the browser sends it as `ncSessionId` and it is checked.
+panel needs is here: starting and stopping captions, and reading the history of a call's
+captions. The paths follow Talk's (`POST` and `DELETE /live-transcription/{token}`,
+`GET /live-transcription/{token}/history`), with two differences: Talk knows the caller's
+session, and here the browser sends it as `ncSessionId` and it is checked; and Talk wraps
+its answers in an OCS envelope, and here the body is what Talk has in the envelope's `data`.
+
+The history route is Talk's as proposed in nextcloud/spreed#20400: the same checks, the
+same request to the provider, and the same reading of the answer (format_history), which
+passes on only the fields of the contract and refuses a history with an entry that breaks
+it. So the panel sees a history as a client of Talk would.
 
 Temporary. When Talk can call this app, delete this module, its two lines in app.py and
 its routes in the manifest, and let the panel call Talk's endpoints.
@@ -31,18 +38,20 @@ import math
 import os
 import secrets
 from collections.abc import Awaitable, Callable
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 import niquests
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 
 from . import __version__, settings_page
-from .call_access import ROOM_TOKEN, CallSessions, RateLimit
+from .call_access import ROOM_TOKEN, CallReaders, CallSessions, RateLimit
 
 LOGGER = logging.getLogger(__name__)
 # AppAPI's default for a request to an ExApp, which is what Talk gets.
 TIMEOUT_S = 3.0
 TRANSCRIBE = "/api/v1/call/transcribe"
+HISTORY = "/api/v1/call/history"
 
 # (method, path, headers, JSON body, timeout) -> (status, headers, body)
 Transport = Callable[[str, str, dict, dict | None, float], Awaitable[tuple[int, dict, bytes]]]
@@ -88,6 +97,18 @@ class NativeApi:
             "AA-REQUEST-ID": secrets.token_hex(16),
         }
 
+    async def read(self, route: str, user: str | None, params: dict):
+        """A GET with its parameters in the query, as AppAPI sends one: (status, the
+        decoded JSON body or None). Raises as request does."""
+        async with asyncio.timeout(self.timeout):
+            status, _, body = await self.transport(
+                "GET", f"{route}?{urlencode(params)}", self.headers(user), None, self.timeout
+            )
+        try:
+            return status, json.loads(body)
+        except ValueError:
+            return status, None
+
     async def request(self, method: str, route: str, user: str | None, params: dict | None = None):
         """(status, error text, response headers). Raises TimeoutError or another
         exception when there is no answer, where AppAPI would hand Talk an error."""
@@ -107,9 +128,63 @@ class NativeApi:
         return status, error, headers
 
 
+def _is_int(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def format_history_entry(entry) -> dict | None:
+    """One entry of a provider's history as Talk passes it on, or None if Talk rejects it
+    (LiveTranscriptionService::formatHistoryEntry in nextcloud/spreed#20400)."""
+    if (
+        not isinstance(entry, dict)
+        or not _is_int(entry.get("seq"))
+        or not isinstance(entry.get("speakerSessionId"), str)
+        or not _is_int(entry.get("t"))
+    ):
+        return None
+    formatted = {
+        "seq": entry["seq"],
+        "speakerSessionId": entry["speakerSessionId"],
+        "t": entry["t"],
+    }
+    if entry.get("type") == "final":
+        if not isinstance(entry.get("message"), str) or not isinstance(entry.get("langId"), str):
+            return None
+        formatted |= {"type": "final", "message": entry["message"], "langId": entry["langId"]}
+    elif entry.get("type") == "join":
+        formatted["type"] = "join"
+    else:
+        return None
+    # The actor is only usable with both its type and its id. A null counts as missing.
+    if (entry.get("actorType") is None) != (entry.get("actorId") is None):
+        return None
+    for field in ("actorType", "actorId", "actorDisplayName"):
+        if entry.get(field) is None:
+            continue
+        if not isinstance(entry[field], str):
+            return None
+        formatted[field] = entry[field]
+    return formatted
+
+
+def format_history(history) -> dict | None:
+    """A provider's answer to the history request as Talk hands it to its clients, or None
+    where Talk fails the request: a wrong structure, or one entry it rejects."""
+    if not isinstance(history, dict):
+        return None
+    entries, head = history.get("entries"), history.get("head")
+    if not isinstance(entries, list) or not _is_int(head):
+        return None
+    formatted = [format_history_entry(entry) for entry in entries]
+    if any(entry is None for entry in formatted):
+        return None
+    return {"entries": formatted, "head": head}
+
+
 def create_router(nc_factory) -> APIRouter:
     router = APIRouter()
     sessions = CallSessions(nc_factory)
+    readers = CallReaders(nc_factory)
     toggles = RateLimit()
 
     async def toggle(request: Request, token: str, enable: bool, data: dict | None):
@@ -173,6 +248,35 @@ def create_router(nc_factory) -> APIRouter:
     @router.delete("/mock_talk_proxy/live-transcription/{token}")
     async def disable(token: str, request: Request):
         return await toggle(request, token, False, await same_origin_json(request))
+
+    @router.get("/mock_talk_proxy/live-transcription/{token}/history")
+    async def history(token: str, request: Request, since: int = Query(0, ge=0)):
+        """Talk's history route: the entries of the call's caption history after `since`.
+        Refusals Talk words itself come as Talk sends them, 400 with its `error`."""
+        username = request.scope.get("username") or ""
+        refusal = await readers.refusal(username, token)
+        if refusal == "participant":
+            raise HTTPException(404, "Not a participant of this conversation")
+        if refusal:
+            return JSONResponse({"error": refusal}, 400)
+        try:
+            status, body = await request.app.state.native_api.read(
+                HISTORY, username, {"roomToken": token, "since": since}
+            )
+        except TimeoutError:
+            raise HTTPException(504, "Captions did not answer in time; please try again") from None
+        except Exception as failure:
+            LOGGER.warning("The native caption API is unreachable (%s)", type(failure).__name__)
+            raise HTTPException(502, "Captions are not reachable; please try again") from None
+        if status == 404:
+            # A provider without the route has no history.
+            return JSONResponse({"error": "history"}, 400)
+        formatted = format_history(body) if 200 <= status < 300 else None
+        if formatted is None:
+            # Where Talk logs the provider's answer and fails the request.
+            LOGGER.error("The native caption API answered the history request wrongly (%s)", status)
+            raise HTTPException(500, "The caption history could not be read")
+        return formatted
 
     @router.post("/captions/transcribe")
     async def panel_before_the_mock(request: Request):

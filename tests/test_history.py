@@ -72,18 +72,74 @@ async def _noop():
     return None
 
 
+SID, SID2 = "sess-alice", "sess-alice-2"
+ALICE = {"sessionId": SID, "actorType": "users", "actorId": "alice"}
+
+
 def test_joins_are_recorded_on_the_timeline():
     client = make_client()
-    client.record_join(
-        {"sessionId": "sess-alice", "userid": "alice", "user": {"displayname": "Alice"}}
-    )
-    client.record_join({"sessionId": "sess-bob", "userid": "bob"})  # no display name
+    client.note_actor(ALICE)
+    client.record_join({**ALICE, "userId": "alice", "user": {"displayname": "Alice"}})
+    client.record_join({"sessionId": "sess-bob"})  # Talk named no actor
     snap = client.history_snapshot()
-    assert [e["type"] for e in snap] == ["join", "join"]
-    assert snap[0]["speakerSessionId"] == "sess-alice"
-    assert snap[0]["displayName"] == "Alice"
-    assert snap[0]["userId"] == "alice"
-    assert snap[1]["displayName"] is None
+    # Only the contract's fields: Talk passes on nothing else.
+    assert set(snap[0]) == {"seq", "type", "speakerSessionId", "t", "actorType", "actorId"}
+    assert (snap[0]["type"], snap[0]["speakerSessionId"]) == ("join", "sess-alice")
+    assert (snap[0]["actorType"], snap[0]["actorId"]) == ("users", "alice")
+    assert set(snap[1]) == {"seq", "type", "speakerSessionId", "t"}
+
+
+def test_finals_and_messages_carry_the_actor_talk_reports_for_the_session():
+    client = make_client()
+    client.targets["sess-target"] = Target()
+    sent = []
+    client.send_message = lambda msg: sent.append(msg) or _noop()
+    client.note_actor(ALICE)
+
+    async def run():
+        await _send(client, final=False, lang_id="en", message="hel", speaker_session_id=SID)
+        await _send(client, final=True, lang_id="en", message="hello", speaker_session_id=SID)
+        await _send(client, final=True, lang_id="en", message="hi", speaker_session_id="sess-bob")
+
+    asyncio.run(run())
+    partial, final, unknown = [m["message"]["data"] for m in sent]
+    # Partials too, unlike seq.
+    for data in (partial, final):
+        assert (data["actorType"], data["actorId"]) == ("users", "alice")
+        assert data["speakerSessionId"] == "sess-alice"
+    assert "actorType" not in unknown and "actorId" not in unknown
+    known, unknown = client.history_snapshot()
+    assert (known["actorType"], known["actorId"]) == ("users", "alice")
+    assert "actorType" not in unknown and "actorId" not in unknown
+    assert "actorDisplayName" not in known
+
+
+def test_the_actor_survives_a_rejoin_under_a_new_session():
+    client = make_client()
+    client.note_actor(ALICE)
+    client.note_actor({**ALICE, "sessionId": SID2})
+
+    async def run():
+        await _send(client, final=True, lang_id="en", message="before", speaker_session_id=SID)
+        await _send(client, final=True, lang_id="en", message="after", speaker_session_id=SID2)
+
+    asyncio.run(run())
+    before, after = client.history_snapshot()
+    assert before["speakerSessionId"] != after["speakerSessionId"]
+    assert (before["actorType"], before["actorId"]) == (after["actorType"], after["actorId"])
+
+
+def test_half_an_actor_is_no_actor():
+    client = make_client()
+    for half in (
+        {"sessionId": "s1", "actorType": "users"},
+        {"sessionId": "s2", "actorId": "alice"},
+        {"sessionId": "s3", "actorType": "users", "actorId": None},
+        {"sessionId": "s4", "actorType": "users", "actorId": 7},
+        {"sessionId": "s5", "actorType": "", "actorId": "alice"},
+    ):
+        client.note_actor(half)
+        assert client.actor_fields(half["sessionId"]) == {}
 
 
 def test_history_is_bounded():
@@ -101,6 +157,7 @@ def test_history_is_bounded():
 
 
 # --- the /history route ----------------------------------------------------
+
 
 class FakeClientWithHistory:
     def __init__(self, entries):
@@ -153,56 +210,33 @@ def build_history_app(*, client_for=None, member=True):
     return app, service
 
 
-def test_history_returns_entries_and_head_for_a_member(headers):
+def test_native_history_route_trusts_talk_and_follows_the_contract(headers):
+    # nextcloud/spreed#20400: Talk has checked the participant, so no membership check here.
     entries = [
-        {"seq": 1, "type": "final", "speakerSessionId": "a", "message": "x", "langId": "en", "t": 1}
+        {"seq": 1, "type": "join", "speakerSessionId": "s1", "t": 1},
+        {
+            "seq": 2,
+            "type": "final",
+            "speakerSessionId": "s1",
+            "message": "hi",
+            "langId": "en",
+            "t": 2,
+        },
     ]
-    app, _ = build_history_app(client_for={"room1": FakeClientWithHistory(entries)}, member=True)
-    res = TestClient(app).get("/history?token=room1", headers=headers)
-    assert res.status_code == 200
-    assert res.json() == {"entries": entries, "head": 1}
-
-
-def test_history_passes_since_through(headers):
-    client = FakeClientWithHistory([])
-    app, _ = build_history_app(client_for={"room1": client}, member=True)
-    TestClient(app).get("/history?token=room1&since=7", headers=headers)
-    assert client.since_seen == 7
-
-
-def test_history_refuses_a_non_member(headers):
-    app, _ = build_history_app(client_for={"room1": FakeClientWithHistory([])}, member=False)
-    res = TestClient(app).get("/history?token=room1", headers=headers)
-    assert res.status_code == 403
-
-
-def test_history_is_empty_when_no_caption_client(headers):
-    # No membership check needed (and none performed) when nothing is buffered.
-    app, _ = build_history_app(client_for={}, member=False)
-    res = TestClient(app).get("/history?token=room-with-no-captions", headers=headers)
-    assert res.status_code == 200
-    assert res.json() == {"entries": [], "head": 0}
-
-
-def test_membership_is_checked_once_then_cached(headers):
-    # The panel polls, so the OCS membership check is cached per (user, room).
-    entries = [
-        {"seq": 1, "type": "final", "speakerSessionId": "a", "message": "x", "langId": "en", "t": 1}
-    ]
-    app, _ = build_history_app(client_for={"room1": FakeClientWithHistory(entries)}, member=True)
+    app, _ = build_history_app(client_for={"room1": FakeClientWithHistory(entries)}, member=False)
     client = TestClient(app)
-    for _ in range(3):
-        assert client.get("/history?token=room1", headers=headers).status_code == 200
-    # one OCS round-trip for three polls
-    assert CALLS["set_user"] == 1
-
-
-def test_history_requires_a_token(headers):
-    app, _ = build_history_app(client_for={}, member=True)
-    assert TestClient(app).get("/history", headers=headers).status_code == 400
-
-
-def test_history_requires_the_appapi_gateway():
-    app, _ = build_history_app(client_for={"room1": FakeClientWithHistory([])}, member=True)
-    # no auth headers → middleware refuses, like every route
-    assert TestClient(app).get("/history?token=room1").status_code == 401
+    url = "/api/v1/call/history"
+    assert client.get(f"{url}?roomToken=room1", headers=headers).json() == {
+        "entries": entries,
+        "head": 2,
+    }
+    assert client.get(f"{url}?roomToken=room1&since=1", headers=headers).json() == {
+        "entries": entries[1:],
+        "head": 2,
+    }
+    assert client.get(f"{url}?roomToken=other", headers=headers).json() == {
+        "entries": [],
+        "head": 0,
+    }
+    assert client.get(url, headers=headers).status_code == 422
+    assert CALLS["set_user"] == 0

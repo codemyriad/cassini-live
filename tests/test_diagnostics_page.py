@@ -47,12 +47,6 @@ class WatchedRoom(Room):
     def speaker_name(self, session_id):
         return self.names[session_id]
 
-    def history_snapshot(self, since=0):
-        return []
-
-    def history_head(self):
-        return 0
-
 
 def participants(token):
     return f"/ocs/v2.php/apps/spreed/api/v4/room/{token}/participants"
@@ -446,16 +440,6 @@ def test_no_room_token_session_or_participant_id_reaches_the_page(monkeypatch, h
     assert response.status_code == 200
     for identifier in (TOKEN, OTHER_TOKEN, SESSION, ATTENDEE, "ROOMTOKEN"):
         assert identifier not in response.text
-
-
-def test_the_page_and_history_share_the_membership_check(monkeypatch, headers):
-    room = WatchedRoom("Ana")
-    app, service, asked = build_app(monkeypatch, member=True, rooms={TOKEN: room})
-    sample(service, room)
-    client = TestClient(app)
-    assert client.get(f"/history?token={TOKEN}", headers=headers).status_code == 200
-    assert client.get(FEED, headers=headers).json()["names"] is True
-    assert len(asked) == 1
 
 
 def test_worst_case_response_stays_under_64_kib(monkeypatch, headers):

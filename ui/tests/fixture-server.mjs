@@ -437,8 +437,10 @@ export function startFixtureServer(port = PORT) {
       })
       return
     }
-    if (url.pathname.endsWith('/cassini_live/history')) {
-      const token = url.searchParams.get('token') || ''
+    // The stand-in for Talk's history route, as the panel asks it.
+    const history = url.pathname.match(/\/cassini_live\/mock_talk_proxy\/live-transcription\/([^/]+)\/history$/)
+    if (history) {
+      const token = decodeURIComponent(history[1])
       const since = Number(url.searchParams.get('since') || 0)
       const tl = timeline(token)
       res.writeHead(200, { 'content-type': 'application/json' })

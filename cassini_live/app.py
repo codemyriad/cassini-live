@@ -269,15 +269,28 @@ def create_app(
 
     @app.get("/capabilities")
     async def capabilities():
-        # Talk's capability and feature names for a caption provider, not an app id.
+        # Keyed by this app's own id, as nextcloud/live_transcription keys its answer and
+        # as Talk reads it (nextcloud/spreed#20517). Inside are Talk's capability and
+        # feature names for a caption provider, not app ids.
         # No "live_translation": the answer of a provider that cannot translate.
         return {
-            "live_transcription": {
+            app_id: {
                 "version": __version__,
-                "features": ["live_transcription"],
+                "features": ["live_transcription", "live_transcription_history"],
                 "live_transcription": {"supported_languages": manager.languages()},
             }
         }
+
+    @app.get("/api/v1/call/history")
+    async def call_history(roomToken: str, since: int = 0):
+        # The history route of the proposed provider contract (nextcloud/spreed#20400),
+        # announced as "live_transcription_history". Trusts its caller, as the other
+        # native routes do: Talk checks the participant and then calls this server to
+        # server. Not a browser proxy route.
+        client = getattr(service, "clients", {}).get(roomToken)
+        if client is None:
+            return {"entries": [], "head": 0}
+        return {"entries": client.history_snapshot(since), "head": client.history_head()}
 
     @app.get("/api/v1/languages")
     async def languages():
@@ -432,23 +445,6 @@ def create_app(
     @app.get("/status")
     async def status():
         return status_body()
-
-    @app.get("/history")
-    async def history(request: Request, token: str = "", since: int = 0):
-        # Late-joiner catch-up (D-830): the current call's timeline in `token`
-        # (finals from every speaker, plus participant joins) newer than `since`,
-        # for a participant. The panel polls this with its last seq. USER-level at
-        # the proxy; membership re-checked here because any logged-in user can
-        # reach the route.
-        if not token:
-            raise HTTPException(400, "A room token is required")
-        client = getattr(service, "clients", {}).get(token)
-        if client is None:
-            # No active caption client — nothing has been transcribed to catch up on.
-            return {"entries": [], "head": 0}
-        if not await membership.check(request.scope.get("username") or "", token):
-            raise HTTPException(403, "Not a participant of this call")
-        return {"entries": client.history_snapshot(since), "head": client.history_head()}
 
     @app.post("/capacity/check")
     async def check_capacity(request: Request):
