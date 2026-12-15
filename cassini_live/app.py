@@ -46,8 +46,8 @@ LOGGER = logging.getLogger(__name__)
 # 422 on both sides. The one addition is the language "auto", also the default.
 BAD_LANGUAGE = "Invalid or unsupported language ID provided."
 NO_TRANSLATION = "Translation is not supported"
-DISABLED_NOTE = "Cassini Live is disabled. Enable it to change the speech engine."
-STOPPED_NOTE = "Cassini Live is restarting or stopped. Reload this page in a minute."
+DISABLED_NOTE = "Zirmeto Live is disabled. Enable it to change the speech engine."
+STOPPED_NOTE = "Zirmeto Live is restarting or stopped. Reload this page in a minute."
 
 
 class TranscribeRequest(BaseModel):
@@ -226,7 +226,7 @@ def create_app(
     async def lifespan(app):
         nonlocal discovery_task
         if not os.environ.get("APP_SECRET"):
-            raise RuntimeError("APP_SECRET is required; register Cassini Live through AppAPI")
+            raise RuntimeError("APP_SECRET is required; register Zirmeto Live through AppAPI")
         transcriber.POOL = pool
         try:
             if production:
@@ -249,7 +249,7 @@ def create_app(
             transcriber.POOL = None
 
     app = FastAPI(
-        title="Cassini Live", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
+        title="Zirmeto Live", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
     )
     app.add_middleware(SafeAppAPIAuthMiddleware, app_id=app_id)
     set_handlers(app, enabled_handler, map_app_static=False)
@@ -306,7 +306,7 @@ def create_app(
         # button and then calls this server to server. Not a browser proxy route.
         nonlocal call_starts
         if not service.enabled:
-            return failure(503, "Cassini Live is not enabled or Talk is not ready")
+            return failure(503, "Zirmeto Live is not enabled or Talk is not ready")
         if req.langId not in manager.languages():
             return failure(400, BAD_LANGUAGE)
         if req.enable and req.translationTargetLangId:
@@ -412,7 +412,7 @@ def create_app(
             resource_status["automaticRecovery"] = True
         engine = catalog.get(manager.active)
         return {
-            "name": "Cassini Live",
+            "name": "Zirmeto Live",
             "version": __version__,
             "enabled": service.enabled,
             "model": engine.name,

@@ -1,7 +1,7 @@
 """Validate Store metadata, ExApp proxy boundaries and release version alignment.
 
 One manifest ships from this repo: appinfo/info.xml, the App Store package's
-manifest under the app id `cassini_live`.
+manifest under the app id `zirmeto_live`.
 """
 
 import re
@@ -13,7 +13,7 @@ from lxml import etree
 ROOT = Path(__file__).resolve().parents[1]
 
 
-STORE_ID = "cassini_live"
+STORE_ID = "zirmeto_live"
 # Talk's stand-in (cassini_live/mock_talk_proxy.py): the only caption routes for the browser.
 MOCK_TALK = "^/?mock_talk_proxy/live-transcription/[A-Za-z0-9]{1,64}$"
 MOCK_TALK_HISTORY = "^/?mock_talk_proxy/live-transcription/[A-Za-z0-9]{1,64}/history$"
@@ -122,7 +122,7 @@ def main():
         "POST mock history is routed"
     )
     assert not matches("settings/api/talk", "GET"), "GET settings/api/talk is routed"
-    print(f"Cassini Live {version}: Store metadata, versions and proxy boundaries pass")
+    print(f"Zirmeto Live {version}: Store metadata, versions and proxy boundaries pass")
 
 
 if __name__ == "__main__":

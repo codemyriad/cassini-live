@@ -1,7 +1,7 @@
-# Replaying an archived meeting through Cassini Live
+# Replaying an archived meeting through Zirmeto Live
 
 Cassini (the recorder) archives every meeting as an `.mkv` with one audio track
-per participant. Cassini Live can play those tracks through its own caption
+per participant. Zirmeto Live can play those tracks through its own caption
 pipeline and then show, in the transcript panel, what a participant would have
 seen at any moment of that meeting. Two steps, two tools:
 

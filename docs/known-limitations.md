@@ -1,18 +1,18 @@
 # Known limitations
 
-What Cassini Live does not do, or does only partly, as of 0.11.6 and the first
+What Zirmeto Live does not do, or does only partly, as of 0.11.6 and the first
 App Store release (not yet published). Each entry says who it affects and the
 workaround, if there is one. Add an entry when a limitation is found; remove it
 in the pull request that lifts it.
 
 ## Starting and stopping captions
 
-- **Talk's Show captions button does not start Cassini Live.** Talk sends
+- **Talk's Show captions button does not start Zirmeto Live.** Talk sends
   that button only to Nextcloud's own Live Transcription app. People turn
-  captions on from Cassini Live's transcript panel instead. If Nextcloud's
+  captions on from Zirmeto Live's transcript panel instead. If Nextcloud's
   app is also installed, Talk's button keeps driving it.
 - **Each person adds the transcript panel once per browser.** It is a bookmark
-  ("Live transcript"), dragged to the bookmarks bar from the **Cassini Live**
+  ("Live transcript"), dragged to the bookmarks bar from the **Zirmeto Live**
   page in Nextcloud's app menu. Phones and tablets cannot drag it: there the
   page offers to copy it, to paste as a new bookmark's address.
 - **Guests cannot start or stop captions, or open the transcript panel.** The
@@ -33,15 +33,15 @@ in the pull request that lifts it.
 ## Installation
 
 - **Talk's High-performance backend is required**, with its internal secret
-  entered once: on Cassini Live's settings page after installation, or in the
+  entered once: on Zirmeto Live's settings page after installation, or in the
   deploy options where Nextcloud still offers them. Nextcloud 34 and later do
   not show deploy options when installing from the Apps page. A value set in
   deploy options takes precedence, and the settings page cannot change it.
 - **Linux with cgroup v2; enforced CPU, memory and process limits with swap
-  off are advised.** Without them Cassini Live sizes itself from a default
+  off are advised.** Without them Zirmeto Live sizes itself from a default
   budget (at most 4 CPUs and the engine's recommended memory, each capped at
   half the host) and shows the command that sets the stronger kernel limits.
-  One CPU of every budget stays with Cassini Live itself, so an engine needs
+  One CPU of every budget stays with Zirmeto Live itself, so an engine needs
   its own CPUs plus one: Whistle, the default, needs 3, which a host with
   fewer than six cores does not spare without a CPU limit, and Nemotron needs
   2. A 2-core host runs only Nemotron, with a limit of 2 that takes the whole

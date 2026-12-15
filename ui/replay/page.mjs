@@ -80,7 +80,7 @@ export function renderPage({ replay, viewer, token }) {
 </head>
 <body class="replay">
   <header class="topbar">
-    <span class="topbar__brand">Cassini Live replay</span>
+    <span class="topbar__brand">Zirmeto Live replay</span>
     <span class="topbar__title">${escapeHtml(config.title)}</span>
     <span class="topbar__meta">${escapeHtml(config.engine.id || '')}${config.engine.speed != null ? ` · speed ${escapeHtml(config.engine.speed)}` : ''}${config.startedAt ? ` · ${escapeHtml(config.startedAt)}` : ''}</span>
   </header>

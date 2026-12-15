@@ -25,7 +25,7 @@ import { APP_ID, proxyUrl } from './app-id.js'
   script.src = proxyUrl(APP_ID, 'panel/panel.js') + '?_=' + Date.now()
   script.onerror = () => {
     alert(
-      'Cassini Live transcript panel could not be loaded.\n' +
+      'Zirmeto Live transcript panel could not be loaded.\n' +
         'Is the cassini-live ExApp installed and enabled on this Nextcloud?',
     )
   }

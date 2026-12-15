@@ -44,7 +44,7 @@ def test_native_talk_contract(headers):
     supported = client.get("/api/v1/languages", headers=headers).json()
     assert set(supported) == {"auto", "en", "de", "fr", "es", "it", "nl", "pl"}
     assert supported["de"] == {"name": "German", "metadata": {"separator": " ", "rtl": False}}
-    caps = client.get("/capabilities", headers=headers).json()["cassini_live"]
+    caps = client.get("/capabilities", headers=headers).json()["zirmeto_live"]
     assert caps["features"] == ["live_transcription", "live_transcription_history"]
     assert "live_translation" not in caps
     assert caps["live_transcription"]["supported_languages"] == supported
@@ -306,7 +306,7 @@ def make_engine_app(engine_id):
     return app, service
 
 
-@pytest.mark.parametrize("app_id", ["cassini_live", "live_transcription"])
+@pytest.mark.parametrize("app_id", ["zirmeto_live", "live_transcription"])
 def test_capabilities_are_keyed_by_the_app_id(headers, app_id):
     # Talk reads the capabilities under the id of the app it asks (nextcloud/spreed#20517).
     app, _ = make_app(app_id)
@@ -329,7 +329,7 @@ def test_languages_follow_the_active_engine(headers, engine, languages):
     app, _ = make_engine_app(engine)
     client = TestClient(app)
     assert set(client.get("/api/v1/languages", headers=headers).json()) == languages
-    caps = client.get("/capabilities", headers=headers).json()["cassini_live"]
+    caps = client.get("/capabilities", headers=headers).json()["zirmeto_live"]
     assert set(caps["live_transcription"]["supported_languages"]) == languages
     status = client.get("/status", headers=headers).json()
     assert status["engine"]["id"] == engine and status["engine"]["switchState"] == "idle"
@@ -388,7 +388,7 @@ def test_enable_removes_the_legacy_page_and_registers_the_home_entry(headers):
     nc.ui.top_menu.unregister.assert_awaited_once_with("live")
     # 0.6.x's "live" page is gone; the home page (home_page.py) is the one menu entry.
     nc.ui.top_menu.register.assert_awaited_once_with(
-        "home", "Cassini Live", "img/app.svg", admin_required=False
+        "home", "Zirmeto Live", "img/app.svg", admin_required=False
     )
 
 

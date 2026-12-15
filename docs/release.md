@@ -1,19 +1,19 @@
-# Releasing Cassini Live
+# Releasing Zirmeto Live
 
-Cassini Live releases the way [Cassini](https://github.com/codemyriad/gocassini/blob/main/docs/release.md)
+Zirmeto Live releases the way [Cassini](https://github.com/codemyriad/gocassini/blob/main/docs/release.md)
 does, with the same scripts, version ladder and branch rules. This page covers
 what differs and the commands; Cassini's page has the full reasoning.
 
 A release ships two things, kept in lockstep by one version: the Docker image
 `ghcr.io/codemyriad/cassini-live:<version>` and the App Store package
-`cassini_live.tar.gz`. The git tag `v<version>` and the manifest's
+`zirmeto_live.tar.gz`. The git tag `v<version>` and the manifest's
 `<image-tag>` must equal it. CI enforces it.
 
 Before the first release, work through the [App Store checklist](appstore-checklist.md).
 
 ## The manifest
 
-Cassini Live is released under the app id `cassini_live`, from
+Zirmeto Live is released under the app id `zirmeto_live`, from
 `appinfo/info.xml`, the app's only manifest. Talk sends its caption button only
 to Nextcloud's own Live Transcription app, so captions start from the
 transcript panel. `scripts/check_manifest.py` keeps the manifest's version
@@ -94,9 +94,9 @@ are its environment secrets:
 
 | Secret | What |
 |---|---|
-| `APP_PRIVATE_KEY` | App Store code-signing private key for `cassini_live` (PEM) |
-| `APP_PUBLIC_CRT` | The certificate Nextcloud issued for `cassini_live` (PEM) |
-| `APPSTORE_TOKEN` | App Store API token of the account that owns `cassini_live` |
+| `APP_PRIVATE_KEY` | App Store code-signing private key for `zirmeto_live` (PEM) |
+| `APP_PUBLIC_CRT` | The certificate Nextcloud issued for `zirmeto_live` (PEM) |
+| `APPSTORE_TOKEN` | App Store API token of the account that owns `zirmeto_live` |
 
 Never commit them. `.gitignore` refuses `*.key`, `*.crt` and `*.csr`, and the
 package validator refuses them inside an archive.
@@ -117,7 +117,7 @@ pulls exactly that tag on install and update.
 uv run python scripts/check_manifest.py               # manifest, versions, routes
 ./scripts/build-appstore-tarball.sh --version "$(./scripts/release-version.sh current)"
 ./scripts/validate-appstore-tarball.sh --version "$(./scripts/release-version.sh current)" \
-  --tarball build/artifacts/appstore/cassini_live.tar.gz
+  --tarball build/artifacts/appstore/zirmeto_live.tar.gz
 ```
 
 The store-schema step needs `xsltproc` and `xmllint`; without them the

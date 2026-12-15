@@ -3,14 +3,14 @@
       xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
   <!-- The app's only manifest, under the App Store id. scripts/build-appstore-tarball.sh
        packages it, and scripts/check_manifest.py validates it. -->
-  <id>cassini_live</id>
-  <name>Cassini Live</name>
+  <id>zirmeto_live</id>
+  <name>Zirmeto Live</name>
   <summary>Private live captions for Nextcloud Talk, recognised on your own server. Early release.</summary>
   <description><![CDATA[Live captions for Talk calls, recognised on your own server and shown in a transcript panel beside the call. Audio and captions stay on your infrastructure: no account, API key, GPU, recording or saved transcript.
 
 ## An early release
 
-Cassini Live is a work in progress, and it is not yet a native part of Talk. Talk connects its **Show captions** button to one fixed app, Nextcloud's own Live Transcription, and no other app can take that place. So Cassini Live works beside Talk:
+Zirmeto Live is a work in progress, and it is not yet a native part of Talk. Talk connects its **Show captions** button to one fixed app, Nextcloud's own Live Transcription, and no other app can take that place. So Zirmeto Live works beside Talk:
 
 - **In the browser**, it adds its own transcript panel to the Talk page. Each person opens it from a bookmark, and captions start from there, not from Talk's button.
 - **On the server**, it listens to the call through Talk's High-performance backend, recognises the speech and delivers the captions.
@@ -23,23 +23,23 @@ Expect rough edges. Please read the [known limitations](https://github.com/codem
 - **A transcript panel in the call sidebar.** Scroll back through the call; people who join late see what was said before they arrived. Nothing is saved once the call's captions end.
 - **Seven languages on a CPU.** Whistle, bundled, recognises English, German, French, Spanish, Italian, Dutch and Polish, with automatic language detection.
 - **More accurate engines on request.** Administrators can switch the server to Nemotron English (NVIDIA Open Model License) or Nemotron Multilingual (OpenMDW-1.1). Their models are downloaded from dist.gocassini.com when chosen, not shipped in the image.
-- **Safe under load.** Cassini Live needs enforced CPU, memory and process limits, and captions fewer speakers rather than everyone late when the server can't keep up.
+- **Safe under load.** Zirmeto Live needs enforced CPU, memory and process limits, and captions fewer speakers rather than everyone late when the server can't keep up.
 
 ## Turning captions on
 
-Each person adds the transcript panel to their browser once, as a bookmark, from the **Cassini Live** page in Nextcloud's app menu. In a Talk call, a click on the bookmark opens the panel and starts captions for that person. This needs a Nextcloud login: guests can't start captions or open the panel.
+Each person adds the transcript panel to their browser once, as a bookmark, from the **Zirmeto Live** page in Nextcloud's app menu. In a Talk call, a click on the bookmark opens the panel and starts captions for that person. This needs a Nextcloud login: guests can't start captions or open the panel.
 
 Nextcloud's Live Transcription app can stay installed; Talk's **Show captions** button keeps driving it.
 
 ## Requirements
 
 - Nextcloud 33 to 35 with Talk's High-performance backend, AppAPI and a deploy daemon.
-- The HPB internal secret, entered once after installation: the **Cassini Live** page in the app menu shows administrators what is left to set up and links to the settings page. Its URL is discovered from Talk.
-- Linux with cgroup v2, and CPU, memory and PID limits set on the container (`nc_app_cassini_live`) after installation: until then Cassini Live loads no engine. The [installation guide](https://github.com/codemyriad/cassini-live/blob/main/docs/install.md) has the commands. Whistle needs about 2 GiB of container memory; Nemotron 2.25-3 GiB, and twice that on the host.
+- The HPB internal secret, entered once after installation: the **Zirmeto Live** page in the app menu shows administrators what is left to set up and links to the settings page. Its URL is discovered from Talk.
+- Linux with cgroup v2, and CPU, memory and PID limits set on the container (`nc_app_zirmeto_live`) after installation: until then Zirmeto Live loads no engine. The [installation guide](https://github.com/codemyriad/cassini-live/blob/main/docs/install.md) has the commands. Whistle needs about 2 GiB of container memory; Nemotron 2.25-3 GiB, and twice that on the host.
 
 ## Related
 
-Cassini Live is a companion to [Cassini](https://apps.nextcloud.com/apps/gocassini), which records and transcribes Talk meetings.]]></description>
+Zirmeto Live is a companion to [Cassini](https://apps.nextcloud.com/apps/gocassini), which records and transcribes Talk meetings.]]></description>
   <version>0.11.6</version>
   <licence>agpl</licence>
   <author homepage="https://codemyriad.io">Codemyriad</author>
@@ -70,12 +70,12 @@ Cassini Live is a companion to [Cassini](https://apps.nextcloud.com/apps/gocassi
         <display-name>Talk HPB internal secret</display-name>
         <description>The signalling server's [clients] internalsecret, not the shared secret in Talk
 settings. On AIO: docker exec nextcloud-aio-talk printenv INTERNAL_SECRET. Alternatively, leave this
-empty and enter it on the Cassini Live settings page after installation.</description>
+empty and enter it on the Zirmeto Live settings page after installation.</description>
       </variable>
       <variable>
         <name>CASSINI_TALK_HPB_URL</name>
         <display-name>HPB URL override (optional)</display-name>
-        <description>Leave empty to discover from Talk. Override only when the container needs a different address. Can also be set on the Cassini Live settings page.</description>
+        <description>Leave empty to discover from Talk. Override only when the container needs a different address. Can also be set on the Zirmeto Live settings page.</description>
       </variable>
     </environment-variables>
     <!-- Native caption endpoints (/api/v1/..., /capabilities) are server-to-server, never
@@ -104,7 +104,7 @@ empty and enter it on the Cassini Live settings page after installation.</descri
            static content for any logged-in user. Same-origin serving is what lets
            the bookmarklet pass Talk's CSP and the panel reach future ExApp routes. -->
       <route><url>^/?panel/panel\.js$</url><verb>GET</verb><access_level>USER</access_level></route>
-      <!-- The "Cassini Live" entry in Nextcloud's app menu: AppAPI's embedded page loads
+      <!-- The "Zirmeto Live" entry in Nextcloud's app menu: AppAPI's embedded page loads
            this script, and the menu fetches the icon, both through the proxy. Every
            logged-in user sees the entry; what administrators see extra comes from the
            ADMIN settings routes below. -->

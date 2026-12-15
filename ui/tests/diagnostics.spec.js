@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { TEN_LANES } from './diagnostics-fixtures.mjs'
 import { HOSTILE_NAME } from './fixture-server.mjs'
 
-const PROXY = '/index.php/apps/app_api/proxy/cassini_live'
+const PROXY = '/index.php/apps/app_api/proxy/zirmeto_live'
 const LIVE = 'Live · updated every second'
 const REFUSED = 'Open this page from Nextcloud as an administrator'
 
@@ -135,7 +135,7 @@ test('backs off on server errors, 2 s then 4 s, and recovers', async ({ page, re
   const seen = await open(page, info)
   await expect(page.locator('#freshness')).toHaveText(LIVE)
   await control(request, seen.id, { status: 503 })
-  await expect(page.locator('#freshness')).toHaveText(/^Cassini Live unreachable · last update \d+ s ago · retrying$/)
+  await expect(page.locator('#freshness')).toHaveText(/^Zirmeto Live unreachable · last update \d+ s ago · retrying$/)
   await expect(page.locator('#freshness')).toHaveAttribute('data-tone', 'bad')
   // The last numbers stay at full contrast and say they are stale.
   const staleTag = () => page.locator('#speakers-title').evaluate((h) => getComputedStyle(h, '::after').content)
@@ -158,7 +158,7 @@ test("Nextcloud's own 404 page names the likely causes, keeps retrying, and reco
   // How AppAPI's proxy refuses a signed-out user, a non-administrator or a disabled ExApp.
   await control(request, seen.id, { status: 404, html: true })
   await expect(page.locator('#freshness')).toHaveText(
-    /^Nextcloud refused the feed \(signed out, not an administrator, or Cassini Live disabled\) · last update \d+ s ago · retrying$/,
+    /^Nextcloud refused the feed \(signed out, not an administrator, or Zirmeto Live disabled\) · last update \d+ s ago · retrying$/,
   )
   await expect(page.locator('#freshness')).toHaveAttribute('data-tone', 'bad')
   await expect(page.locator('#pill-label')).not.toHaveText('No access')
@@ -170,11 +170,11 @@ test("Nextcloud's own 404 page names the likely causes, keeps retrying, and reco
   await expect(page.locator('#freshness')).toHaveText(LIVE, { timeout: 8000 })
 })
 
-test("the app's own JSON 404 reads as Cassini Live unreachable", async ({ page, request }, info) => {
+test("the app's own JSON 404 reads as Zirmeto Live unreachable", async ({ page, request }, info) => {
   const seen = await open(page, info)
   await expect(page.locator('#freshness')).toHaveText(LIVE)
   await control(request, seen.id, { status: 404 })
-  await expect(page.locator('#freshness')).toHaveText(/^Cassini Live unreachable · last update \d+ s ago · retrying$/)
+  await expect(page.locator('#freshness')).toHaveText(/^Zirmeto Live unreachable · last update \d+ s ago · retrying$/)
 })
 
 test('pauses while the tab is hidden and resumes at once', async ({ page }, info) => {
@@ -227,7 +227,7 @@ test('shows the idle and observe-only states', async ({ page, request }, info) =
   await expect(page.locator('#pill-note')).toBeHidden()
   await expect(page.locator('#observe')).toBeVisible()
   await expect(page.locator('#seats-detail')).toHaveText('would hold: lag')
-  await expect(page.locator('#observe-note')).toHaveText('Cassini Live observes these rules; nothing is held or paused yet.')
+  await expect(page.locator('#observe-note')).toHaveText('Zirmeto Live observes these rules; nothing is held or paused yet.')
   await expectClean(page, seen)
 })
 
@@ -410,7 +410,7 @@ const reach = async (page) => {
 const STARTS_OVER = [
   // A restarted container keeps the host's monotonic clock, and the new process numbers
   // its speakers from 1 again: the old lane 1's runs were someone else's.
-  ['relaunch', 'a Cassini Live restart that keeps the clock draws the lanes afresh'],
+  ['relaunch', 'a Zirmeto Live restart that keeps the clock draws the lanes afresh'],
   // A feed nobody polled for 30 s stopped, and the seconds until it started again were
   // never sampled.
   ['idle', 'a feed that stopped and started again draws the lanes from its new start'],

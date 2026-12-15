@@ -1,2 +1,2 @@
 ### Added
-- `docs/known-limitations.md`: what Cassini Live does not do, or does only partly.
+- `docs/known-limitations.md`: what Zirmeto Live does not do, or does only partly.

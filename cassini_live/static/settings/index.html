@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>Cassini Live settings</title>
+  <title>Zirmeto Live settings</title>
   <link rel="stylesheet" href="app.css?v={{VERSION}}">
   <script src="app.js?v={{VERSION}}" defer></script>
 </head>
@@ -12,7 +12,7 @@
   <a class="skip" href="#engines">Skip to speech engines</a>
   <header class="page-header">
     <div class="wrap">
-      <h1>Cassini Live</h1>
+      <h1>Zirmeto Live</h1>
       <p class="subtitle">Speech engine and caption service</p>
       <p><a id="back" href="../../../../../settings/admin/ai">Back to Administration settings</a></p>
     </div>
@@ -57,7 +57,7 @@
 
     <section id="talk" aria-labelledby="talk-title">
       <h2 id="talk-title" tabindex="-1">Talk connection</h2>
-      <p class="muted">Cassini Live joins calls through Talk's high-performance backend (HPB) and needs that server's internal secret: <code>internalsecret</code> under <code>[clients]</code> in the signalling server's configuration, not the shared secret in Talk's settings. On Nextcloud All-in-One, print it with <code>docker exec nextcloud-aio-talk printenv INTERNAL_SECRET</code>.</p>
+      <p class="muted">Zirmeto Live joins calls through Talk's high-performance backend (HPB) and needs that server's internal secret: <code>internalsecret</code> under <code>[clients]</code> in the signalling server's configuration, not the shared secret in Talk's settings. On Nextcloud All-in-One, print it with <code>docker exec nextcloud-aio-talk printenv INTERNAL_SECRET</code>.</p>
       <div id="talk-missing" class="message warning" hidden><p>Captions stay off until the internal secret is saved here.</p></div>
       <div id="talk-unreadable" class="message error" hidden><p id="talk-unreadable-text"></p></div>
       <dl class="facts">
@@ -69,7 +69,7 @@
         <div class="field">
           <label for="talk-secret-input">Internal secret</label>
           <input id="talk-secret-input" name="secret" type="password" autocomplete="off" spellcheck="false" maxlength="256" aria-describedby="talk-secret-hint">
-          <p id="talk-secret-hint" class="muted hint">Stored on Cassini Live's persistent volume and never shown again.</p>
+          <p id="talk-secret-hint" class="muted hint">Stored on Zirmeto Live's persistent volume and never shown again.</p>
         </div>
         <div class="field">
           <label for="talk-url-input">HPB URL override (optional)</label>
@@ -144,7 +144,7 @@
         <div><dt>CPU cores</dt><dd id="host-cores">–</dd></div>
         <div><dt>CPU limit</dt><dd id="host-cpu">–</dd></div>
         <div><dt>CPU budget</dt><dd id="host-cpu-budget">–</dd></div>
-        <div><dt>Kept for Cassini Live</dt><dd id="host-cpu-main">–</dd></div>
+        <div><dt>Kept for Zirmeto Live</dt><dd id="host-cpu-main">–</dd></div>
         <div><dt>Free disk</dt><dd id="host-disk">–</dd></div>
         <div><dt>CPU features</dt><dd id="host-flags">–</dd></div>
       </dl>
@@ -153,7 +153,7 @@
   </main>
 
   <footer class="wrap page-footer">
-    <p>Cassini Live <span id="version">{{VERSION}}</span> ·
+    <p>Zirmeto Live <span id="version">{{VERSION}}</span> ·
       <a id="docs" href="https://github.com/codemyriad/cassini-live/blob/main/docs/install.md#choose-a-speech-engine" target="_blank" rel="noopener noreferrer">Documentation<span class="visually-hidden"> (opens in a new tab)</span></a></p>
   </footer>
 </body>

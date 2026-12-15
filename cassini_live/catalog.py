@@ -273,7 +273,7 @@ APACHE = License(
     text_file="LICENSES/Apache-2.0.txt",
     notice=None,
     requires_acknowledgement=False,
-    summary=("Bundled with Cassini Live.",),
+    summary=("Bundled with Zirmeto Live.",),
 )
 COHERE_APACHE = License(
     id="Apache-2.0",

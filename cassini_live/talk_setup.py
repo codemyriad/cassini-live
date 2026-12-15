@@ -1,4 +1,4 @@
-"""How Cassini Live reaches Talk's high-performance backend: its internal secret and an
+"""How Zirmeto Live reaches Talk's high-performance backend: its internal secret and an
 optional URL override.
 
 Nextcloud 34 and later deploy an App Store ExApp from the Apps page without asking for
@@ -24,8 +24,8 @@ DISCOVERED = "talk"
 MAX_SECRET = 256
 MAX_URL = 512
 SECRET_MISSING = (
-    "Enter the Talk HPB internal secret on the Cassini Live settings page "
-    "(Administration settings > Assistant, then ? next to Cassini Live)"
+    "Enter the Talk HPB internal secret on the Zirmeto Live settings page "
+    "(Administration settings > Assistant, then ? next to Zirmeto Live)"
 )
 
 
@@ -117,13 +117,13 @@ class TalkSetup:
             raise SetupRefused(400, "bad_request", "Send the HPB internal secret or URL")
         if self.path is None:
             raise SetupRefused(
-                409, "storage", "Cassini Live has no persistent storage to save this in"
+                409, "storage", "Zirmeto Live has no persistent storage to save this in"
             )
         if self.unreadable:
             raise SetupRefused(
                 409,
                 "unreadable",
-                f"Cassini Live could not read {self.path.name} on its persistent volume. "
+                f"Zirmeto Live could not read {self.path.name} on its persistent volume. "
                 "Restore it from a backup, or remove it to enter the values again",
             )
         before = (self.secret()[0], self.hpb_url()[0])

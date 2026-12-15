@@ -17,7 +17,7 @@
 # ONE approval; declining it aborts the release (the image still builds).
 #
 # The packaged manifest is appinfo/info.xml, under the store app id
-# (cassini_live). See docs/release.md and docs/appstore-checklist.md.
+# (zirmeto_live). See docs/release.md and docs/appstore-checklist.md.
 
 name: Release
 

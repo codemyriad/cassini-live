@@ -234,7 +234,7 @@ test('observe-only mode shows a badge and says nothing is held yet', () => {
   assert.deepEqual(observeOnly(CASES.observeOnly.sample), {
     on: true,
     badge: 'observe only',
-    note: 'Cassini Live observes these rules; nothing is held or paused yet.',
+    note: 'Zirmeto Live observes these rules; nothing is held or paused yet.',
   })
   assert.deepEqual(observeOnly(CASES.busy.sample), { on: false, badge: '', note: '' })
   assert.deepEqual(observeOnly(null), { on: false, badge: '', note: '' })
@@ -362,17 +362,17 @@ test('the page is stale five seconds after its last answer', () => {
   assert.deepEqual(freshness(1000, 6000), { stale: true, text: 'Stale · last update 5 s ago', tone: 'warn' })
   assert.equal(freshness(1000, 15999).text, 'Stale · last update 10 s ago')
   assert.equal(freshness(1000, 181000).text, 'Stale · last update 3 min ago')
-  assert.deepEqual(unreachable(1000, 13000), { stale: true, text: 'Cassini Live unreachable · last update 10 s ago · retrying', tone: 'bad' })
-  assert.equal(unreachable(null, 13000).text, 'Cassini Live unreachable · retrying')
+  assert.deepEqual(unreachable(1000, 13000), { stale: true, text: 'Zirmeto Live unreachable · last update 10 s ago · retrying', tone: 'bad' })
+  assert.equal(unreachable(null, 13000).text, 'Zirmeto Live unreachable · retrying')
 })
 
 test("Nextcloud's own 404 names the causes it cannot tell apart, and the page keeps retrying", () => {
   assert.deepEqual(notServed(1000, 73000), {
     stale: true,
-    text: 'Nextcloud refused the feed (signed out, not an administrator, or Cassini Live disabled) · last update 1 min ago · retrying',
+    text: 'Nextcloud refused the feed (signed out, not an administrator, or Zirmeto Live disabled) · last update 1 min ago · retrying',
     tone: 'bad',
   })
-  assert.equal(notServed(null, 13000).text, 'Nextcloud refused the feed (signed out, not an administrator, or Cassini Live disabled) · retrying')
+  assert.equal(notServed(null, 13000).text, 'Nextcloud refused the feed (signed out, not an administrator, or Zirmeto Live disabled) · retrying')
 })
 
 test('a failed sample names its exception type only', () => {
@@ -415,10 +415,10 @@ test('polls back off 2, 4, 8, 16 then 30 s', () => {
 test('the feed path is relative to the page', () => {
   assert.equal(feedPath(0), 'api/feed?since=0')
   assert.equal(feedPath(1234.567), 'api/feed?since=1234.567')
-  assert.equal(new URL(feedPath(5), 'https://nc.example/index.php/apps/app_api/proxy/cassini_live/diagnostics/').pathname,
-    '/index.php/apps/app_api/proxy/cassini_live/diagnostics/api/feed')
-  assert.equal(new URL(feedPath(5), 'https://nc.example/index.php/apps/app_api/proxy/cassini_live/diagnostics/index.html').pathname,
-    '/index.php/apps/app_api/proxy/cassini_live/diagnostics/api/feed')
+  assert.equal(new URL(feedPath(5), 'https://nc.example/index.php/apps/app_api/proxy/zirmeto_live/diagnostics/').pathname,
+    '/index.php/apps/app_api/proxy/zirmeto_live/diagnostics/api/feed')
+  assert.equal(new URL(feedPath(5), 'https://nc.example/index.php/apps/app_api/proxy/zirmeto_live/diagnostics/index.html').pathname,
+    '/index.php/apps/app_api/proxy/zirmeto_live/diagnostics/api/feed')
 })
 
 test('a server clock that went back means a restart', () => {

@@ -1,26 +1,26 @@
-# Cassini Live
+# Zirmeto Live
 
-Cassini Live adds live captions to Nextcloud Talk calls. Open the **Live transcript** tab to follow each speaker by name, including yourself. Speech recognition runs on your server, on the CPU.
+Zirmeto Live adds live captions to Nextcloud Talk calls. Open the **Live transcript** tab to follow each speaker by name, including yourself. Speech recognition runs on your server, on the CPU.
 
 ![Four participants in a Talk call with speaker names, caption text and a “You joined here” divider in the right sidebar](img/screenshots/01-talk-transcript-panel.png)
 
-**Joining late?** Scroll above “You joined here” to read recent lines from the current call. Cassini Live keeps a bounded history in memory and clears it when the call’s caption session ends. It processes the call’s available audio tracks and writes neither audio nor transcripts to disk. [Privacy details](docs/privacy.md)
+**Joining late?** Scroll above “You joined here” to read recent lines from the current call. Zirmeto Live keeps a bounded history in memory and clears it when the call’s caption session ends. It processes the call’s available audio tracks and writes neither audio nor transcripts to disk. [Privacy details](docs/privacy.md)
 
 ## Getting captions on Nextcloud 33, 34 and 35
 
-Cassini Live declares support for all three versions. On each, Talk’s **Show captions** button calls Nextcloud’s own `live_transcription` app. To use Cassini Live under its own app ID, signed-in participants start captions with a bookmarklet. Guests cannot open the panel. The project has verified captions in a Nextcloud 34 browser call. Test coverage across all three versions is incomplete. [App manifest](appinfo/info.xml) · [Verification](docs/verification.md) · [Known limitations](docs/known-limitations.md)
+Zirmeto Live declares support for all three versions. On each, Talk’s **Show captions** button calls Nextcloud’s own `live_transcription` app. To use Zirmeto Live under its own app ID, signed-in participants start captions with a bookmarklet. Guests cannot open the panel. The project has verified captions in a Nextcloud 34 browser call. Test coverage across all three versions is incomplete. [App manifest](appinfo/info.xml) · [Verification](docs/verification.md) · [Known limitations](docs/known-limitations.md)
 
-1. **Once per browser**, open **Cassini Live** in Nextcloud’s app menu. Drag **Live transcript** to the bookmarks bar. On a phone or tablet, use the page’s copy option and paste the address into a bookmark.
+1. **Once per browser**, open **Zirmeto Live** in Nextcloud’s app menu. Drag **Live transcript** to the bookmarks bar. On a phone or tablet, use the page’s copy option and paste the address into a bookmark.
 2. **In a Talk call**, click the bookmark. It opens the transcript in Talk’s right sidebar and starts captions for you.
 
 **When can users skip the bookmarklet?**
 
-- **For live captions**, the Talk team’s open PR would let an administrator set `live_transcription_app_id` to `cassini_live`. Participants could then click **Show captions** in Talk. As of 19 November 2026, the PR carries the **Next Patch (35)** milestone. A Nextcloud 36 harness is testing the proposed change. End-to-end confirmation and a release date are pending. [Provider request](https://github.com/nextcloud/spreed/issues/20296) · [Talk’s implementation PR](https://github.com/nextcloud/spreed/pull/20369)
-- **For scrollable history**, the bookmarklet opens Cassini Live’s sidebar today. We’ve separately proposed a native Talk sidebar so participants could also catch up there. [Talk transcript history proposal](https://github.com/nextcloud/spreed/issues/20400)
+- **For live captions**, the Talk team’s open PR would let an administrator set `live_transcription_app_id` to `zirmeto_live`. Participants could then click **Show captions** in Talk. As of 19 November 2026, the PR carries the **Next Patch (35)** milestone. A Nextcloud 36 harness is testing the proposed change. End-to-end confirmation and a release date are pending. [Provider request](https://github.com/nextcloud/spreed/issues/20296) · [Talk’s implementation PR](https://github.com/nextcloud/spreed/pull/20369)
+- **For scrollable history**, the bookmarklet opens Zirmeto Live’s sidebar today. We’ve separately proposed a native Talk sidebar so participants could also catch up there. [Talk transcript history proposal](https://github.com/nextcloud/spreed/issues/20400)
 
-## Deploying Cassini Live
+## Deploying Zirmeto Live
 
-Install the `cassini_live` external app from a checkout while the first App Store release is in preparation. [Installation guide](docs/install.md#from-a-checkout) · [App Store release status](docs/appstore-checklist.md)
+Install the `zirmeto_live` external app from a checkout while the first App Store release is in preparation. [Installation guide](docs/install.md#from-a-checkout) · [App Store release status](docs/appstore-checklist.md)
 
 | What to check | What your installation needs or provides |
 | --- | --- |
@@ -32,7 +32,7 @@ Install the `cassini_live` external app from a checkout while the first App Stor
 
 ## Architecture at a glance
 
-![Three zones: browser, Nextcloud server and the Cassini Live container. The transcript sidebar starts captions through AppAPI and a temporary Talk proxy; the caption provider API joins the call. Talk's HPB sends WebRTC audio per speaker to the room manager, Silero VAD gates speech segments into Whistle or Nemotron, and caption text returns through the HPB to every participant. The API reads the in-memory call history for catch-up.](img/architecture.svg)
+![Three zones: browser, Nextcloud server and the Zirmeto Live container. The transcript sidebar starts captions through AppAPI and a temporary Talk proxy; the caption provider API joins the call. Talk's HPB sends WebRTC audio per speaker to the room manager, Silero VAD gates speech segments into Whistle or Nemotron, and caption text returns through the HPB to every participant. The API reads the in-memory call history for catch-up.](img/architecture.svg)
 
 | Follow the code | Entry points |
 | --- | --- |

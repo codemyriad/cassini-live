@@ -8,11 +8,11 @@
 #
 #   # 1. A private key and a certificate signing request for the app id. Send
 #   #    the .csr (never the .key) in a PR to nextcloud/app-certificate-requests.
-#   ./scripts/appstore-keys.sh csr ~/secure/cassini_live
+#   ./scripts/appstore-keys.sh csr ~/secure/zirmeto_live
 #
 #   # 2. Once the signed .crt is back: the signature of the app id that the
 #   #    "Register app" form on apps.nextcloud.com asks for.
-#   ./scripts/appstore-keys.sh register-signature ~/secure/cassini_live/cassini_live.key
+#   ./scripts/appstore-keys.sh register-signature ~/secure/zirmeto_live/zirmeto_live.key
 #
 # The app id defaults to appinfo/info.xml's <id>; override with APP_ID.
 

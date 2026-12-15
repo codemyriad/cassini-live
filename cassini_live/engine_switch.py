@@ -373,7 +373,7 @@ class EngineManager:
                 pending=None,
                 last_error=self._error(
                     "restore_deferred",
-                    f"{why} {_name(engine)} stays selected and returns when Cassini Live "
+                    f"{why} {_name(engine)} stays selected and returns when Zirmeto Live "
                     "restarts with enough free memory.",
                     engine,
                 ),
@@ -400,7 +400,7 @@ class EngineManager:
         if self.busy:
             raise SwitchRefused(409, "busy", "A speech engine change is already in progress")
         if self.lock.locked():
-            raise SwitchRefused(409, "busy", "Cassini Live is busy; try again in a moment")
+            raise SwitchRefused(409, "busy", "Zirmeto Live is busy; try again in a moment")
 
     async def request_switch(self, engine: str) -> SwitchStatus:
         self._refuse_if_locked()
@@ -410,7 +410,7 @@ class EngineManager:
             if engine not in catalog.ENGINES:
                 raise SwitchRefused(400, "unknown_engine", "Unknown speech engine")
             if not self.service.enabled:
-                raise SwitchRefused(409, "disabled", "Cassini Live is not enabled")
+                raise SwitchRefused(409, "disabled", "Zirmeto Live is not enabled")
             if engine == self.active:
                 if self.saved.engine != engine:
                     # Confirming the running fallback drops a deferred choice for good.
@@ -445,7 +445,7 @@ class EngineManager:
                 400, "not_eligible", f"{_name(engine)} cannot run here.", result.reasons
             )
         if not self.service.enabled:
-            raise SwitchRefused(409, "disabled", "Cassini Live is not enabled")
+            raise SwitchRefused(409, "disabled", "Zirmeto Live is not enabled")
 
     async def _stage(self, awaitable):
         """Run one awaited step so that cancel() can interrupt it without killing the task."""
@@ -606,7 +606,7 @@ class EngineManager:
                 self.active = previous
                 self._save(engine=previous, pending=None)
         finally:
-            message = "Cassini Live was disabled during the change"
+            message = "Zirmeto Live was disabled during the change"
             self._set("cancelled", "", error={"code": "disabled", "message": message})
 
     async def measure(self) -> dict:
@@ -649,7 +649,7 @@ class EngineManager:
                 raise SwitchRefused(
                     409,
                     "selected",
-                    f"{_name(engine)} is selected and returns when Cassini Live restarts with "
+                    f"{_name(engine)} is selected and returns when Zirmeto Live restarts with "
                     f"suitable limits. Keep using {_name(self.active)} first to remove its files.",
                 )
             if self.store.busy == engine:

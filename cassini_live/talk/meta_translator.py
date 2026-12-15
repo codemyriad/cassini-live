@@ -1,6 +1,6 @@
 """Inert adapter for the upstream transport's optional translation hooks.
 
-Cassini Live never advertises translation and never sends text to an LLM.
+Zirmeto Live never advertises translation and never sends text to an LLM.
 """
 
 from .types import TranslateLangPairException

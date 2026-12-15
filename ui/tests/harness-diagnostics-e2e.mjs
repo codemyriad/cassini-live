@@ -9,7 +9,7 @@
 //     "Participant" (`names: false`), and the speaker's name appears nowhere on the page;
 //   - the page loads under the app's CSP without violations;
 //   - signed out while the page is open, it names AppAPI's refusal (Nextcloud's HTML 404)
-//     instead of reporting Cassini Live as unreachable.
+//     instead of reporting Zirmeto Live as unreachable.
 //
 // Not part of `npm test`: needs the harness up and the ExApp installed
 // (gocassini: ./harness/bin/live-panel-setup.sh) and a second admin account. Run from the
@@ -36,7 +36,7 @@ const OUT = process.env.OUT_DIR || '/out'
 const BOT_PASSWORD = process.env.BOT_PASSWORD || 'zN4vQ9mT2Kp7R1x!'
 const AUDITOR = process.env.AUDITOR || 'auditor'
 const AUDITOR_PASSWORD = process.env.AUDITOR_PASSWORD || 'Aud1t-Pass!42'
-const PAGE = '/index.php/apps/app_api/proxy/cassini_live/diagnostics/'
+const PAGE = '/index.php/apps/app_api/proxy/zirmeto_live/diagnostics/'
 const token = new URL(CALL_URL).pathname.split('/').pop()
 const log = (...a) => console.log('[diag-e2e]', ...a)
 
@@ -196,7 +196,7 @@ try {
   }
 
   // Signed out while the page is open: AppAPI answers with Nextcloud's HTML 404, which the
-  // page must name as a refusal, not as Cassini Live being down.
+  // page must name as a refusal, not as Zirmeto Live being down.
   await auditor.page.context().clearCookies()
   const out = await auditor.page.waitForFunction(
     () => /Nextcloud refused the feed/.test(document.getElementById('freshness')?.textContent || ''),

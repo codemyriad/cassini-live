@@ -91,7 +91,7 @@ test('without container limits the card reads like a configured install', () => 
 })
 
 test('a CPU refusal sends the administrator to settings for the fix', () => {
-  const reason = 'Whistle needs 3 CPUs: 2 for the engine and 1 for Cassini Live itself'
+  const reason = 'Whistle needs 3 CPUs: 2 for the engine and 1 for Zirmeto Live itself'
   const status = { ...fresh, enabled: true, signallingConfigured: true,
     resourceSafety: { state: 'blocked', phase: 'configuration', reason, adminActionRequired: true } }
   const engines = [{ id: 'whistle', active: true, reasons: [{ code: 'cpu_quota', message: `${reason}.` }] }]

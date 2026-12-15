@@ -1,6 +1,6 @@
 # Load, admission and capacity
 
-Cassini Live 0.8.0 decides how many people it captions from the load it sees now,
+Zirmeto Live 0.8.0 decides how many people it captions from the load it sees now,
 per speaker, at the moment they start talking. It no longer runs a capacity test
 before captions start: an engine is ready as soon as it has loaded (a Nemotron
 load takes 1.2-1.9 s from a warm disk). The design and the provenance of every
@@ -246,11 +246,11 @@ captions off and on.
 ## Measure capacity
 
 An administrator can still measure how many simultaneous speakers the server
-handles: **Measure capacity** on the Cassini Live settings page, or from the
+handles: **Measure capacity** on the Zirmeto Live settings page, or from the
 container:
 
 ```sh
-docker exec nc_app_cassini_live python -m cassini_live.capacity --installed --measure
+docker exec nc_app_zirmeto_live python -m cassini_live.capacity --installed --measure
 ```
 
 It needs ready captions and no captioned calls; calls asking for captions while
@@ -267,7 +267,7 @@ information only: admission never reads it, and nothing runs it automatically.
 ## Watch the live signals
 
 ```sh
-docker exec nc_app_cassini_live python -m cassini_live.capacity --installed --watch 600
+docker exec nc_app_zirmeto_live python -m cassini_live.capacity --installed --watch 600
 ```
 
 prints one JSON line per second: control lag, its 5-second sustained minimum,

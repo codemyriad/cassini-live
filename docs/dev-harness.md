@@ -3,10 +3,10 @@
 `scripts/dev_harness.py` builds this checkout and installs it into an already
 running Nextcloud/Talk harness. It uses Python's standard library and the Docker
 CLI; it does not read another checkout, invoke Compose, discover containers, or
-start the harness. Cassini and Cassini Live can be independent sibling clones.
+start the harness. Cassini and Zirmeto Live can be independent sibling clones.
 
 ```text
-Cassini checkout                     Cassini Live checkout
+Cassini checkout                     Zirmeto Live checkout
   starts harness                       scripts/dev_harness.py
        |                                  |
        v                                  v
@@ -35,7 +35,7 @@ python3 scripts/dev_harness.py
 
 Use the links printed by the script. Join a Talk call with another participant
 and turn on captions in the call menu. The transcript panel requires the
-bookmark from the printed Cassini Live page.
+bookmark from the printed Zirmeto Live page.
 
 `--check-only` performs read-only configuration, harness and ownership checks;
 it does not build, deploy, or test the supplied HPB credential. A full run checks
@@ -60,7 +60,7 @@ name with hyphens replaced by underscores: `--public-url` maps to
 | `--hpb-url` | Required |
 | `--hpb-secret` | Required |
 | `--admin-user` / `--admin-password` | `admin` / `admin` (development credentials) |
-| `--container` | `nc_app_cassini_live` |
+| `--container` | `nc_app_zirmeto_live` |
 | `--daemon` | `cassini_live_dev` |
 | `--image` | `cassini-live:dev` |
 | `--aa-version` | `5.0.0` (AppAPI deployment environment) |
@@ -116,16 +116,16 @@ Container logs use Docker's bounded `local` driver. To inspect a failure with th
 default names:
 
 ```sh
-docker logs --tail 100 nc_app_cassini_live
-docker exec nc_app_cassini_live python -m cassini_live.capacity --installed
+docker logs --tail 100 nc_app_zirmeto_live
+docker exec nc_app_zirmeto_live python -m cassini_live.capacity --installed
 ```
 
 To remove the helper's default installation while retaining its data:
 
 ```sh
 docker exec -u www-data spreedtest-nextcloud-1 php occ \
-  app_api:app:unregister cassini_live --force
-docker rm -f nc_app_cassini_live
+  app_api:app:unregister zirmeto_live --force
+docker rm -f nc_app_zirmeto_live
 docker exec -u www-data spreedtest-nextcloud-1 php occ \
   app_api:daemon:unregister cassini_live_dev
 ```

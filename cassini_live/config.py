@@ -101,7 +101,7 @@ class Config:
         if "CASSINI_LIVE_WORKERS" in os.environ:
             LOGGER.info(
                 "CASSINI_LIVE_WORKERS is no longer used; "
-                "Cassini Live sizes itself from the container's CPU limit"
+                "Zirmeto Live sizes itself from the container's CPU limit"
             )
         workers = catalog.worker_ceiling(catalog.DEFAULT_ENGINE, limits()["effectiveCpus"])
         weights = os.environ.get("CASSINI_LIVE_WEIGHTS")

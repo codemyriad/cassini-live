@@ -65,7 +65,7 @@ def build(entries=(FINAL, JOIN), room=None, participants=(ALICE,)):
     app = create_app(
         config, WorkerPool(2), service, nc_factory=lambda: FakeNc(room or None, rows, seen)
     )
-    app.state.native_api = NativeApi("cassini_live", over_http(app, hops))
+    app.state.native_api = NativeApi("zirmeto_live", over_http(app, hops))
     client = TestClient(app)
     client.hops = hops
     return client, service, seen
@@ -169,7 +169,7 @@ def test_a_provider_without_the_route_has_no_history(headers):
     async def not_found(method, path, headers, body, timeout):
         return 404, {}, b'{"detail":"Not Found"}'
 
-    client.app.state.native_api = NativeApi("cassini_live", not_found)
+    client.app.state.native_api = NativeApi("zirmeto_live", not_found)
     res = client.get(ROUTE, headers=headers)
     assert (res.status_code, res.json()) == (400, {"error": "history"})
 

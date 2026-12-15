@@ -1,4 +1,4 @@
-"""The "Cassini Live" administration settings form, built from the engine panel dict.
+"""The "Zirmeto Live" administration settings form, built from the engine panel dict.
 
 The form is the short version: a status line and the engine radio. Declarative forms
 cannot disable an option or update live, so the option labels carry eligibility and state,
@@ -259,7 +259,7 @@ def build_form(
         id=FORM_ID,
         section_id=SECTION_ID,
         section_type=SECTION_TYPE,
-        title="Cassini Live",
+        title="Zirmeto Live",
         description=status_text(panel, status, notes),
         doc_url=page_url,
         priority=50,

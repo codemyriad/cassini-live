@@ -1,11 +1,11 @@
 # App Store checklist
 
-What publishing Cassini Live to the Nextcloud App Store needs, in order, and
-where each item stands as of 2026-11-12. The release mechanics are in
+What publishing Zirmeto Live to the Nextcloud App Store needs, in order, and
+where each item stands as of 2026-12-15. The release mechanics are in
 [release.md](release.md). Tick items here as they land.
 
-In short: the code is ready; the certificate is
-requested and not yet issued; of the setup in section 4, what does not need
+In short: the code is ready; the certificate still has to be
+requested under the new app id; of the setup in section 4, what does not need
 the certificate is mostly done; nothing has been released.
 
 Cassini (`gocassini`) went through the same steps: its first App Store release
@@ -13,7 +13,7 @@ was `0.2.0-alpha.3` (2026-07-11), after running `0.1.0` internally.
 
 ## 1. In this repository (scaffolded on `feat/appstore-release`)
 
-- [x] Store manifest `appinfo/info.xml` under the app id `cassini_live`, with a
+- [x] Store manifest `appinfo/info.xml` under the app id `zirmeto_live`, with a
       store description, `<documentation>`, `<author>`, categories, bugs and
       repository links.
 - [x] `scripts/check_manifest.py` validates the manifest against the vendored
@@ -26,7 +26,7 @@ was `0.2.0-alpha.3` (2026-07-11), after running `0.1.0` internally.
       carry the version, `uv.lock` included.
 - [x] Store package: `build-appstore-tarball.sh` (allowlist: manifest,
       `img/app.svg`, `CHANGELOG.md`, `LICENSE`; signing via `occ-nextcloud.sh`)
-      and `validate-appstore-tarball.sh` (single `cassini_live/` root, id,
+      and `validate-appstore-tarball.sh` (single `zirmeto_live/` root, id,
       version, image tag, size limits, store schema, no key material, refuses
       any app id but the store's).
 - [x] `scripts/appstore-keys.sh`: the CSR and the registration signature, run
@@ -55,7 +55,8 @@ local store rehearsal.
 
 ## 2. Decisions (settled 2026-11-11)
 
-- [x] **The store app id: `cassini_live`.** It can't be renamed after the
+- [x] **The store app id: `zirmeto_live`** (renamed from `cassini_live` on
+      2026-12-15, before any release). It can't be renamed after the
       certificate is issued. The older `live_transcription` drop-in manifest
       stayed for a short time, for installs made before the store release, and
       has been removed: `appinfo/info.xml` is now the store manifest.
@@ -125,26 +126,28 @@ Everything here is done.
       limits are set after installation.
 - [x] `docs/install.md` (the store's admin documentation link) starts with the
       App Store install, and the README and the other docs name only
-      `cassini_live`.
+      `zirmeto_live`.
 
 Stacked on this branch, not needed for the release:
 
-- `feat/home-page`: a **Cassini Live** entry in Nextcloud's app menu, with the
+- `feat/home-page`: a **Zirmeto Live** entry in Nextcloud's app menu, with the
   transcript bookmark and, for administrators, what is left to set up.
 - `docs/appstore-install-verified`: the record of a full install from a local
   stand-in store on Nextcloud 35, in `docs/verification.md`.
 
 ## 4. Outside the repository (each needs a person)
 
-- [x] Generate the key and CSR on a trusted machine:
-      `./scripts/appstore-keys.sh csr ~/secure/cassini_live`.
-- [x] Open a PR with `cassini_live.csr` to
-      [nextcloud/app-certificate-requests](https://github.com/nextcloud/app-certificate-requests):
-      [#1437](https://github.com/nextcloud/app-certificate-requests/pull/1437).
-- [ ] Receive the signed `cassini_live.crt` (a manual review). The reviewer
-      requested changes on the PR: its description must keep the template's AI
-      disclosure section, filled in. Everything below that needs the
-      certificate waits for this.
+- [ ] Generate the key and CSR on a trusted machine:
+      `./scripts/appstore-keys.sh csr ~/secure/zirmeto_live`.
+- [ ] Open a PR with `zirmeto_live.csr` to
+      [nextcloud/app-certificate-requests](https://github.com/nextcloud/app-certificate-requests),
+      once `main` carries the id: the reviewer compares the two. Keep the whole
+      PR template, filled in; a person signs off the commit. The request under
+      the old name,
+      [#1437](https://github.com/nextcloud/app-certificate-requests/pull/1437),
+      was closed for the rename.
+- [ ] Receive the signed `zirmeto_live.crt` (a manual review). Everything below
+      that needs the certificate waits for this.
 - [ ] Register the app on apps.nextcloud.com (**Register app**) with the
       certificate and `./scripts/appstore-keys.sh register-signature <key>`.
       Needs the certificate.
@@ -152,7 +155,9 @@ Stacked on this branch, not needed for the release:
       app, so the release account's existing token is used.
 - [x] GitHub: the `Release` environment exists, set up as Cassini's: required
       reviewers, deployments from `main` and `v*` tags.
-- [x] GitHub: `APP_PRIVATE_KEY` and `APPSTORE_TOKEN` are in that environment.
+- [x] GitHub: `APPSTORE_TOKEN` is in that environment.
+- [ ] GitHub: replace `APP_PRIVATE_KEY` in that environment with the
+      `zirmeto_live` key; it still holds the `cassini_live` one.
 - [ ] GitHub: add `APP_PUBLIC_CRT` to that environment. Needs the certificate.
 - [ ] GitHub: add the `skip-changelog` label. Can be done now.
 - [ ] GHCR: make `ghcr.io/codemyriad/cassini-live` public after its first
@@ -179,7 +184,7 @@ In this order:
 - [ ] Install from the store on a clean Nextcloud 33, 34 and 35 with HaRP; run
       a captioned call through the transcript panel.
 - [ ] Then switch staging, and later production, from their current
-      hand-made installs to the store's `cassini_live`, following the Cassini
+      hand-made installs to the store's `zirmeto_live`, following the Cassini
       Live runbook in `codemyriad/systems`
       (`systems/codemyriad/cassini-live/`). That runbook's scripts default to
       the old container name and need the new one first.

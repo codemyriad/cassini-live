@@ -27,7 +27,7 @@ def test_the_script_and_icon_are_served_fresh(headers):
 
 
 def test_the_script_names_the_app_it_is_served_by(headers):
-    app_id = "cassini_live"
+    app_id = "zirmeto_live"
     app, _ = make_app(app_id=app_id)
     headers["EX-APP-ID"] = app_id
     script = TestClient(app).get("/ui/home.js", headers=headers).text
@@ -53,7 +53,7 @@ def test_enabling_adds_the_menu_entry_and_disabling_removes_it(headers):
     assert client.put("/enabled?enabled=true", headers=headers).json() == {"error": ""}
     nc.ui.resources.set_script.assert_awaited_once_with("top_menu", "home", "ui/home")
     nc.ui.top_menu.register.assert_awaited_once_with(
-        "home", "Cassini Live", "img/app.svg", admin_required=False
+        "home", "Zirmeto Live", "img/app.svg", admin_required=False
     )
     assert client.put("/enabled?enabled=false", headers=headers).json() == {"error": ""}
     nc.ui.top_menu.unregister.assert_any_await("home")

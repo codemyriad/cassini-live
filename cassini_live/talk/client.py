@@ -565,7 +565,7 @@ class SpreedClient:
 					"roomType": "video",
 					"sid": offer_sid,
 					"payload": {
-						"nick": "Cassini Live",
+						"nick": "Zirmeto Live",
 						"type": "answer",
 						"sdp": sdp
 					}

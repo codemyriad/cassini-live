@@ -2,8 +2,8 @@
   <!-- Hand-edited SVG; this file is the diagram's source. The palette
        (#6e7a87 ink, #0f9d8d media path) reads on light and dark grounds,
        and the background is transparent on purpose. -->
-  <title id="arch-title">Cassini Live architecture</title>
-  <desc id="arch-desc">Three zones. Browser: the transcript sidebar. Nextcloud server: AppAPI and the Talk HPB. Cassini Live container: temporary Talk proxy, caption provider API, room manager, call history, Whistle or Nemotron, and Silero VAD. Start requests go from the sidebar through AppAPI and the proxy to the API, which joins the call. The HPB sends WebRTC audio per speaker to the room manager; Silero VAD gates speech segments into the engine; caption text returns to the HPB, which delivers live captions to the sidebar. The API reads call history for catch-up.</desc>
+  <title id="arch-title">Zirmeto Live architecture</title>
+  <desc id="arch-desc">Three zones. Browser: the transcript sidebar. Nextcloud server: AppAPI and the Talk HPB. Zirmeto Live container: temporary Talk proxy, caption provider API, room manager, call history, Whistle or Nemotron, and Silero VAD. Start requests go from the sidebar through AppAPI and the proxy to the API, which joins the call. The HPB sends WebRTC audio per speaker to the room manager; Silero VAD gates speech segments into the engine; caption text returns to the HPB, which delivers live captions to the sidebar. The API reads call history for catch-up.</desc>
   <defs>
     <marker id="ahn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse">
       <path d="M0 0 L10 5 L0 10 z" fill="#6e7a87"/>

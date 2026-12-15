@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# release-version.sh — inspect and advance the Cassini Live release version.
+# release-version.sh — inspect and advance the Zirmeto Live release version.
 #
 # The version is read from appinfo/info.xml <version>, pinned in lockstep to
 # the AppAPI Docker <image-tag> and to every other file that carries it (see

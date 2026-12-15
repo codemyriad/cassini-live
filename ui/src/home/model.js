@@ -3,7 +3,7 @@
  *
  * `status` is GET /status (any logged-in user). `admin` is GET settings/api/state
  * (administrators only) or null. The page never guesses: without `status` it says
- * it cannot reach Cassini Live.
+ * it cannot reach Zirmeto Live.
  */
 
 const READY = { kind: 'ready', text: 'Captions ready' }
@@ -11,13 +11,13 @@ const READY = { kind: 'ready', text: 'Captions ready' }
 function talkStep(talk, status) {
   const check = talk?.check
   const done = Boolean(talk?.secretConfigured) && (check ? check.state === 'passed' : Boolean(status?.signallingConfigured))
-  let detail = "Enter the internal secret of Talk's high-performance backend. Cassini Live checks it right away."
+  let detail = "Enter the internal secret of Talk's high-performance backend. Zirmeto Live checks it right away."
   if (talk?.unreadable) {
     detail = 'The saved Talk connection could not be read. Open settings to see how to restore it.'
   } else if (talk?.secretConfigured && check && check.state !== 'passed') {
     detail = `The last check did not pass: ${sentence(check.message)}`
   } else if (talk?.secretConfigured && !done) {
-    detail = "The secret is saved. Cassini Live is still loading Talk's signalling settings."
+    detail = "The secret is saved. Zirmeto Live is still loading Talk's signalling settings."
   } else if (done) {
     detail = 'Connected.'
   }
@@ -76,7 +76,7 @@ export function viewModel({ status, admin }) {
   if (!status) {
     return {
       pill: { kind: 'off', text: 'Not responding' },
-      userNote: "Cassini Live isn't responding. Reload the page. If that doesn't help, tell an administrator.",
+      userNote: "Zirmeto Live isn't responding. Reload the page. If that doesn't help, tell an administrator.",
       setup: null,
       facts: null,
     }
@@ -114,8 +114,8 @@ export function viewModel({ status, admin }) {
   return {
     pill: starting ? { kind: 'setup', text: 'Starting' } : { kind: 'setup', text: 'Not set up yet' },
     userNote: starting
-      ? 'Cassini Live is starting. Give it a moment.'
-      : "Captions aren't working yet. An administrator needs to finish setting up Cassini Live.",
+      ? 'Zirmeto Live is starting. Give it a moment.'
+      : "Captions aren't working yet. An administrator needs to finish setting up Zirmeto Live.",
     setup: null,
     facts: null,
   }

@@ -1,4 +1,4 @@
-"""The home page behind the "Cassini Live" entry in Nextcloud's app menu.
+"""The home page behind the "Zirmeto Live" entry in Nextcloud's app menu.
 
 AppAPI shows a top-menu entry for an ExApp that registers one and, when it is clicked,
 opens its embedded page: a bare <div id="content"> on a Nextcloud page, plus the script
@@ -24,7 +24,7 @@ from .panel_page import APP_ID_PLACEHOLDER
 LOGGER = logging.getLogger(__name__)
 
 ENTRY = "home"
-DISPLAY_NAME = "Cassini Live"
+DISPLAY_NAME = "Zirmeto Live"
 SCRIPT_PATH = "ui/home"  # AppAPI appends ".js" and loads it through the proxy
 ICON_PATH = "img/app.svg"
 STATIC = Path(__file__).parent / "static" / "home"
@@ -71,7 +71,7 @@ async def register(nc) -> None:
         await nc.ui.resources.set_script("top_menu", ENTRY, SCRIPT_PATH)
         await nc.ui.top_menu.register(ENTRY, DISPLAY_NAME, ICON_PATH, admin_required=False)
     except Exception as error:
-        LOGGER.warning("Could not add Cassini Live to the app menu (%s)", type(error).__name__)
+        LOGGER.warning("Could not add Zirmeto Live to the app menu (%s)", type(error).__name__)
 
 
 async def unregister(nc) -> None:
