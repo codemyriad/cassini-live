@@ -15,7 +15,7 @@ Zirmeto Live is a work in progress, and it is not yet a native part of Talk. Tal
 - **In the browser**, it adds its own transcript panel to the Talk page. Each person opens it from a bookmark, and captions start from there, not from Talk's button.
 - **On the server**, it listens to the call through Talk's High-performance backend, recognises the speech and delivers the captions.
 
-Expect rough edges. Please read the [known limitations](https://github.com/codemyriad/zirmeto-live/blob/main/docs/known-limitations.md) before you install. Feedback is welcome and decides what we fix first: tell us what works and what doesn't in [GitHub issues](https://github.com/codemyriad/zirmeto-live/issues).
+Expect rough edges. Please read the [known limitations](https://github.com/codemyriad/zirmeto-nc-live/blob/main/docs/known-limitations.md) before you install. Feedback is welcome and decides what we fix first: tell us what works and what doesn't in [GitHub issues](https://github.com/codemyriad/zirmeto-nc-live/issues).
 
 ## What you get
 
@@ -35,7 +35,7 @@ Nextcloud's Live Transcription app can stay installed; Talk's **Show captions** 
 
 - Nextcloud 33 to 35 with Talk's High-performance backend, AppAPI and a deploy daemon.
 - The HPB internal secret, entered once after installation: the **Zirmeto Live** page in the app menu shows administrators what is left to set up and links to the settings page. Its URL is discovered from Talk.
-- Linux with cgroup v2, and CPU, memory and PID limits set on the container (`nc_app_zirmeto_live`) after installation: until then Zirmeto Live loads no engine. The [installation guide](https://github.com/codemyriad/zirmeto-live/blob/main/docs/install.md) has the commands. Whistle needs about 2 GiB of container memory; Nemotron 2.25-3 GiB, and twice that on the host.
+- Linux with cgroup v2, and CPU, memory and PID limits set on the container (`nc_app_zirmeto_live`) after installation: until then Zirmeto Live loads no engine. The [installation guide](https://github.com/codemyriad/zirmeto-nc-live/blob/main/docs/install.md) has the commands. Whistle needs about 2 GiB of container memory; Nemotron 2.25-3 GiB, and twice that on the host.
 
 ## Related
 
@@ -45,18 +45,18 @@ Zirmeto Live is a companion to [Cassini](https://apps.nextcloud.com/apps/gocassi
   <author homepage="https://codemyriad.io">Codemyriad</author>
   <namespace>ZirmetoLive</namespace>
   <documentation>
-    <admin>https://github.com/codemyriad/zirmeto-live/blob/main/docs/install.md</admin>
+    <admin>https://github.com/codemyriad/zirmeto-nc-live/blob/main/docs/install.md</admin>
   </documentation>
   <category>integration</category>
   <category>ai</category>
   <website>https://gocassini.com</website>
-  <bugs>https://github.com/codemyriad/zirmeto-live/issues</bugs>
-  <repository type="git">https://github.com/codemyriad/zirmeto-live</repository>
+  <bugs>https://github.com/codemyriad/zirmeto-nc-live/issues</bugs>
+  <repository type="git">https://github.com/codemyriad/zirmeto-nc-live</repository>
   <!-- Store screenshots: HTTPS, at most 10, at most 2 MiB each. The store fetches
        these URLs at listing time; they are not in the package. The files are in
        img/screenshots/ and are served from main, so a file must be on main before
        its URL is listed here. The Apps page shows only the first. -->
-  <screenshot>https://raw.githubusercontent.com/codemyriad/zirmeto-live/main/img/screenshots/01-talk-transcript-panel.png</screenshot>
+  <screenshot>https://raw.githubusercontent.com/codemyriad/zirmeto-nc-live/main/img/screenshots/01-talk-transcript-panel.png</screenshot>
   <dependencies><nextcloud min-version="33" max-version="35"/></dependencies>
   <external-app>
     <docker-install>

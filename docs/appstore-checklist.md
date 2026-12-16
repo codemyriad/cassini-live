@@ -164,7 +164,7 @@ Stacked on this branch, not needed for the release:
       push; AppAPI pulls without credentials. The package does not exist yet:
       a manual run of `image.yml` on `main` creates it (it pushes only a
       `sha-` tag) and is the first test of the amd64 and arm64 builds.
-- [x] `codemyriad/zirmeto-live` is public: the store links to it, and
+- [x] `codemyriad/zirmeto-nc-live` is public: the store links to it, and
       screenshot URLs must resolve.
 
 ## 5. First release

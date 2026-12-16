@@ -267,7 +267,7 @@ def test_state(page):
         "OpenMDW-1.1": "licenses/OpenMDW-1.1.txt",
     }
     assert body["links"]["adminSettings"] == "/index.php/settings/admin/ai"
-    assert body["links"]["docs"].startswith("https://github.com/codemyriad/zirmeto-live/")
+    assert body["links"]["docs"].startswith("https://github.com/codemyriad/zirmeto-nc-live/")
     text = json.dumps(body)
     assert "acknowledged" not in text and "requiresAcknowledgement" not in text
 

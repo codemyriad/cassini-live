@@ -25,7 +25,7 @@ from .talk_setup import SetupRefused, TalkSetup
 
 ADMIN_SETTINGS_PATH = "/index.php/settings/admin/ai"
 DOCS_URL = (
-    "https://github.com/codemyriad/zirmeto-live/blob/main/docs/install.md#choose-a-speech-engine"
+    "https://github.com/codemyriad/zirmeto-nc-live/blob/main/docs/install.md#choose-a-speech-engine"
 )
 STATIC = Path(__file__).parent / "static" / "settings"
 ASSETS = {

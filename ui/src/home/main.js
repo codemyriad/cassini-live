@@ -16,10 +16,10 @@ import { APP_ID, proxyUrl } from '../app-id.js'
 import { viewModel } from './model.js'
 import { STYLES, TEMPLATE } from './template.js'
 
-const DOCS = 'https://github.com/codemyriad/zirmeto-live/blob/main/docs/install.md'
+const DOCS = 'https://github.com/codemyriad/zirmeto-nc-live/blob/main/docs/install.md'
 const LIMITS_DOCS = `${DOCS}#with-an-existing-deploy-daemon`
-const LIMITATIONS = 'https://github.com/codemyriad/zirmeto-live/blob/main/docs/known-limitations.md'
-const ISSUES = 'https://github.com/codemyriad/zirmeto-live/issues'
+const LIMITATIONS = 'https://github.com/codemyriad/zirmeto-nc-live/blob/main/docs/known-limitations.md'
+const ISSUES = 'https://github.com/codemyriad/zirmeto-nc-live/issues'
 const READY_POLL_MS = 15000
 const SETUP_POLL_MS = 4000
 const MOUNT_ID = 'zirmeto-live-home'
