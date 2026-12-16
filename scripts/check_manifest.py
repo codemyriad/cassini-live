@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 STORE_ID = "zirmeto_live"
-# Talk's stand-in (cassini_live/mock_talk_proxy.py): the only caption routes for the browser.
+# Talk's stand-in (zirmeto_live/mock_talk_proxy.py): the only caption routes for the browser.
 MOCK_TALK = "^/?mock_talk_proxy/live-transcription/[A-Za-z0-9]{1,64}$"
 MOCK_TALK_HISTORY = "^/?mock_talk_proxy/live-transcription/[A-Za-z0-9]{1,64}/history$"
 
@@ -29,11 +29,11 @@ def main():
     version = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"]
     assert info.findtext("version") == version
     assert info.findtext("external-app/docker-install/image-tag") == version
-    assert f'__version__ = "{version}"' in (ROOT / "cassini_live/__init__.py").read_text()
+    assert f'__version__ = "{version}"' in (ROOT / "zirmeto_live/__init__.py").read_text()
     variables = {e.text for e in info.findall("external-app/environment-variables/variable/name")}
     assert variables == {
-        "CASSINI_TALK_SIGNALING_INTERNAL_SECRET",
-        "CASSINI_TALK_HPB_URL",
+        "ZIRMETO_TALK_SIGNALING_INTERNAL_SECRET",
+        "ZIRMETO_TALK_HPB_URL",
     }
     routes = info.findall("external-app/routes/route")
     assert routes

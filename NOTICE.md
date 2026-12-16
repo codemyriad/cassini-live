@@ -2,7 +2,7 @@
 
 Zirmeto Live is licensed under AGPL-3.0-or-later, like Cassini.
 
-The Talk transport in `cassini_live/talk/client.py`, `types.py`, `audio_stream.py`
+The Talk transport in `zirmeto_live/talk/client.py`, `types.py`, `audio_stream.py`
 and `constants.py` is adapted from [nextcloud/live_transcription](https://github.com/nextcloud/live_transcription),
 revision `517ddadc95c7c93974891731e56af8b8ecdd5464` (version 2.1.3).
 Copyright 2025 Nextcloud GmbH and Nextcloud contributors. Original SPDX notices
@@ -81,7 +81,7 @@ and Xiph components (BSD-3-Clause), and the unmodified GNU OpenMP runtime `libgo
 <https://gcc.gnu.org/>).
 
 These model licenses are separate from Zirmeto Live's AGPL-3.0-or-later. The pins
-live in `cassini_live/catalog.py`.
+live in `zirmeto_live/catalog.py`.
 
 HaRP's FRP client comes from Nextcloud/HaRP revision
 `e28dcb5872267a20af101f882778527523aa6849`, version 0.61.1, Apache-2.0.
@@ -96,4 +96,4 @@ ONNX input contract. ONNX Runtime supplies CPU inference (MIT).
 
 The bundled capacity fixture is an excerpt of John F. Kennedy's 1961 inaugural
 address (public-domain US federal government material); see
-`cassini_live/fixtures/README.md`. Synthetic backgrounds are generated locally.
+`zirmeto_live/fixtures/README.md`. Synthetic backgrounds are generated locally.

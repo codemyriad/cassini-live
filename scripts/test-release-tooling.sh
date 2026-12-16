@@ -211,11 +211,11 @@ echo "rv_write_release_version — every version-carrying file in lockstep"
 # rv_write_release_version rewrites, all at <version>.
 make_release_files() {
   local root="$1" v="$2"
-  mkdir -p "$root/appinfo" "$root/cassini_live"
+  mkdir -p "$root/appinfo" "$root/zirmeto_live"
   printf '<?xml version="1.0"?>\n<info>\n  <version>%s</version>\n  <external-app><docker-install><image-tag>%s</image-tag></docker-install></external-app>\n</info>\n' "$v" "$v" >"$root/appinfo/info.xml"
-  printf '[project]\nname = "cassini-live"\nversion = "%s"\n\n[tool.ruff]\ntarget-version = "py312"\n' "$v" >"$root/pyproject.toml"
-  printf '"""Zirmeto Live."""\n\n__version__ = "%s"\n' "$v" >"$root/cassini_live/__init__.py"
-  printf '[[package]]\nname = "aiortc"\nversion = "1.14.0"\n\n[[package]]\nname = "cassini-live"\nversion = "%s"\nsource = { virtual = "." }\n' "$(rv_pep440 "$v")" >"$root/uv.lock"
+  printf '[project]\nname = "zirmeto-live"\nversion = "%s"\n\n[tool.ruff]\ntarget-version = "py312"\n' "$v" >"$root/pyproject.toml"
+  printf '"""Zirmeto Live."""\n\n__version__ = "%s"\n' "$v" >"$root/zirmeto_live/__init__.py"
+  printf '[[package]]\nname = "aiortc"\nversion = "1.14.0"\n\n[[package]]\nname = "zirmeto-live"\nversion = "%s"\nsource = { virtual = "." }\n' "$(rv_pep440 "$v")" >"$root/uv.lock"
 }
 RF="$TMP/release-files"
 make_release_files "$RF" 0.11.0
@@ -223,13 +223,13 @@ if rv_write_release_version "$RF" 0.12.0-alpha.1 >/dev/null 2>&1; then ok "rv_wr
 eq "manifest <version>"    "0.12.0-alpha.1" "$(rv_read_version "$RF/appinfo/info.xml")"
 eq "manifest <image-tag>"  "0.12.0-alpha.1" "$(rv_read_image_tag "$RF/appinfo/info.xml")"
 eq "pyproject.toml version" 'version = "0.12.0-alpha.1"' "$(grep '^version' "$RF/pyproject.toml")"
-eq "__version__" '__version__ = "0.12.0-alpha.1"' "$(grep '^__version__' "$RF/cassini_live/__init__.py")"
-eq "uv.lock cassini-live (PEP 440)" 'version = "0.12.0a1"' "$(grep -A1 -xF 'name = "cassini-live"' "$RF/uv.lock" | tail -n1)"
+eq "__version__" '__version__ = "0.12.0-alpha.1"' "$(grep '^__version__' "$RF/zirmeto_live/__init__.py")"
+eq "uv.lock zirmeto-live (PEP 440)" 'version = "0.12.0a1"' "$(grep -A1 -xF 'name = "zirmeto-live"' "$RF/uv.lock" | tail -n1)"
 eq "uv.lock leaves dependencies alone" 'version = "1.14.0"' "$(grep -A1 -xF 'name = "aiortc"' "$RF/uv.lock" | tail -n1)"
 eq "rv_release_files lists all four" "4" "$(rv_release_files "$RF" | wc -l | tr -d ' ')"
 # A Python version that disagrees with the manifest is a broken state.
 make_release_files "$TMP/drift" 0.11.0
-sed -i 's/^__version__ = .*/__version__ = "0.10.0"/' "$TMP/drift/cassini_live/__init__.py"
+sed -i 's/^__version__ = .*/__version__ = "0.10.0"/' "$TMP/drift/zirmeto_live/__init__.py"
 if rv_write_release_version "$TMP/drift" 0.12.0-alpha.1 >/dev/null 2>&1; then
   bad "rv_write_release_version should refuse a drifted __version__"
 else
@@ -390,13 +390,13 @@ git -C "$PR" checkout -q -- appinfo/info.xml
 # Happy path: bump minor 0.2.0 -> 0.3.0-alpha.1.
 if prep --bump minor >/dev/null 2>&1; then ok "prepare-release --bump minor succeeds"; else bad "prepare-release --bump minor should succeed"; fi
 eq "info.xml bumped to next alpha" "0.3.0-alpha.1" "$(rv_read_version "$PR/appinfo/info.xml")"
-eq "uv.lock bumped with it" 'version = "0.3.0a1"' "$(grep -A1 -xF 'name = "cassini-live"' "$PR/uv.lock" | tail -n1)"
+eq "uv.lock bumped with it" 'version = "0.3.0a1"' "$(grep -A1 -xF 'name = "zirmeto-live"' "$PR/uv.lock" | tail -n1)"
 if git -C "$PR" show --stat HEAD | grep -qF pyproject.toml; then ok "release commit carries pyproject.toml"; else bad "release commit should carry pyproject.toml"; fi
 if grep -qF "## [0.3.0-alpha.1]" "$PR/CHANGELOG.md"; then ok "CHANGELOG got the new section"; else bad "CHANGELOG should get the new section"; fi
 if [[ ! -f "$PR/changelog.d/50.feature.md" ]]; then ok "fragment consumed"; else bad "fragment should be consumed"; fi
 eq "commit message" "release: 0.3.0-alpha.1" "$(git -C "$PR" log -1 --pretty=%s)"
 if git -C "$PR" rev-parse -q --verify refs/tags/v0.3.0-alpha.1 >/dev/null; then ok "tag v0.3.0-alpha.1 created"; else bad "tag should be created"; fi
-if [[ -f "$PR/build/release/cassini-live-0.3.0-alpha.1-notes.md" ]] && grep -qF -- "- Added a release-prep command." "$PR/build/release/cassini-live-0.3.0-alpha.1-notes.md"; then ok "release notes file written with entries"; else bad "release notes file should be written"; fi
+if [[ -f "$PR/build/release/zirmeto-live-0.3.0-alpha.1-notes.md" ]] && grep -qF -- "- Added a release-prep command." "$PR/build/release/zirmeto-live-0.3.0-alpha.1-notes.md"; then ok "release notes file written with entries"; else bad "release notes file should be written"; fi
 # Nothing pushed: no remote configured, and the working tree is clean again.
 if [[ -z "$(git -C "$PR" remote)" ]]; then ok "prepare-release added no remote / did not push"; else bad "prepare-release must not push"; fi
 if git -C "$PR" diff --quiet && git -C "$PR" diff --cached --quiet; then ok "worktree clean after prepare-release"; else bad "worktree should be clean after commit"; fi

@@ -26,7 +26,7 @@ MAX_STREAMS = 12
 # Memory is measured (local/stt-eval/resources/specs.md, 2026-10-15, and Cohere Nano Q4_K
 # cgroup v2 runs, 2026-12-08): resident 944-947 MiB after load (nemotron-en), 957-965 MiB
 # (nemotron-multilingual), 338 MiB idle / 537 MiB active peak (cohere-transcribe-2-nano).
-# CPU comes from a harness at 1.3x speed, not yet from a Cassini capacity run, so it stays
+# CPU comes from a harness at 1.3x speed, not yet from a Zirmeto Live capacity run, so it stays
 # provisional. Shown on the settings page: when the requirements were measured and which
 # figures are still estimates (engine cards mark the affected engines with provisional).
 MEASURED_ON = "2026-12-08"
@@ -36,7 +36,7 @@ ESTIMATED = ("cpu",)
 # (transcriber.SpeechGate), supervises the engine and ticks the resource monitor each second.
 # An engine whose threads take the whole budget starves all of that.
 MAIN_PROCESS_CPUS = 1
-# A Whistle worker runs CASSINI_WHISTLE_THREADS threads (2 by default: Dockerfile, pool.py).
+# A Whistle worker runs ZIRMETO_WHISTLE_THREADS threads (2 by default: Dockerfile, pool.py).
 WHISTLE_WORKER_CPUS = 2
 
 # Cassini's own mirror of the sherpa-onnx exports: one seekable Zstandard object per file,
@@ -389,7 +389,7 @@ ENGINES: dict[str, Engine] = {
         id="nemotron-en",
         name="Nemotron English",
         kind="shared_host",
-        host_module="cassini_live.engine_host",
+        host_module="zirmeto_live.engine_host",
         summary=(
             "Native 560 ms causal streaming for English-only calls, with steady word-by-word "
             "live previews."
@@ -416,7 +416,7 @@ ENGINES: dict[str, Engine] = {
         id="nemotron-multilingual",
         name="Nemotron Multilingual",
         kind="shared_host",
-        host_module="cassini_live.engine_host",
+        host_module="zirmeto_live.engine_host",
         summary=(
             "Broadest language coverage (34 languages, including Ukrainian) with steady "
             "560 ms causal streaming."
@@ -450,7 +450,7 @@ ENGINES: dict[str, Engine] = {
         id="cohere-transcribe-2-nano",
         name="Cohere Transcribe 2 Nano",
         kind="shared_host",
-        host_module="cassini_live.cohere_host",
+        host_module="zirmeto_live.cohere_host",
         summary=(
             "Most accurate overall and half Nemotron's memory. Fourteen languages on a "
             "lightweight C++ runtime (4-bit Q4_K, Apache 2.0)."

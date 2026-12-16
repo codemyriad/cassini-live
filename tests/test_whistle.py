@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cassini_live.pool import WorkerPool
+from zirmeto_live.pool import WorkerPool
 
 ASSETS = Path(__file__).parent / "assets"
 MODELS = Path(__file__).parents[1] / "models"

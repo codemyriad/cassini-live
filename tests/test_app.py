@@ -6,13 +6,13 @@ import pytest
 from fastapi.testclient import TestClient
 from nc_py_api.ex_app.integration_fastapi import anc_app
 
-from cassini_live import __version__, catalog
-from cassini_live.app import create_app
-from cassini_live.config import Config, websocket_url
-from cassini_live.pool import WorkerPool
-from cassini_live.service import CaptionService
-from cassini_live.talk.types import SpreedClientException
 from tests.test_streaming import FakeWorker
+from zirmeto_live import __version__, catalog
+from zirmeto_live.app import create_app
+from zirmeto_live.config import Config, websocket_url
+from zirmeto_live.pool import WorkerPool
+from zirmeto_live.service import CaptionService
+from zirmeto_live.talk.types import SpreedClientException
 
 
 def make_app(app_id=None):
@@ -251,8 +251,8 @@ async def test_disabled_startup_never_loads_workers():
 async def test_startup_connection_failure_recovers_without_admin(monkeypatch):
     import asyncio
 
-    from cassini_live import capacity
     from tests.test_safety import safe_factory
+    from zirmeto_live import capacity
 
     class Nextcloud:
         attempts = 0

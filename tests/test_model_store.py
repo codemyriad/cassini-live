@@ -4,8 +4,6 @@ import threading
 
 import pytest
 
-from cassini_live import model_store
-from cassini_live.model_store import ModelError, ModelStore
 from tests.fakes_models import (
     FILES,
     Disk,
@@ -14,6 +12,8 @@ from tests.fakes_models import (
     fake_catalog,
     make_objects,
 )
+from zirmeto_live import model_store
+from zirmeto_live.model_store import ModelError, ModelStore
 
 ENGINE = "nemotron-en"
 ENCODER = "encoder.int8.onnx"
@@ -80,7 +80,7 @@ def test_happy_path_installs_atomically_with_license_and_manifest(tmp_path):
     assert [r.full_url.rsplit("/", 1)[1] for r in opener.requests] == [
         f"{name}.zst" for name in FILES
     ]
-    assert opener.requests[0].get_header("User-agent").startswith("cassini-live/")
+    assert opener.requests[0].get_header("User-agent").startswith("zirmeto-live/")
     assert opener.requests[0].get_header("Accept-encoding") == "identity"
     assert store.state(ENGINE).state == "ready" and store.busy is None
     assert store.progress(ENGINE) is None
@@ -401,7 +401,7 @@ def test_delete_removes_install_and_partial(tmp_path):
 
 
 def test_whistle_is_bundled(tmp_path, monkeypatch):
-    monkeypatch.setenv("CASSINI_LIVE_WEIGHTS", str(tmp_path / "w" / "whistle.cact"))
+    monkeypatch.setenv("ZIRMETO_LIVE_WEIGHTS", str(tmp_path / "w" / "whistle.cact"))
     store = ModelStore(tmp_path / "models")
     assert store.state("whistle").state == "bundled"
     assert asyncio.run(store.download("whistle")) == tmp_path / "w"
@@ -462,7 +462,7 @@ def test_cohere_zst_object_installs_from_dist_with_apache_license_and_notice(tmp
     import dataclasses
     import hashlib
 
-    from cassini_live import catalog
+    from zirmeto_live import catalog
 
     gguf_name = "cohere-transcribe-2-nano-q4_k.gguf"
     raw_bytes = b"GGUF" + b"\x03\x00\x00\x00" + b"cohere-nano-q4" * 200

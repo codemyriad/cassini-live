@@ -3,8 +3,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from cassini_live import panel_page
 from tests.test_app import make_app
+from zirmeto_live import panel_page
 
 
 def get(path, headers):
@@ -16,7 +16,7 @@ def test_the_panel_bundle_is_served_with_security_headers(headers):
     response = get("/panel/panel.js", headers=headers)
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/javascript")
-    assert b"__CASSINI_LIVE_PANEL__" in response.content
+    assert b"__ZIRMETO_LIVE_PANEL__" in response.content
     assert response.headers["cache-control"] == "no-store"
     assert "default-src 'none'" in response.headers["content-security-policy"]
     assert response.headers["x-content-type-options"] == "nosniff"
@@ -30,11 +30,11 @@ def test_the_former_bookmark_page_is_gone(headers, name):
 
 def test_the_served_bundle_is_the_built_one(headers):
     served = get("/panel/panel.js", headers=headers).content
-    from cassini_live.panel_page import STATIC
+    from zirmeto_live.panel_page import STATIC
 
     # The built bundle, with the app's id (conftest: zirmeto_live) filled in.
     built = (STATIC / "panel.js").read_bytes()
-    assert served == built.replace(b"__CASSINI_LIVE_APP_ID__", b"zirmeto_live")
+    assert served == built.replace(b"__ZIRMETO_LIVE_APP_ID__", b"zirmeto_live")
 
 
 def test_unknown_panel_paths_are_refused_with_headers(headers):
@@ -69,7 +69,7 @@ def test_the_build_leaves_the_placeholder_in_the_bundle():
         assert panel_page.APP_ID_PLACEHOLDER in (panel_page.STATIC / name).read_bytes(), name
 
 
-@pytest.mark.parametrize("app_id", ["", "Cassini", "x/../y", 'a"+alert(1)+"', "a b"])
+@pytest.mark.parametrize("app_id", ["", "Zirmeto", "x/../y", 'a"+alert(1)+"', "a b"])
 def test_refuses_an_app_id_that_could_break_out_of_the_bundle(app_id):
     with pytest.raises(ValueError):
         panel_page.load_assets(app_id)

@@ -25,18 +25,18 @@ class Worker:
         self.process = None
 
     async def start(self):
-        args = [sys.executable, "-m", "cassini_live.worker"]
+        args = [sys.executable, "-m", "zirmeto_live.worker"]
         if self.weights:
             args.append(self.weights)
         env = os.environ.copy()
-        threads = int(env.get("CASSINI_WHISTLE_THREADS", "2"))
+        threads = int(env.get("ZIRMETO_WHISTLE_THREADS", "2"))
         if not 1 <= threads <= 32:
-            raise ValueError("CASSINI_WHISTLE_THREADS must be between 1 and 32")
-        if shim := env.get("CASSINI_WHISTLE_CPU_SHIM"):
+            raise ValueError("ZIRMETO_WHISTLE_THREADS must be between 1 and 32")
+        if shim := env.get("ZIRMETO_WHISTLE_CPU_SHIM"):
             if not os.path.isfile(shim):
                 raise RuntimeError("Whistle CPU compatibility library is missing")
             env["LD_PRELOAD"] = shim + (" " + env["LD_PRELOAD"] if env.get("LD_PRELOAD") else "")
-            env["CASSINI_WHISTLE_THREADS"] = str(threads)
+            env["ZIRMETO_WHISTLE_THREADS"] = str(threads)
         self.process = await asyncio.create_subprocess_exec(
             *args,
             env=env,

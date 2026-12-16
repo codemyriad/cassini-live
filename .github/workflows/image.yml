@@ -1,4 +1,4 @@
-# Container image — build and push ghcr.io/codemyriad/cassini-live.
+# Container image — build and push ghcr.io/codemyriad/zirmeto-live.
 #
 # A release tag v<version> pushes the immutable :<version> image that both
 # manifests pin as <image-tag>; the App Store release (release.yml) refuses to
@@ -43,7 +43,7 @@ jobs:
       - run: uv sync --frozen
       - run: uv run python scripts/check_manifest.py
       - id: version
-        run: echo "value=$(uv run python -c 'import cassini_live; print(cassini_live.__version__)')" >> "$GITHUB_OUTPUT"
+        run: echo "value=$(uv run python -c 'import zirmeto_live; print(zirmeto_live.__version__)')" >> "$GITHUB_OUTPUT"
       - name: Tag matches the version, on the branch it is cut on
         if: github.event_name == 'push'
         env:
@@ -61,7 +61,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.value }}
         run: |
           set -euo pipefail
-          image="${REGISTRY}/${GITHUB_REPOSITORY_OWNER}/cassini-live"
+          image="${REGISTRY}/${GITHUB_REPOSITORY_OWNER}/zirmeto-live"
           tags="${image}:sha-${GITHUB_SHA::12}"
           if [[ "$EVENT" == push ]]; then tags="${image}:${VERSION},${tags}"; fi
           {
@@ -97,26 +97,26 @@ jobs:
           context: .
           platforms: ${{ matrix.platform }}
           load: true
-          tags: cassini-live:smoke
+          tags: zirmeto-live:smoke
           cache-from: type=gha,scope=image-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=image-${{ matrix.arch }}
       # The same checks as check.yml's container job, on the image about to ship.
       - name: Whistle loads offline
         run: >-
-          docker run --rm --network none --entrypoint python cassini-live:smoke
+          docker run --rm --network none --entrypoint python zirmeto-live:smoke
           -c 'import needle; needle.Whistle(weights="/opt/whistle/whistle.cact"); print("Whistle ready offline")'
       # D-930: missing limits run on default budgets, and one CPU of every budget stays
       # with the main process. A 3-CPU limit fits Whistle (2 + 1) with memory on its default.
       - name: Load the engine on a fitting CPU limit with memory on its default budget
         run: |
-          docker run --rm -i --network none --cpus=3 --entrypoint python cassini-live:smoke - <<'EOF'
+          docker run --rm -i --network none --cpus=3 --entrypoint python zirmeto-live:smoke - <<'EOF'
           import asyncio
 
-          from cassini_live import catalog, engines
-          from cassini_live.capacity import CapacityAssessment
-          from cassini_live.config import Config
-          from cassini_live.resources import limits
-          from cassini_live.safety import SafetyController
+          from zirmeto_live import catalog, engines
+          from zirmeto_live.capacity import CapacityAssessment
+          from zirmeto_live.config import Config
+          from zirmeto_live.resources import limits
+          from zirmeto_live.safety import SafetyController
 
           async def main():
               cpus = limits()["effectiveCpus"]
@@ -145,14 +145,14 @@ jobs:
       # a smaller runner refuses it with a command that fits the host, and loads nothing.
       - name: Refuse or load Whistle on the default CPU budget as the host allows
         run: |
-          docker run --rm -i --network none --entrypoint python cassini-live:smoke - <<'EOF'
+          docker run --rm -i --network none --entrypoint python zirmeto-live:smoke - <<'EOF'
           import asyncio
 
-          from cassini_live import catalog, engines
-          from cassini_live.capacity import CapacityAssessment
-          from cassini_live.config import Config
-          from cassini_live.resources import cpu_fit, limits, snapshot
-          from cassini_live.safety import SafetyController
+          from zirmeto_live import catalog, engines
+          from zirmeto_live.capacity import CapacityAssessment
+          from zirmeto_live.config import Config
+          from zirmeto_live.resources import cpu_fit, limits, snapshot
+          from zirmeto_live.safety import SafetyController
 
           async def main():
               data = snapshot()

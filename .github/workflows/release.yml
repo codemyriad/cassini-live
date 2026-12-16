@@ -122,7 +122,7 @@ jobs:
           # Both manifests, pyproject.toml and __version__ agree, and both
           # manifests pass the store schema.
           uv run python scripts/check_manifest.py
-          MANIFEST="$(uv run python -c 'import cassini_live; print(cassini_live.__version__)')"
+          MANIFEST="$(uv run python -c 'import zirmeto_live; print(zirmeto_live.__version__)')"
           if [[ "$MANIFEST" != "$VERSION" ]]; then
             echo "::error::manifest version ($MANIFEST) != version ($VERSION)"; exit 1
           fi
@@ -179,12 +179,12 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: The pinned image exists for both platforms
-        # The manifests pin ghcr.io/<owner>/cassini-live:<version>; a store
+        # The manifests pin ghcr.io/<owner>/zirmeto-live:<version>; a store
         # release whose image is missing breaks every install. image.yml builds
         # it from the same tag, so wait for it rather than race it.
         run: |
           set -euo pipefail
-          image="ghcr.io/${GITHUB_REPOSITORY_OWNER}/cassini-live:${VERSION}"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER}/zirmeto-live:${VERSION}"
           for _ in $(seq 1 60); do
             if docker buildx imagetools inspect "$image" > inspect.txt 2>/dev/null; then
               grep -q 'linux/amd64' inspect.txt && grep -q 'linux/arm64' inspect.txt \

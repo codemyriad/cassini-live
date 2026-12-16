@@ -8,13 +8,13 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi.testclient import TestClient
 
-from cassini_live import capacity, catalog
-from cassini_live.capacity import CapacityAssessment
-from cassini_live.config import Config
-from cassini_live.pool import WorkerPool
-from cassini_live.resources import limits
 from tests.test_app import make_app
 from tests.test_streaming import FakeWorker
+from zirmeto_live import capacity, catalog
+from zirmeto_live.capacity import CapacityAssessment
+from zirmeto_live.config import Config
+from zirmeto_live.pool import WorkerPool
+from zirmeto_live.resources import limits
 
 
 async def test_assessment_reports_measured_limit_and_keeps_live_counters(monkeypatch):
@@ -115,7 +115,7 @@ def test_capacity_endpoint_delegates_to_the_manager(headers):
     manager.measure = AsyncMock(return_value={"state": "checking", "testedSpeakers": 0})
     response = client.post("/capacity/check", headers=system)
     assert response.status_code == 200 and response.json() == {"state": "checking"}
-    from cassini_live.engine_switch import SwitchRefused
+    from zirmeto_live.engine_switch import SwitchRefused
 
     manager.measure = AsyncMock(side_effect=SwitchRefused(409, "busy", "Wait for the change"))
     assert client.post("/capacity/check", headers=system).status_code == 409
@@ -152,39 +152,39 @@ def test_cpu_quota_limits_default_workers(tmp_path, monkeypatch):
     measured = limits(tmp_path)
     assert measured["effectiveCpus"] == 1.5
     assert measured["memoryLimitBytes"] == 536870912
-    monkeypatch.setattr("cassini_live.config.limits", lambda: measured)
-    monkeypatch.delenv("CASSINI_LIVE_WORKERS", raising=False)
+    monkeypatch.setattr("zirmeto_live.config.limits", lambda: measured)
+    monkeypatch.delenv("ZIRMETO_LIVE_WORKERS", raising=False)
     assert Config.from_env().workers == 1
 
 
 @pytest.mark.parametrize("leftover", ["2", "abc", "99", "0", ""])
 def test_a_leftover_workers_setting_is_ignored(leftover, monkeypatch, caplog):
-    # Deploy options registered before 0.8.2 may still carry CASSINI_LIVE_WORKERS.
-    monkeypatch.setattr("cassini_live.config.limits", lambda: {"effectiveCpus": 5.0})
-    monkeypatch.setenv("CASSINI_LIVE_WORKERS", leftover)
-    with caplog.at_level(logging.INFO, logger="cassini_live.config"):
+    # Deploy options registered before 0.8.2 may still carry ZIRMETO_LIVE_WORKERS.
+    monkeypatch.setattr("zirmeto_live.config.limits", lambda: {"effectiveCpus": 5.0})
+    monkeypatch.setenv("ZIRMETO_LIVE_WORKERS", leftover)
+    with caplog.at_level(logging.INFO, logger="zirmeto_live.config"):
         config = Config.from_env()
     assert config.workers == catalog.worker_ceiling(catalog.DEFAULT_ENGINE, 5.0) == 2
-    notes = [r for r in caplog.records if "CASSINI_LIVE_WORKERS" in r.getMessage()]
+    notes = [r for r in caplog.records if "ZIRMETO_LIVE_WORKERS" in r.getMessage()]
     assert [(r.levelno, r.getMessage()) for r in notes] == [
         (
             logging.INFO,
-            "CASSINI_LIVE_WORKERS is no longer used; "
+            "ZIRMETO_LIVE_WORKERS is no longer used; "
             "Zirmeto Live sizes itself from the container's CPU limit",
         )
     ]
 
 
 def test_no_leftover_workers_setting_logs_nothing(monkeypatch, caplog):
-    monkeypatch.setattr("cassini_live.config.limits", lambda: {"effectiveCpus": 4.0})
-    monkeypatch.delenv("CASSINI_LIVE_WORKERS", raising=False)
-    with caplog.at_level(logging.INFO, logger="cassini_live.config"):
+    monkeypatch.setattr("zirmeto_live.config.limits", lambda: {"effectiveCpus": 4.0})
+    monkeypatch.delenv("ZIRMETO_LIVE_WORKERS", raising=False)
+    with caplog.at_level(logging.INFO, logger="zirmeto_live.config"):
         Config.from_env()
-    assert "CASSINI_LIVE_WORKERS" not in caplog.text
+    assert "ZIRMETO_LIVE_WORKERS" not in caplog.text
 
 
 async def test_real_calibration_cancellation_cleans_up_decoder_leases():
-    from cassini_live.calibration import scenario
+    from zirmeto_live.calibration import scenario
 
     class BlockedWorker(FakeWorker):
         async def receive(self, **_kwargs):
@@ -207,9 +207,9 @@ async def test_real_calibration_cancellation_cleans_up_decoder_leases():
 async def test_startup_load_blocks_calls_until_the_engine_is_ready(monkeypatch, headers):
     from httpx import ASGITransport, AsyncClient
 
-    from cassini_live.app import create_app
-    from cassini_live.service import CaptionService
     from tests.test_safety import safe_factory
+    from zirmeto_live.app import create_app
+    from zirmeto_live.service import CaptionService
 
     class Nextcloud:
         @property
@@ -262,9 +262,9 @@ async def test_startup_load_blocks_calls_until_the_engine_is_ready(monkeypatch, 
 
 
 async def test_report_names_the_engine_and_requires_an_idle_backend(monkeypatch):
-    from cassini_live import capacity
-    from cassini_live.capacity import CapacityAssessment
     from tests.fakes_engine import FakeBackend
+    from zirmeto_live import capacity
+    from zirmeto_live.capacity import CapacityAssessment
 
     async def scenario(pool, count):
         return {"passed": True, "speakers": count}
@@ -281,7 +281,7 @@ async def test_report_names_the_engine_and_requires_an_idle_backend(monkeypatch)
 
 
 async def test_scenario_reports_lag_fields_and_keeps_synthetic_requests_out_of_status():
-    from cassini_live.calibration import scenario
+    from zirmeto_live.calibration import scenario
 
     pool = WorkerPool(1, worker_factory=FakeWorker)
     await pool.start()

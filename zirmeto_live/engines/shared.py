@@ -161,10 +161,10 @@ class SharedEngine:
         self.engine_id = engine.id
         self.model_dir = Path(model_dir)
         self.size = size
-        override = os.environ.get("CASSINI_ENGINE_THREADS")
+        override = os.environ.get("ZIRMETO_ENGINE_THREADS")
         self.threads = int(override) if override else threads or 1
         if not 1 <= self.threads <= 4:
-            raise ValueError("CASSINI_ENGINE_THREADS must be between 1 and 4")
+            raise ValueError("ZIRMETO_ENGINE_THREADS must be between 1 and 4")
         self.max_streams = max_streams
         self.max_batch = max_batch or engine.requirements.max_batch
         self.request_timeout = request_timeout
@@ -308,7 +308,7 @@ class SharedEngine:
             raise CapacityError("Too many open caption streams")
         if not self.multilingual:
             option = "en"
-        elif self.engine.host_module == "cassini_live.cohere_host":
+        elif self.engine.host_module == "zirmeto_live.cohere_host":
             option = language
         else:
             option = "auto" if language == "auto" else LANGUAGE_OPTION.get(language, language)
@@ -446,7 +446,7 @@ class SharedEngine:
             self.failure_circuit_open = True
 
     def _argv(self):
-        module = self.engine.host_module or "cassini_live.engine_host"
+        module = self.engine.host_module or "zirmeto_live.engine_host"
         argv = [
             sys.executable,
             "-m",
@@ -460,7 +460,7 @@ class SharedEngine:
             "--max-streams",
             str(self.max_streams),
         ]
-        if module == "cassini_live.engine_host":
+        if module == "zirmeto_live.engine_host":
             argv.extend(["--max-batch", str(self.max_batch), "--segments", SEGMENTS])
         return argv
 

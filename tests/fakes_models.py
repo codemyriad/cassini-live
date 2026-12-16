@@ -7,7 +7,7 @@ from email.message import Message
 
 import zstandard
 
-from cassini_live import catalog
+from zirmeto_live import catalog
 
 FILES = {
     "encoder.int8.onnx": b"encoder" * 300,

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from cassini_live import catalog, config
+from zirmeto_live import catalog, config
 
 ROOT = Path(__file__).resolve().parent.parent
 NEMOTRON = ("nemotron-en", "nemotron-multilingual")
@@ -64,7 +64,7 @@ def test_engines_are_consistent():
     for engine_id, engine in catalog.ENGINES.items():
         assert engine.id == engine_id and catalog.get(engine_id) is engine
         assert set(engine.languages) <= set(config.LANGUAGE_NAMES)
-        # Memory is measured; CPU stays provisional until a Cassini capacity run.
+        # Memory is measured; CPU stays provisional until a Zirmeto Live capacity run.
         assert engine.requirements.provisional or engine_id == "whistle"
         assert engine.streaming_mode and engine.language_note
         assert engine.best_for and engine.tradeoffs
@@ -74,7 +74,7 @@ def test_engines_are_consistent():
     assert cohere.automatic_language and len(cohere.languages) == 14
     assert "uk" not in cohere.languages and "uk" in catalog.get("nemotron-multilingual").languages
     assert cohere.requirements.min_memory_mib == 1280
-    assert cohere.host_module == "cassini_live.cohere_host"
+    assert cohere.host_module == "zirmeto_live.cohere_host"
     with pytest.raises(KeyError):
         catalog.get("nope")
 
@@ -143,7 +143,7 @@ REFERENCE_DIRS = {
 def test_reference_copies_match_the_pins(engine_id):
     """Reads about 650 MB per model; loads nothing, so it needs no memory cap."""
     asset = catalog.get(engine_id).asset
-    root = Path(os.environ.get("CASSINI_REFERENCE_MODELS", REFERENCE))
+    root = Path(os.environ.get("ZIRMETO_REFERENCE_MODELS", REFERENCE))
     directory = root / REFERENCE_DIRS[engine_id]
     if not directory.is_dir():
         pytest.skip(f"{directory} is absent")

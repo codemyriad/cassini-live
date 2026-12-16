@@ -6,11 +6,11 @@ import numpy as np
 import pytest
 from av import AudioFrame
 
-from cassini_live import transcriber
-from cassini_live.pool import CapacityError, WorkerPool
-from cassini_live.speech import SpeechGate
-from cassini_live.talk.types import StreamEndedException
-from cassini_live.transcriber import WhistleTranscriber
+from zirmeto_live import transcriber
+from zirmeto_live.pool import CapacityError, WorkerPool
+from zirmeto_live.speech import SpeechGate
+from zirmeto_live.talk.types import StreamEndedException
+from zirmeto_live.transcriber import WhistleTranscriber
 
 
 class AlwaysSpeech:
@@ -212,7 +212,7 @@ async def test_create_dispatches_on_the_active_backend(monkeypatch):
 
 
 async def test_calibration_aborts_every_track(monkeypatch):
-    from cassini_live import calibration
+    from zirmeto_live import calibration
 
     aborted = []
 

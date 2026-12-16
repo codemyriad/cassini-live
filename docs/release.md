@@ -5,7 +5,7 @@ does, with the same scripts, version ladder and branch rules. This page covers
 what differs and the commands; Cassini's page has the full reasoning.
 
 A release ships two things, kept in lockstep by one version: the Docker image
-`ghcr.io/codemyriad/cassini-live:<version>` and the App Store package
+`ghcr.io/codemyriad/zirmeto-live:<version>` and the App Store package
 `zirmeto_live.tar.gz`. The git tag `v<version>` and the manifest's
 `<image-tag>` must equal it. CI enforces it.
 
@@ -17,7 +17,7 @@ Zirmeto Live is released under the app id `zirmeto_live`, from
 `appinfo/info.xml`, the app's only manifest. Talk sends its caption button only
 to Nextcloud's own Live Transcription app, so captions start from the
 transcript panel. `scripts/check_manifest.py` keeps the manifest's version
-equal to `pyproject.toml` and `cassini_live/__init__.py`.
+equal to `pyproject.toml` and `zirmeto_live/__init__.py`.
 
 ## Versions
 
@@ -26,8 +26,8 @@ The version lives in four places, and the release scripts rewrite them together
 
 - `appinfo/info.xml`: `<version>` and `<image-tag>`
 - `pyproject.toml`: `[project] version`
-- `cassini_live/__init__.py`: `__version__`
-- `uv.lock`: the `cassini-live` package, in PEP 440 form (`0.12.0-alpha.1` is
+- `zirmeto_live/__init__.py`: `__version__`
+- `uv.lock`: the `zirmeto-live` package, in PEP 440 form (`0.12.0-alpha.1` is
   recorded as `0.12.0a1`)
 
 Never edit them by hand; use `./scripts/release-version.sh set <version>`.
@@ -62,7 +62,7 @@ On the version's branch:
 Add `--push` to push the commit and tag in one go; without it, nothing leaves
 your machine. The tag push starts two workflows:
 
-1. `image.yml` builds `ghcr.io/codemyriad/cassini-live:<version>` for amd64
+1. `image.yml` builds `ghcr.io/codemyriad/zirmeto-live:<version>` for amd64
    and arm64, each on a native runner, smoke-tests both images (Whistle loads
    offline; no engine loads without cgroup limits) and tags them as one
    multi-arch image. A manual run of it pushes only `:sha-<commit>`, never a

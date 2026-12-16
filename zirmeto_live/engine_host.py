@@ -25,9 +25,9 @@ RATE = 16000
 COMMIT_PAD_S = 0.56
 FINISH_PAD_S = 1.2
 ROTATE_SAMPLES = 30 * 60 * RATE
-CASSINI_LANGUAGES = NEMOTRON_MULTILINGUAL_LANGUAGES
+ZIRMETO_LANGUAGES = NEMOTRON_MULTILINGUAL_LANGUAGES
 # The option form sherpa-onnx accepts (Norwegian maps to Bokmal <nb-NO>).
-LANGUAGE_OPTION = {**{code: code for code in CASSINI_LANGUAGES}, "no": "nb"}
+LANGUAGE_OPTION = {**{code: code for code in ZIRMETO_LANGUAGES}, "no": "nb"}
 DETECTED_LANGUAGE = {"nb": "no", "nn": "no"}
 TAG = re.compile(r"<([a-z]{2,3})(?:[-_][A-Za-z0-9]{2,4})?>")
 MODEL_FILES = ("tokens.txt", "encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx")
@@ -52,7 +52,7 @@ class _Stream:
     def __init__(self, native, language, order):
         self.native = native
         self.language = language  # option sent to the recognizer
-        self.detected = None  # last automatic language tag, as a Cassini code
+        self.detected = None  # last automatic language tag, as a Zirmeto Live code
         self.committed = 0
         self.samples = 0
         self.request = None
@@ -176,7 +176,7 @@ class Host:
             "decodeMs": round((done - started) * 1000),
         }
         text, tag = clean(self.recognizer.get_result(stream.native))
-        if tag in CASSINI_LANGUAGES:
+        if tag in ZIRMETO_LANGUAGES:
             stream.detected = tag
         new = text[stream.committed :].strip()
         result = {"text": "", "pending": new} if kind == "audio" else {"text": new, "pending": ""}
@@ -255,7 +255,7 @@ def rss_mib():
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="python -m cassini_live.engine_host")
+    parser = argparse.ArgumentParser(prog="python -m zirmeto_live.engine_host")
     parser.add_argument("--engine", required=True, choices=("nemotron-en", "nemotron-multilingual"))
     parser.add_argument("--model-dir", required=True)
     parser.add_argument("--threads", type=int, default=1, choices=range(1, 5))
@@ -295,7 +295,7 @@ def main(argv=None):
             except (OSError, AttributeError):
                 pass
         multilingual = args.engine == "nemotron-multilingual"
-        languages = list(CASSINI_LANGUAGES) if multilingual else ["en"]
+        languages = list(ZIRMETO_LANGUAGES) if multilingual else ["en"]
         message = {
             "type": "ready",
             "engine": args.engine,

@@ -18,7 +18,7 @@ on:
     branches: [main]
     # Keep this list identical to pull_request.paths below.
     paths:
-      - 'cassini_live/**'
+      - 'zirmeto_live/**'
       - 'appinfo/**'
       - 'Dockerfile'
       - 'pyproject.toml'
@@ -36,7 +36,7 @@ on:
     # `labeled` so applying `full-ci` re-runs with every baseline.
     types: [opened, synchronize, reopened, labeled]
     paths:
-      - 'cassini_live/**'
+      - 'zirmeto_live/**'
       - 'appinfo/**'
       - 'Dockerfile'
       - 'pyproject.toml'

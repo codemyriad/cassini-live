@@ -2,8 +2,8 @@ from dataclasses import replace
 
 import pytest
 
-from cassini_live.load import THRESHOLDS, LagMeter, LoadGovernor, Thresholds, per_speaker_mib
-from cassini_live.resources import MIB
+from zirmeto_live.load import THRESHOLDS, LagMeter, LoadGovernor, Thresholds, per_speaker_mib
+from zirmeto_live.resources import MIB
 
 CALM = {
     "memoryLimitBytes": 3072 * MIB,
@@ -496,7 +496,7 @@ def test_lag_meter_p95_of_recent_requests():
 
 
 def test_control_lag_and_caption_age_read_the_given_transcribers():
-    from cassini_live.load import caption_age, control_lag
+    from zirmeto_live.load import caption_age, control_lag
 
     holder, waiter, served = Speaker(), Speaker(), Speaker()
     holder.speak(100.0, lag=0.5)

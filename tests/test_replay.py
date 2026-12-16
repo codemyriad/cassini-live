@@ -15,9 +15,9 @@ import av
 import numpy as np
 import pytest
 
-from cassini_live import catalog, replay
-from cassini_live.engines.shared import SharedEngine
 from tests.fakes_engine import FakeHostProcess
+from zirmeto_live import catalog, replay
+from zirmeto_live.engines.shared import SharedEngine
 
 FIXTURE = Path(__file__).parent / "assets" / "jfk.wav"
 RATE = 16000

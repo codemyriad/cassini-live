@@ -22,7 +22,7 @@ def cpu_shim(tmp_path):
 
 
 def test_cpu_bridge_limits_only_cpu_count(cpu_shim):
-    env = {**os.environ, "LD_PRELOAD": str(cpu_shim), "CASSINI_WHISTLE_THREADS": "2"}
+    env = {**os.environ, "LD_PRELOAD": str(cpu_shim), "ZIRMETO_WHISTLE_THREADS": "2"}
     script = ('import json,os; print(json.dumps([os.sysconf("SC_NPROCESSORS_ONLN"),'
               'os.sysconf("SC_NPROCESSORS_CONF"),os.sysconf("SC_PAGESIZE")]))')
     result = json.loads(subprocess.check_output([sys.executable, "-c", script], env=env))
@@ -32,12 +32,12 @@ def test_cpu_bridge_limits_only_cpu_count(cpu_shim):
 
 @pytest.mark.integration
 async def test_actual_whistle_worker_has_bounded_native_threads(cpu_shim, monkeypatch):
-    from cassini_live.pool import Worker
+    from zirmeto_live.pool import Worker
     models = Path(__file__).parents[1] / "models"
     if not (models / "whistle.cact").exists():
         pytest.skip("Local model required")
-    monkeypatch.setenv("CASSINI_WHISTLE_CPU_SHIM", str(cpu_shim))
-    monkeypatch.setenv("CASSINI_WHISTLE_THREADS", "2")
+    monkeypatch.setenv("ZIRMETO_WHISTLE_CPU_SHIM", str(cpu_shim))
+    monkeypatch.setenv("ZIRMETO_WHISTLE_THREADS", "2")
     monkeypatch.setenv("NEEDLE3_LIB_PATH", str(models / "libneedle3.so"))
     worker = Worker(str(models / "whistle.cact"))
     try:

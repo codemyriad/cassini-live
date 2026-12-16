@@ -3,11 +3,11 @@ import asyncio
 import numpy as np
 import pytest
 
-from cassini_live import catalog
-from cassini_live.engines import create_backend
-from cassini_live.engines.shared import EngineFailed, EngineStreamError, LateReply, SharedEngine
-from cassini_live.pool import CapacityError, WorkerPool
 from tests.fakes_engine import CHUNK, FakeHostProcess
+from zirmeto_live import catalog
+from zirmeto_live.engines import create_backend
+from zirmeto_live.engines.shared import EngineFailed, EngineStreamError, LateReply, SharedEngine
+from zirmeto_live.pool import CapacityError, WorkerPool
 
 SPEECH = np.full(CHUNK, 0.1, dtype="<f4")
 
@@ -53,7 +53,7 @@ async def test_start_spawns_one_host_with_its_environment():
     shared, hosts = engine()
     await shared.start()
     (host,) = hosts
-    assert host.argv[1:5] == ["-m", "cassini_live.engine_host", "--engine", "nemotron-en"]
+    assert host.argv[1:5] == ["-m", "zirmeto_live.engine_host", "--engine", "nemotron-en"]
     assert "--model-dir" in host.argv and "/models/x" in host.argv
     assert host.env["OMP_NUM_THREADS"] == "1" and host.env["ORT_DISABLE_TELEMETRY"] == "1"
     assert shared.is_idle() and shared.rss_mib == 900
@@ -76,7 +76,7 @@ async def test_start_spawns_one_host_with_its_environment():
 
 
 def test_lag_meter_reports_last_and_p95():
-    from cassini_live.load import LagMeter
+    from zirmeto_live.load import LagMeter
 
     meter = LagMeter()
     assert meter.last() == 0.0 and meter.p95() == 0.0
@@ -440,7 +440,7 @@ async def test_cancelled_close_still_stops_the_host():
 async def test_host_process_is_killed_when_its_close_is_cancelled():
     import sys
 
-    from cassini_live.engines.shared import EngineHostProcess
+    from zirmeto_live.engines.shared import EngineHostProcess
 
     host = EngineHostProcess()
     stubborn = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(60)"

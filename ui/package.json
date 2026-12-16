@@ -1,5 +1,5 @@
 {
-  "name": "cassini-live-panel",
+  "name": "zirmeto-live-panel",
   "version": "0.1.0",
   "private": true,
   "description": "Zirmeto Live transcript panel for Nextcloud Talk — bookmarklet + ExApp-served bundle",

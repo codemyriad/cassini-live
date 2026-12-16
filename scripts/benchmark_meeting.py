@@ -15,9 +15,9 @@ import wave
 
 import numpy as np
 
-from cassini_live import transcriber
-from cassini_live.pool import WorkerPool
-from cassini_live.transcriber import WhistleTranscriber
+from zirmeto_live import transcriber
+from zirmeto_live.pool import WorkerPool
+from zirmeto_live.transcriber import WhistleTranscriber
 
 
 async def main(args):

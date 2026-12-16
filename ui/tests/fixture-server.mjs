@@ -71,7 +71,7 @@ const pageScript = `
     return listeners.get(name)
   }
   // Talk's signalling connection is an emitter; the live caption feed arrives on
-  // its raw 'message' event (which carries cassini-live's seq), as in real Talk.
+  // its raw 'message' event (which carries zirmeto-live's seq), as in real Talk.
   const connection = {
     getSessionId: () => ${JSON.stringify(FULL.me)},
     currentRoomToken: 'room-1',
@@ -205,7 +205,7 @@ const page = `<!doctype html>
 </body>
 </html>`
 
-// cassini_live/settings_page.py CSP, which the diagnostics page is served with.
+// zirmeto_live/settings_page.py CSP, which the diagnostics page is served with.
 const PAGE_CSP = [
   "default-src 'none'",
   "script-src 'self'",
@@ -294,7 +294,7 @@ function diagnosticsBody(feed, since) {
   }
 }
 
-// Per-conversation server-side timelines, mirroring cassini-live's buffer:
+// Per-conversation server-side timelines, mirroring zirmeto-live's buffer:
 // entries gain a monotonic seq, and /history returns those newer than `since`.
 const timelines = new Map() // token -> { entries: [], seq: 0 }
 
@@ -329,7 +329,7 @@ export function startFixtureServer(port = PORT) {
       return
     }
     // The ExApp's "turn captions on" route, its stand-in for Talk's endpoint — check
-    // the request is what the ExApp accepts (cassini_live/mock_talk_proxy.py), and
+    // the request is what the ExApp accepts (zirmeto_live/mock_talk_proxy.py), and
     // record which conversation.
     const start = url.pathname.match(/\/zirmeto_live\/mock_talk_proxy\/live-transcription\/([^/]+)$/)
     if (start && req.method === 'POST') {
@@ -343,7 +343,7 @@ export function startFixtureServer(port = PORT) {
           /* refused below */
         }
         const ok =
-          req.headers['x-cassini-request'] === '1' &&
+          req.headers['x-zirmeto-request'] === '1' &&
           (req.headers['content-type'] || '').startsWith('application/json') &&
           body && body.ncSessionId === 'nc-session-me' && Object.keys(body).length === 1
         if (!ok) {
@@ -380,7 +380,7 @@ export function startFixtureServer(port = PORT) {
     }
     if (url.pathname === '/fixture-home.js') {
       const body = (await readFile(join(distDir, 'home.js'), 'utf8'))
-        .replaceAll('__CASSINI_LIVE_APP_ID__', 'zirmeto_live')
+        .replaceAll('__ZIRMETO_LIVE_APP_ID__', 'zirmeto_live')
       res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' })
       res.end(body)
       return
@@ -426,7 +426,7 @@ export function startFixtureServer(port = PORT) {
           tl.seq = 0
         }
         // Honor an explicit seq so tests keep the live feed and the poll on one
-        // shared seq space (as cassini-live does); otherwise auto-assign.
+        // shared seq space (as zirmeto-live does); otherwise auto-assign.
         for (const e of entries || []) {
           const seq = typeof e.seq === 'number' ? e.seq : tl.seq + 1
           tl.seq = Math.max(tl.seq, seq)
@@ -493,7 +493,7 @@ export function startFixtureServer(port = PORT) {
         // The ExApp fills in its app id when it serves the bundle (panel_page.py); so
         // does this fixture, with the id its routes use.
         const body = (await readFile(join(distDir, 'panel.js'), 'utf8'))
-          .replaceAll('__CASSINI_LIVE_APP_ID__', 'zirmeto_live')
+          .replaceAll('__ZIRMETO_LIVE_APP_ID__', 'zirmeto_live')
         res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' })
         res.end(body)
       } catch {

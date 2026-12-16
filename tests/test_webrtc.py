@@ -8,10 +8,10 @@ import pytest
 from aiortc import AudioStreamTrack, RTCConfiguration, RTCPeerConnection, RTCSessionDescription
 from av import AudioFrame
 
-from cassini_live import transcriber
-from cassini_live.pool import WorkerPool
-from cassini_live.talk.client import SpreedClient
-from cassini_live.talk.types import HPBSettings
+from zirmeto_live import transcriber
+from zirmeto_live.pool import WorkerPool
+from zirmeto_live.talk.client import SpreedClient
+from zirmeto_live.talk.types import HPBSettings
 
 from .test_streaming import FakeWorker, speech_gate  # noqa: F401
 

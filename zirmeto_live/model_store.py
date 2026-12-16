@@ -186,7 +186,7 @@ class ModelStore:
 
     @staticmethod
     def _bundled_dir() -> Path:
-        return Path(os.environ.get("CASSINI_LIVE_WEIGHTS", "/opt/whistle/whistle.cact")).parent
+        return Path(os.environ.get("ZIRMETO_LIVE_WEIGHTS", "/opt/whistle/whistle.cact")).parent
 
     def _partial_dir(self, engine_id: str) -> Path:
         return self.root / ".partial" / engine_id
@@ -374,7 +374,7 @@ class ModelStore:
         if done == f.zst_bytes:
             return
         # identity: the object is already compressed; a transfer encoding would break Range.
-        headers = {"User-Agent": f"cassini-live/{__version__}", "Accept-Encoding": "identity"}
+        headers = {"User-Agent": f"zirmeto-live/{__version__}", "Accept-Encoding": "identity"}
         if done:
             headers |= {"Range": f"bytes={done}-", "If-Range": validator}
         request = urllib.request.Request(f.url, headers=headers)

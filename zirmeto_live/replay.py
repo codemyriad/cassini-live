@@ -11,7 +11,7 @@ The result is a replay timeline, JSON, that the transcript panel can be scrubbed
 through (`ui/replay/`), so "what did Zirmeto Live show ten minutes into last
 Friday's standup" is a question with an answer, for any engine and any build.
 
-    uv run python -m cassini_live.replay meeting.mkv --from 10:00 --to 13:00 \
+    uv run python -m zirmeto_live.replay meeting.mkv --from 10:00 --to 13:00 \
         --engine whistle --speed 0 -o replay.json
 
 Speed 1 paces the audio at real time: contention, dropped chunks and shedding
@@ -42,9 +42,9 @@ from . import catalog, transcriber
 from .config import state_dir
 from .talk.types import StreamEndedException
 
-LOGGER = logging.getLogger("cassini_live.replay")
+LOGGER = logging.getLogger("zirmeto_live.replay")
 
-FORMAT = "cassini-live-replay/1"
+FORMAT = "zirmeto-live-replay/1"
 # Meeting-time granularity of the shared clock. A 20 ms Opus frame is the finest
 # thing the tracks deliver, so a finer tick would only spin.
 TICK = 0.1
@@ -478,7 +478,7 @@ async def run(
 
 def main(argv=None):
     parser = argparse.ArgumentParser(
-        description=__doc__.split("\n\n")[0], prog="cassini_live.replay"
+        description=__doc__.split("\n\n")[0], prog="zirmeto_live.replay"
     )
     parser.add_argument("recording", help="a Cassini meeting .mkv")
     parser.add_argument("-o", "--output", help="replay JSON (default: <recording>.replay.json)")

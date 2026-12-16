@@ -22,7 +22,7 @@ Talk's caption menu → Nextcloud Talk → authenticated AppAPI request
                                   native Talk caption display
 ```
 
-`cassini_live/talk/client.py` adapts Nextcloud's AGPL transport at the revision
+`zirmeto_live/talk/client.py` adapts Nextcloud's AGPL transport at the revision
 recorded in `NOTICE.md`. It handles session mapping, offers, ICE candidates,
 participant events and caption targeting. The surrounding application owns
 room creation, authentication, enable/disable, worker readiness and teardown.
@@ -41,11 +41,11 @@ fallback creates up to twelve threads per worker, using the host CPU count
 rather than container capacity. `native/cpu_limit.c` bounds only the processor
 count queries, leaving other `sysconf` calls unchanged. The container builds
 this bridge and preloads it **only into worker subprocesses**, with
-`CASSINI_WHISTLE_THREADS=2` by default, further capped by process affinity.
+`ZIRMETO_WHISTLE_THREADS=2` by default, further capped by process affinity.
 The API, WebRTC and HaRP processes are unaffected. Remove this bridge when a
 supported native thread-control API is available. Integration tests verify the
 actual loaded worker's thread count. Local development without
-`CASSINI_WHISTLE_CPU_SHIM` retains the engine's own threading defaults.
+`ZIRMETO_WHISTLE_CPU_SHIM` retains the engine's own threading defaults.
 
 PyAV resamples decoded audio while preserving channels; NumPy averages the
 channels afterward. This avoids the equal-power stereo downmix gain that can
@@ -104,7 +104,7 @@ The Whistle path is unchanged: one worker subprocess per simultaneous speaker,
 as described above, with two-second handoffs.
 
 The Nemotron engines run in **one shared engine-host subprocess**. The supervisor
-never imports `sherpa_onnx`; only `cassini_live/engine_host.py` does.
+never imports `sherpa_onnx`; only `zirmeto_live/engine_host.py` does.
 
 ```text
 supervisor (FastAPI, aiortc, Silero VAD, safety)        engine host subprocess (oom_score_adj=1000)
@@ -136,7 +136,7 @@ Whistle workers. Admission uses speaking slots: their number is the measured
 advertises only English (and `auto`, which means English) to Talk.
 
 The Nemotron models are downloaded on demand from `https://dist.gocassini.com`
-(one resumable Zstandard object per file, `User-Agent: cassini-live/<version>`) into
+(one resumable Zstandard object per file, `User-Agent: zirmeto-live/<version>`) into
 `APP_PERSISTENT_STORAGE/models/<engine>/`, pinned by the SHA-256 of every
 compressed object and every decompressed file, and stored with their license and
 notice files. The image bundles Whistle as its default recognizer.
@@ -170,14 +170,14 @@ runs a paced ten-track meeting through real VAD and Whistle (set
 `NEEDLE3_LIB_PATH` to the native engine). Add `--speakers 2` for overlap.
 This fixture bypasses WebRTC; it is not a substitute for a real Talk call.
 
-`uv run python -m cassini_live.replay meeting.mkv` plays an archived Cassini
+`uv run python -m zirmeto_live.replay meeting.mkv` plays an archived Cassini
 recording (one audio track per participant) through the same transcribers, VAD
 and engine, and writes a timeline the transcript panel can be scrubbed through
 (`cd ui && npm run replay -- meeting.replay.json`). See [replay](replay.md).
 
 ## Capacity measurement
 
-`cassini_live.capacity` exercises the actual gate, queues and loaded engine
+`zirmeto_live.capacity` exercises the actual gate, queues and loaded engine
 using the bundled public-domain fixture, only when an administrator asks (the
 settings page, or `--installed --measure` from the container). It refuses while
 any call has captions or is being set up, and calls asking during the run get

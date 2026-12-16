@@ -3,9 +3,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from cassini_live import admin_form
-from cassini_live.engine_switch import SwitchRefused, SwitchStatus
-from cassini_live.settings_sync import BACKOFF_S, LEGACY_KEYS, SettingsSync
+from zirmeto_live import admin_form
+from zirmeto_live.engine_switch import SwitchRefused, SwitchStatus
+from zirmeto_live.settings_sync import BACKOFF_S, LEGACY_KEYS, SettingsSync
 
 ENGINE = admin_form.ENGINE_FIELD
 
@@ -387,9 +387,9 @@ async def test_a_deferred_choice_is_neither_refused_nor_overwritten(h, monkeypat
 
 async def deferred_sync(tmp_path, monkeypatch, value="nemotron-en"):
     """A real EngineManager whose Nemotron English waits for suitable limits."""
-    from cassini_live.resources import MIB
-    from cassini_live.settings import EngineSettings
     from tests.test_engine_switch import DATA, make
+    from zirmeto_live.resources import MIB
+    from zirmeto_live.settings import EngineSettings
 
     e = make(tmp_path, monkeypatch, data={**DATA, "memoryLimitBytes": 2048 * MIB},
              ready=("nemotron-en",), settings=EngineSettings(engine="nemotron-en"))

@@ -4,13 +4,13 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from cassini_live import __version__, capacity
-from cassini_live.capacity import CapacityAssessment
-from cassini_live.pool import WorkerPool
-from cassini_live.recovery import RecoveryJournal, RecoveryPolicy
-from cassini_live.safety import SafetyController
 from tests.test_safety import SAFE
 from tests.test_streaming import FakeWorker
+from zirmeto_live import __version__, capacity
+from zirmeto_live.capacity import CapacityAssessment
+from zirmeto_live.pool import WorkerPool
+from zirmeto_live.recovery import RecoveryJournal, RecoveryPolicy
+from zirmeto_live.safety import SafetyController
 
 
 class Clock:
@@ -93,7 +93,7 @@ async def test_a_crash_waits_out_only_its_cooldown(harness):
 
 
 async def test_a_start_that_does_not_fit_is_configuration_not_a_failure(harness):
-    from cassini_live.resources import MIB
+    from zirmeto_live.resources import MIB
 
     guard, pool, data, clock = harness
     data["memoryCurrentBytes"] = data["memoryLimitBytes"] - 100 * MIB
@@ -274,7 +274,7 @@ async def test_missing_psi_no_longer_blocks_captions(harness):
 
 
 async def test_a_measurement_holds_calls_and_never_reloads_or_counts(harness, monkeypatch):
-    from cassini_live.safety import ResourceRefused
+    from zirmeto_live.safety import ResourceRefused
 
     gate = asyncio.Event()
 
@@ -313,7 +313,7 @@ async def test_a_measurement_holds_calls_and_never_reloads_or_counts(harness, mo
 async def test_a_measurement_needs_ready_captions_and_no_calls(harness):
     from types import SimpleNamespace
 
-    from cassini_live.safety import ResourceRefused
+    from zirmeto_live.safety import ResourceRefused
 
     guard, pool, _, _ = harness
     with pytest.raises(ResourceRefused, match="not ready"):
@@ -637,8 +637,8 @@ async def test_a_second_boot_during_a_real_crash_cooldown_still_waits(harness, t
 
 
 async def test_a_language_change_keeps_the_seat():
-    from cassini_live.load import LoadGovernor, Thresholds
     from tests.fakes_engine import FakeBackend
+    from zirmeto_live.load import LoadGovernor, Thresholds
 
     backend = FakeBackend("nemotron-en", 2)
     backend.governor = LoadGovernor(
@@ -710,8 +710,8 @@ async def test_the_backend_always_follows_the_cpu_ceiling(harness, caplog):
         await guard.start()
         await until(lambda: guard.state == "ready")
         assert pool.size == 1 and guard.governor.ceiling == 1
-        assert not any("CASSINI_LIVE_WORKERS" in note for note in guard.status()["advice"])
-        assert "CASSINI_LIVE_WORKERS" not in caplog.text
+        assert not any("ZIRMETO_LIVE_WORKERS" in note for note in guard.status()["advice"])
+        assert "ZIRMETO_LIVE_WORKERS" not in caplog.text
     finally:
         await guard.close()
 

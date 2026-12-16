@@ -3,7 +3,7 @@
 Any logged-in user may fetch it (USER access level in the manifests): the panel
 script that the "Live transcript" bookmark injects into Talk call pages. People pick
 the bookmark up on the home page (home_page.py). The bundle is read-only static
-content built from ui/ into cassini_live/static/panel/ — no state, no CSRF surface.
+content built from ui/ into zirmeto_live/static/panel/ — no state, no CSRF surface.
 
 Serving the bundle same-origin with Nextcloud is load-bearing, not a convenience:
 Talk pages ship `script-src 'nonce-…' 'strict-dynamic'` and `connect-src 'self'`,
@@ -25,7 +25,7 @@ from . import appapi
 STATIC = Path(__file__).parent / "static" / "panel"
 ASSETS = {"panel.js": "text/javascript; charset=utf-8"}
 # Must match ui/src/app-id.js.
-APP_ID_PLACEHOLDER = b"__CASSINI_LIVE_APP_ID__"
+APP_ID_PLACEHOLDER = b"__ZIRMETO_LIVE_APP_ID__"
 # The route serves a script, not a page; this keeps a direct visit inert.
 CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "

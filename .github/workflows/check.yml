@@ -15,7 +15,7 @@ jobs:
           python-version: '3.12'
       - run: uv sync --frozen
       - run: uv run python scripts/prepare_vad.py
-      - run: uv run ruff check cassini_live scripts tests
+      - run: uv run ruff check zirmeto_live scripts tests
       - run: uv run python scripts/check_manifest.py
       - run: uv run pytest -m 'not integration'
       - run: uv run python scripts/prepare_model.py
@@ -37,7 +37,7 @@ jobs:
             --tarball build/artifacts/appstore/zirmeto_live.tar.gz
       - uses: actions/upload-artifact@v4
         with:
-          name: cassini-live-appstore-unsigned
+          name: zirmeto-live-appstore-unsigned
           path: build/artifacts/appstore/*.tar.gz
   ui:
     runs-on: ubuntu-24.04
@@ -70,22 +70,22 @@ jobs:
           context: .
           push: false
           load: true
-          tags: cassini-live:test
+          tags: zirmeto-live:test
       - run: >-
-          docker run --rm --network none --entrypoint python cassini-live:test
+          docker run --rm --network none --entrypoint python zirmeto-live:test
           -c 'import needle; needle.Whistle(weights="/opt/whistle/whistle.cact"); print("Whistle ready offline")'
       # D-930: missing limits run on default budgets, and one CPU of every budget stays
       # with the main process. A 3-CPU limit fits Whistle (2 + 1) with memory on its default.
       - name: Load the engine on a fitting CPU limit with memory on its default budget
         run: |
-          docker run --rm -i --network none --cpus=3 --entrypoint python cassini-live:test - <<'EOF'
+          docker run --rm -i --network none --cpus=3 --entrypoint python zirmeto-live:test - <<'EOF'
           import asyncio
 
-          from cassini_live import catalog, engines
-          from cassini_live.capacity import CapacityAssessment
-          from cassini_live.config import Config
-          from cassini_live.resources import limits
-          from cassini_live.safety import SafetyController
+          from zirmeto_live import catalog, engines
+          from zirmeto_live.capacity import CapacityAssessment
+          from zirmeto_live.config import Config
+          from zirmeto_live.resources import limits
+          from zirmeto_live.safety import SafetyController
 
           async def main():
               cpus = limits()["effectiveCpus"]
@@ -114,14 +114,14 @@ jobs:
       # a smaller runner refuses it with a command that fits the host, and loads nothing.
       - name: Refuse or load Whistle on the default CPU budget as the host allows
         run: |
-          docker run --rm -i --network none --entrypoint python cassini-live:test - <<'EOF'
+          docker run --rm -i --network none --entrypoint python zirmeto-live:test - <<'EOF'
           import asyncio
 
-          from cassini_live import catalog, engines
-          from cassini_live.capacity import CapacityAssessment
-          from cassini_live.config import Config
-          from cassini_live.resources import cpu_fit, limits, snapshot
-          from cassini_live.safety import SafetyController
+          from zirmeto_live import catalog, engines
+          from zirmeto_live.capacity import CapacityAssessment
+          from zirmeto_live.config import Config
+          from zirmeto_live.resources import cpu_fit, limits, snapshot
+          from zirmeto_live.safety import SafetyController
 
           async def main():
               data = snapshot()

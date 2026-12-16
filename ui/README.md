@@ -32,7 +32,7 @@ tests and for trying the panel against the fixture server.
 Two sources share **one seq space**, so they merge exactly:
 
 ```
- cassini-live buffers every final (all speakers) + joins, each with a seq, and
+ zirmeto-live buffers every final (all speakers) + joins, each with a seq, and
  sends each final over the HPB tagged with that same seq.
 
    HPB ─ connection.on('message') {type:transcript, seq, final, message, sid, actor} ─▶ live feed (instant)
@@ -62,7 +62,7 @@ tokens, resets on a new call or a switch to another conversation (and enables
 captions for the session so it is on the feed), and polls the history for gaps.
 The history is read as a client of Talk would read it: from the ExApp's stand-in
 for the history route Talk is to have (nextcloud/spreed#20400), which passes on
-only the contract's fields (`cassini_live/mock_talk_proxy.py`).
+only the contract's fields (`zirmeto_live/mock_talk_proxy.py`).
 An ended call's transcript stays until the viewer navigates away. Join events
 render as a divider per participant — the viewer's own reads "You joined here".
 
@@ -117,11 +117,11 @@ roster → peer `nick` → `nick` events → participant card DOM → shortened 
   classes), re-skinned with a captions glyph and a "Live transcription" label;
   it suppresses the native `.transcript` overlay while present.
 - `src/main.js` — mount/toggle entry point; exposes
-  `window.__CASSINI_LIVE_PANEL__` (destroy, injectTranscript, attached).
+  `window.__ZIRMETO_LIVE_PANEL__` (destroy, injectTranscript, attached).
 - `src/loader.js` — the loader bookmarklet source.
 - `scripts/build.js` — builds `dist/` and stages the served files into
-  `../cassini_live/static/panel/`, `../cassini_live/static/home/` and
-  `../cassini_live/static/diagnostics/`
+  `../zirmeto_live/static/panel/`, `../zirmeto_live/static/home/` and
+  `../zirmeto_live/static/diagnostics/`
   (committed; `--check` fails when stale).
 
 ## Diagnostics page
@@ -145,7 +145,7 @@ See [the diagnostics page](../docs/diagnostics-page.md).
   the DOM: feed strings reach it as `textContent` only.
 - `src/diagnostics/index.html`, `app.css` — copied as they are.
 
-The build writes them to `../cassini_live/static/diagnostics/{index.html,app.js,app.css}`
+The build writes them to `../zirmeto_live/static/diagnostics/{index.html,app.js,app.css}`
 (committed) and `dist/diagnostics/` (for the fixture server). Unit tests are
 `tests/unit/diagnostics-*.test.mjs`; `tests/diagnostics.spec.js` runs the page
 in Playwright against the fixture server's scripted feed.
@@ -154,7 +154,7 @@ in Playwright against the fixture server's scripted feed.
 
 ```bash
 npm ci
-npm run build        # dist/ + ../cassini_live/static/{panel,diagnostics}/
+npm run build        # dist/ + ../zirmeto_live/static/{panel,diagnostics}/
 npm run test:unit    # store semantics and the diagnostics view models (node:test)
 npm run test:e2e     # Playwright against a CSP-faithful fake Talk page and diagnostics feed
 npm run replay -- meeting.replay.json   # scrub a replayed meeting (see ../docs/replay.md)

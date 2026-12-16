@@ -7,9 +7,9 @@ import threading
 import numpy as np
 import pytest
 
-from cassini_live import catalog, cohere_host
-from cassini_live.engines.shared import SharedEngine
 from tests.fakes_engine import FakeHostProcess, pcm
+from zirmeto_live import catalog, cohere_host
+from zirmeto_live.engines.shared import SharedEngine
 
 SECOND = np.full(cohere_host.RATE, 0.1, dtype="<f4")
 
@@ -259,7 +259,7 @@ async def test_shared_engine_dispatches_to_cohere_host():
         (proc,) = hosts
         assert proc.argv[1:5] == [
             "-m",
-            "cassini_live.cohere_host",
+            "zirmeto_live.cohere_host",
             "--engine",
             "cohere-transcribe-2-nano",
         ]

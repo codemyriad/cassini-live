@@ -258,7 +258,7 @@ class EngineManager:
                         # limits: keep the choice and restore it at the next suitable start.
                         saved.last_error = self._error(
                             "restore_deferred",
-                            f"{message} {_name(engine)} stays selected and returns when Cassini "
+                            f"{message} {_name(engine)} stays selected and returns when Zirmeto "
                             "Live restarts with suitable limits.",
                             engine,
                         )

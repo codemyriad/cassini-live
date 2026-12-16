@@ -3,7 +3,7 @@
  *
  * We subscribe to `connection.on('message', …)` rather than
  * `SimpleWebRTC.on('transcript', …)`: the filtered transcript event keeps only
- * {id, message, languageId, final} and drops cassini-live's `seq`, but the raw
+ * {id, message, languageId, final} and drops zirmeto-live's `seq`, but the raw
  * "message" event (what Talk's own SimpleWebRTC listens to) carries the full
  * payload — including the `seq` that lets the panel merge this live feed with
  * the /history poll on one shared seq space (D-830), and the actor fields that

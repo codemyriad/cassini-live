@@ -8,7 +8,7 @@ import { loadReplay, startReplayServer, historyAt, partialsAt, createClock } fro
 const PORT = 4399
 
 const timeline = {
-  format: 'cassini-live-replay/1',
+  format: 'zirmeto-live-replay/1',
   source: { title: 'Replay spec', startedAt: '2026-03-13T11:29:34Z' },
   window: { fromMs: 0, toMs: 60000 },
   engine: { id: 'fake', speed: 0 },
@@ -43,7 +43,7 @@ test.beforeEach(async () => {
 })
 
 const url = (q = '') => `http://127.0.0.1:${PORT}/call/replay${q}`
-const panelHost = (page) => page.locator('#cassini-live-tabpanel')
+const panelHost = (page) => page.locator('#zirmeto-live-tabpanel')
 const lines = (page) => panelHost(page).locator('.block .line')
 const markers = (page) => panelHost(page).locator('.marker')
 const partials = (page) => panelHost(page).locator('.partial-line')
@@ -89,8 +89,8 @@ test('mounts the panel as a Talk sidebar tab and shows the state at time zero', 
     response.url().includes('/mock_talk_proxy/live-transcription/') && response.request().method() === 'POST')
   await page.goto(url('?as=alice'))
   expect((await enabled).status()).toBe(200)
-  await expect.poll(() => page.evaluate(() => window.__CASSINI_LIVE_PANEL__?.attached)).toBe(true)
-  await expect(page.locator('#cassini-live-tab')).toBeVisible()
+  await expect.poll(() => page.evaluate(() => window.__ZIRMETO_LIVE_PANEL__?.attached)).toBe(true)
+  await expect(page.locator('#zirmeto-live-tab')).toBeVisible()
   await expect(markers(page)).toHaveText(['You joined here'], { timeout: 6000 })
   await expect(lines(page)).toHaveCount(0)
 })

@@ -15,7 +15,7 @@ const host = { cpuQuota: 4, memoryLimitBytes: 2147483648 }
 async function open(page, state, { admin = false } = {}) {
   await page.request.post('/fixture-home', { data: state })
   await page.goto(admin ? '/home?admin=1' : '/home')
-  return page.locator('#cassini-live-home')
+  return page.locator('#zirmeto-live-home')
 }
 
 test('a user sees the two steps, the Live transcript bookmark and a green status', async ({ page }) => {

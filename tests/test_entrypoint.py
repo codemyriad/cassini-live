@@ -14,7 +14,7 @@ def test_storage_is_given_to_the_account_without_following_links(tmp_path, monke
     storage = tmp_path / "data"
     (storage / "models" / "whistle").mkdir(parents=True)
     (storage / "models" / "whistle" / "weights.bin").write_bytes(b"x")
-    (storage / "cassini-live-talk.json").write_text("{}")
+    (storage / "zirmeto-live-talk.json").write_text("{}")
     outside = tmp_path / "outside"
     outside.write_text("not ours")
     (storage / "link").symlink_to(outside)
@@ -24,7 +24,7 @@ def test_storage_is_given_to_the_account_without_following_links(tmp_path, monke
     paths = {Path(p).relative_to(storage).as_posix() for p, _, _ in changed}
     assert paths == {
         ".", "models", "models/whistle", "models/whistle/weights.bin",
-        "cassini-live-talk.json", "link",  # the link itself, never its target
+        "zirmeto-live-talk.json", "link",  # the link itself, never its target
     }
     assert {(u, g) for _, u, g in changed} == {(10001, 10001)}
     assert (storage.stat().st_mode & 0o777) == 0o700

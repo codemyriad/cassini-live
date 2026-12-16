@@ -43,7 +43,7 @@
   // loader bookmarklet's injected <script> does on a real Talk page.
   let mountGeneration = 0
   function mountPanel() {
-    const existing = window.__CASSINI_LIVE_PANEL__
+    const existing = window.__ZIRMETO_LIVE_PANEL__
     if (existing && typeof existing.destroy === 'function') existing.destroy()
     injected.clear()
     const script = document.createElement('script')
@@ -54,7 +54,7 @@
 
   const injected = new Map() // sid -> message currently shown as partial
   function applyPartials(partials) {
-    const panel = window.__CASSINI_LIVE_PANEL__
+    const panel = window.__ZIRMETO_LIVE_PANEL__
     if (!panel || typeof panel.injectPartial !== 'function') return
     const seen = new Set()
     for (const p of partials) {

@@ -1,18 +1,18 @@
 /**
  * Entry point. The bundle is executed either as a bookmarklet (the whole
  * bundle inside a javascript: URL) or as a classic script served by the
- * cassini-live ExApp through the AppAPI proxy. Both paths run this once per
+ * zirmeto-live ExApp through the AppAPI proxy. Both paths run this once per
  * click/load:
  *
  *   - no panel on the page → mount one
  *   - panel already mounted → tear it down (the bookmarklet is its own off
  *     switch, like the waveforms one)
  *
- * The public API lives on window.__CASSINI_LIVE_PANEL__ so tests and
+ * The public API lives on window.__ZIRMETO_LIVE_PANEL__ so tests and
  * curious people can drive it:
  *
- *   __CASSINI_LIVE_PANEL__.destroy()               tear down
- *   __CASSINI_LIVE_PANEL__.injectTranscript(evt)   feed one event through the
+ *   __ZIRMETO_LIVE_PANEL__.destroy()               tear down
+ *   __ZIRMETO_LIVE_PANEL__.injectTranscript(evt)   feed one event through the
  *     real pipeline: { id, message, final, languageId } (hook payload shape)
  */
 
@@ -25,7 +25,7 @@ import { fetchHistory } from './history.js'
 import { enableCaptions } from './captions.js'
 import { createSidebarPanel } from './sidebar.js'
 
-const GLOBAL = '__CASSINI_LIVE_PANEL__'
+const GLOBAL = '__ZIRMETO_LIVE_PANEL__'
 
 function mount() {
   const store = createStore()
@@ -102,7 +102,7 @@ function mount() {
     get attached() {
       return tap.attached
     },
-    version: typeof __CASSINI_LIVE_UI_VERSION__ !== 'undefined' ? __CASSINI_LIVE_UI_VERSION__ : 'dev',
+    version: typeof __ZIRMETO_LIVE_UI_VERSION__ !== 'undefined' ? __ZIRMETO_LIVE_UI_VERSION__ : 'dev',
   }
 }
 

@@ -7,10 +7,10 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cassini_live import transcriber
-from cassini_live.pool import WorkerPool
-from cassini_live.speech import SpeechChunk, SpeechGate
-from cassini_live.transcriber import WhistleTranscriber
+from zirmeto_live import transcriber
+from zirmeto_live.pool import WorkerPool
+from zirmeto_live.speech import SpeechChunk, SpeechGate
+from zirmeto_live.transcriber import WhistleTranscriber
 
 from .test_streaming import FakeWorker
 
@@ -230,7 +230,7 @@ def test_flush_keeps_the_configured_segment_limit():
 
 
 def test_neural_gate_rejects_backgrounds_but_preserves_noisy_speech():
-    from cassini_live.calibration import background
+    from zirmeto_live.calibration import background
 
     for kind in ("hiss", "fan", "keyboard"):
         for dbfs in (-55, -40, -25):
@@ -386,7 +386,7 @@ async def test_expired_audio_is_dropped_without_joining_native_contexts():
 
 
 async def test_whistle_asks_admission_before_taking_a_worker(monkeypatch):
-    from cassini_live.load import LoadGovernor, Thresholds
+    from zirmeto_live.load import LoadGovernor, Thresholds
 
     pool = WorkerPool(2, worker_factory=FakeWorker)
     await pool.start()
@@ -411,7 +411,7 @@ async def test_whistle_asks_admission_before_taking_a_worker(monkeypatch):
 
 
 async def test_a_shed_whistle_speaker_finishes_its_lease_and_is_held_off():
-    from cassini_live.load import LoadGovernor, Thresholds
+    from zirmeto_live.load import LoadGovernor, Thresholds
 
     pool = WorkerPool(2, worker_factory=FakeWorker)
     await pool.start()

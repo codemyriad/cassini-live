@@ -181,7 +181,7 @@ happen. Measuring is described in [verification](verification.md).
 
 ## Rules per speech engine
 
-Every number below comes from one table in `cassini_live/catalog.py`. *W* is the
+Every number below comes from one table in `zirmeto_live/catalog.py`. *W* is the
 number of workers (Whistle) or simultaneous speakers (Nemotron).
 
 | Rule | Whistle | Nemotron English / Multilingual |
@@ -229,7 +229,7 @@ OOM-killed since the engine was last ready.
 A small recovery journal records the retry deadline before every load and that
 an engine is running while it serves, so a process killed while loading or
 serving counts as a failure and waits out the back-off after a restart. It
-lives in `APP_PERSISTENT_STORAGE` (or `/home/cassini/.local/state`). An
+lives in `APP_PERSISTENT_STORAGE` (or `/home/zirmeto/.local/state`). An
 unwritable or corrupt journal blocks model loading as a configuration problem.
 It contains no call identifiers or audio. A journal left by 0.7.x whose reason is
 one of the trips 0.8.0 removed (the capacity check, CPU quota stalls, host CPU
@@ -250,7 +250,7 @@ handles: **Measure capacity** on the Zirmeto Live settings page, or from the
 container:
 
 ```sh
-docker exec nc_app_zirmeto_live python -m cassini_live.capacity --installed --measure
+docker exec nc_app_zirmeto_live python -m zirmeto_live.capacity --installed --measure
 ```
 
 It needs ready captions and no captioned calls; calls asking for captions while
@@ -267,7 +267,7 @@ information only: admission never reads it, and nothing runs it automatically.
 ## Watch the live signals
 
 ```sh
-docker exec nc_app_zirmeto_live python -m cassini_live.capacity --installed --watch 600
+docker exec nc_app_zirmeto_live python -m zirmeto_live.capacity --installed --watch 600
 ```
 
 prints one JSON line per second: control lag, its 5-second sustained minimum,
@@ -289,8 +289,8 @@ extra workload will not compete with live captions:
 ```sh
 docker run --rm --network none --cpus=4 --memory=2g --memory-swap=2g --pids-limit=128 \
   --log-driver=local --log-opt max-size=10m --log-opt max-file=3 \
-  --entrypoint python ghcr.io/codemyriad/cassini-live:0.11.6 \
-  -m cassini_live.capacity
+  --entrypoint python ghcr.io/codemyriad/zirmeto-live:0.11.6 \
+  -m zirmeto_live.capacity
 ```
 
 This standalone mode loads the engine under the same rules, then runs the
@@ -302,7 +302,7 @@ reason in `resourceSafety`.
 
 For local development, first prepare both models and compile the worker thread
 limit shim as described in the Dockerfile. Set `NEEDLE3_LIB_PATH`,
-`CASSINI_WHISTLE_CPU_SHIM` and optionally `CASSINI_VAD_MODEL` to those local files:
+`ZIRMETO_WHISTLE_CPU_SHIM` and optionally `ZIRMETO_VAD_MODEL` to those local files:
 
 ```sh
 PYTHONPATH=. uv run python scripts/benchmark_noise.py tests/assets/jfk.wav \

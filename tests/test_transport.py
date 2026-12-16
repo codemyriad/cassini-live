@@ -9,8 +9,8 @@ from unittest.mock import AsyncMock
 
 from websockets.asyncio.server import serve
 
-from cassini_live.talk import client as transport
-from cassini_live.talk.types import HPBSettings, ReconnectMethod, SigConnectResult, Transcript
+from zirmeto_live.talk import client as transport
+from zirmeto_live.talk.types import HPBSettings, ReconnectMethod, SigConnectResult, Transcript
 
 
 async def test_handshake_targeting_reconnect_and_final_before_bye(monkeypatch):

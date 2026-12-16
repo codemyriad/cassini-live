@@ -25,7 +25,7 @@ from .talk_setup import SetupRefused, TalkSetup
 
 ADMIN_SETTINGS_PATH = "/index.php/settings/admin/ai"
 DOCS_URL = (
-    "https://github.com/codemyriad/cassini-live/blob/main/docs/install.md#choose-a-speech-engine"
+    "https://github.com/codemyriad/zirmeto-live/blob/main/docs/install.md#choose-a-speech-engine"
 )
 STATIC = Path(__file__).parent / "static" / "settings"
 ASSETS = {
@@ -132,7 +132,7 @@ async def _read_body(request: Request) -> bytes:
 async def require_same_origin(request: Request, with_body: bool = False) -> dict | None:
     """CSRF defense for POST and DELETE. Returns the parsed JSON object for POST, and
     for any method with `with_body`."""
-    if request.headers.get("x-cassini-request") != "1":
+    if request.headers.get("x-zirmeto-request") != "1":
         raise Refused(403, "csrf", "Missing request header")
     site = request.headers.get("sec-fetch-site")
     if site is not None and site != "same-origin":

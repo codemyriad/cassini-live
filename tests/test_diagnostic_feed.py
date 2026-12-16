@@ -7,13 +7,13 @@ from types import SimpleNamespace
 
 import pytest
 
-from cassini_live import diagnostic_feed
-from cassini_live.diagnostic_feed import DiagnosticFeed
-from cassini_live.diagnostic_history import COLUMNS
-from cassini_live.diagnostics import NameHolds
-from cassini_live.load import LoadGovernor
-from cassini_live.pool import WorkerPool
 from tests.test_diagnostics import SAMPLE_KEYS, SNAPSHOT, Mic
+from zirmeto_live import diagnostic_feed
+from zirmeto_live.diagnostic_feed import DiagnosticFeed
+from zirmeto_live.diagnostic_history import COLUMNS
+from zirmeto_live.diagnostics import NameHolds
+from zirmeto_live.load import LoadGovernor
+from zirmeto_live.pool import WorkerPool
 
 
 class Room:
@@ -433,8 +433,8 @@ async def test_a_failing_prime_is_retried(monkeypatch):
 
 
 async def test_closing_the_service_stops_the_feed(monkeypatch):
-    from cassini_live.config import Config
-    from cassini_live.service import CaptionService
+    from zirmeto_live.config import Config
+    from zirmeto_live.service import CaptionService
 
     service = CaptionService(Config(None, 2, "secret", ""))
     assert service.diagnostic_feed.names is service.name_holds

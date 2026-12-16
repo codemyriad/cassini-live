@@ -247,7 +247,7 @@ class _CohereV2Result(ctypes.Structure):
 
 def find_library_dir() -> Path:
     candidates = []
-    if env_dir := os.environ.get("CASSINI_CRISPASR_DIR"):
+    if env_dir := os.environ.get("ZIRMETO_CRISPASR_DIR"):
         candidates.append(Path(env_dir))
     candidates.extend((Path("/opt/crispasr"), REPO_ROOT / "models" / "crispasr"))
     for directory in candidates:
@@ -400,7 +400,7 @@ def rss_mib() -> int | None:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m cassini_live.cohere_host")
+    parser = argparse.ArgumentParser(prog="python -m zirmeto_live.cohere_host")
     parser.add_argument("--engine", required=True, choices=("cohere-transcribe-2-nano",))
     parser.add_argument("--model-dir", required=True)
     parser.add_argument("--threads", type=int, default=1, choices=range(1, 5))

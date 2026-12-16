@@ -22,7 +22,7 @@
   <g font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" fill="#6e7a87" font-size="10.5" font-weight="600" letter-spacing="0.08em">
     <text x="32" y="78">BROWSER</text>
     <text x="256" y="78">NEXTCLOUD SERVER</text>
-    <text x="540" y="78">CASSINI LIVE · EXAPP CONTAINER</text>
+    <text x="540" y="78">ZIRMETO LIVE · EXAPP CONTAINER</text>
   </g>
 
   <!-- Nodes (dashed box: the temporary proxy; teal boxes: the media path) -->

@@ -16,7 +16,7 @@ from nc_py_api.ex_app.ui.settings import SettingsField, SettingsFieldType, Setti
 from . import catalog
 from .config import LANGUAGE_NAMES
 
-FORM_ID = "cassini_live_engine"
+FORM_ID = "zirmeto_live_engine"
 SECTION_ID = "ai"
 SECTION_TYPE = "admin"
 ENGINE_FIELD = "speech_engine"

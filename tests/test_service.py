@@ -3,10 +3,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from cassini_live.app import TranscribeRequest
-from cassini_live.config import Config
-from cassini_live.service import CaptionService
-from cassini_live.talk.types import SigConnectResult, SpreedClientException
+from zirmeto_live.app import TranscribeRequest
+from zirmeto_live.config import Config
+from zirmeto_live.service import CaptionService
+from zirmeto_live.talk.types import SigConnectResult, SpreedClientException
 
 
 class FakeClient:
@@ -71,7 +71,7 @@ async def test_failed_join_cleans_room_and_reports_failure():
 
 
 async def test_connect_crossing_pause_cannot_revive_old_room():
-    from cassini_live.safety import ResourceRefused
+    from zirmeto_live.safety import ResourceRefused
 
     connected = asyncio.Event()
     finish = asyncio.Event()

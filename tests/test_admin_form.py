@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import pytest
 from nc_py_api.ex_app.ui.settings import SettingsForm
 
-from cassini_live import admin_form, catalog
-from cassini_live.admin_form import (
+from zirmeto_live import admin_form, catalog
+from zirmeto_live.admin_form import (
     ENGINE_FIELD,
     MAX_LABEL,
     MAX_TEXT,
@@ -150,7 +150,7 @@ def test_form_shape_round_trips():
     removable = card("nemotron-multilingual", model={"state": "ready"})
     form = build_form(panel(cards={"nemotron-multilingual": removable}), status())
     data = form.to_dict()
-    assert data["id"] == "cassini_live_engine"
+    assert data["id"] == "zirmeto_live_engine"
     assert (data["section_id"], data["section_type"]) == ("ai", "admin")
     assert data["title"] == "Zirmeto Live"
     assert data["doc_url"] == PAGE
@@ -550,14 +550,14 @@ def test_parse_values():
 def test_legacy_live_menu_page_is_gone():
     # The settings page is a standalone document served by the ExApp, not 0.6.x's "live"
     # menu page. The one menu entry is the home page (home_page.py), which links to it.
-    static = ROOT / "cassini_live" / "static"
+    static = ROOT / "zirmeto_live" / "static"
     assert not (static / "live.js").exists() and not (static / "live.css").exists()
     assert (ROOT / "img" / "app.svg").exists()
     pattern = re.compile(r"live\.js|live\.css", re.IGNORECASE)
     proposal = ROOT / "docs" / "proposals" / "engine-selection.md"
     files = [
         p
-        for base in ("cassini_live", "docs")
+        for base in ("zirmeto_live", "docs")
         for p in (ROOT / base).rglob("*")
         if p.is_file() and p != proposal and p.suffix in {".py", ".md", ".js", ".css", ".xml"}
     ]

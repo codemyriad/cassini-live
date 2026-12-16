@@ -9,14 +9,14 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from cassini_live import mock_talk_proxy
-from cassini_live.app import create_app
-from cassini_live.call_access import CallSessions, RateLimit
-from cassini_live.config import Config
-from cassini_live.mock_talk_proxy import NativeApi
-from cassini_live.pool import WorkerPool
-from cassini_live.service import CaptionService
 from tests.test_streaming import FakeWorker  # noqa: F401 (import side effects as elsewhere)
+from zirmeto_live import mock_talk_proxy
+from zirmeto_live.app import create_app
+from zirmeto_live.call_access import CallSessions, RateLimit
+from zirmeto_live.config import Config
+from zirmeto_live.mock_talk_proxy import NativeApi
+from zirmeto_live.pool import WorkerPool
+from zirmeto_live.service import CaptionService
 
 ALICE_IN_CALL = {"actorType": "users", "actorId": "alice", "sessionIds": ["s-alice"], "inCall": 7}
 BOB_IN_CALL = {"actorType": "users", "actorId": "bob", "sessionIds": ["s-bob"], "inCall": 3}
@@ -73,7 +73,7 @@ def build(participants=(ALICE_IN_CALL, BOB_IN_CALL)):
 
 @pytest.fixture
 def panel_headers(headers):
-    return {**headers, "X-Cassini-Request": "1", "Sec-Fetch-Site": "same-origin"}
+    return {**headers, "X-Zirmeto-Request": "1", "Sec-Fetch-Site": "same-origin"}
 
 
 BODY = {"ncSessionId": "s-alice"}
@@ -118,7 +118,7 @@ def test_sends_the_native_api_what_talk_sends(panel_headers):
         assert base64.b64decode(sent["AUTHORIZATION-APP-API"]) == b"alice:test-exapp-secret"
         assert (sent["EX-APP-ID"], sent["AA-VERSION"]) == ("zirmeto_live", "32.0.0")
         # Nothing of the browser's request travels on.
-        assert not {"x-cassini-request", "cookie", "origin"} & {k.lower() for k in sent}
+        assert not {"x-zirmeto-request", "cookie", "origin"} & {k.lower() for k in sent}
     assert enable["body"] == SENT
     assert disable["body"] == {**SENT, "enable": False}
     assert enable["headers"]["AA-REQUEST-ID"] != disable["headers"]["AA-REQUEST-ID"]
@@ -170,7 +170,7 @@ def test_a_guest_with_the_same_id_is_not_the_user(panel_headers):
 @pytest.mark.parametrize(
     "drop, extra, status",
     [
-        ("X-Cassini-Request", {}, 403),
+        ("X-Zirmeto-Request", {}, 403),
         (None, {"Sec-Fetch-Site": "cross-site"}, 403),
         (None, {"Origin": "https://evil.test"}, 403),
     ],
@@ -216,7 +216,7 @@ def test_refuses_without_a_user(headers):
     client, _, _ = build()
     headers = {
         **headers,
-        "X-Cassini-Request": "1",
+        "X-Zirmeto-Request": "1",
         "AUTHORIZATION-APP-API": "OnRlc3QtZXhhcHAtc2VjcmV0",  # ":test-exapp-secret"
     }
     assert post(client, headers).status_code == 403
@@ -224,7 +224,7 @@ def test_refuses_without_a_user(headers):
 
 def test_requires_the_appapi_gateway():
     client, _, _ = build()
-    assert post(client, {"X-Cassini-Request": "1"}).status_code == 401
+    assert post(client, {"X-Zirmeto-Request": "1"}).status_code == 401
 
 
 def test_passes_on_the_native_apis_refusal(panel_headers):

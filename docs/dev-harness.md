@@ -25,7 +25,7 @@ not Talk's shared backend secret) and its HTTP(S) URL reachable **from the Live
 container**. For example, if HPB is reachable through Docker Desktop's host alias:
 
 ```sh
-cd /path/to/cassini-live
+cd /path/to/zirmeto-live
 export LIVE_DEV_HPB_URL=http://host.docker.internal:28082
 read -r -s LIVE_DEV_HPB_SECRET  # Enter the internal secret, then press Return.
 export LIVE_DEV_HPB_SECRET
@@ -61,11 +61,11 @@ name with hyphens replaced by underscores: `--public-url` maps to
 | `--hpb-secret` | Required |
 | `--admin-user` / `--admin-password` | `admin` / `admin` (development credentials) |
 | `--container` | `nc_app_zirmeto_live` |
-| `--daemon` | `cassini_live_dev` |
-| `--image` | `cassini-live:dev` |
+| `--daemon` | `zirmeto_live_dev` |
+| `--image` | `zirmeto-live:dev` |
 | `--aa-version` | `5.0.0` (AppAPI deployment environment) |
 | `--cpus` / `--memory` / `--pids-limit` | `4` / `2g` / `128` |
-| `--volume` | `cassini_live_dev_data` |
+| `--volume` | `zirmeto_live_dev_data` |
 | `--timeout` | `180` seconds per operation/readiness wait |
 | `--build-timeout` | `3600` seconds |
 | `--app-secret` | Generated per deployment; shared with AppAPI registration |
@@ -117,7 +117,7 @@ default names:
 
 ```sh
 docker logs --tail 100 nc_app_zirmeto_live
-docker exec nc_app_zirmeto_live python -m cassini_live.capacity --installed
+docker exec nc_app_zirmeto_live python -m zirmeto_live.capacity --installed
 ```
 
 To remove the helper's default installation while retaining its data:
@@ -127,7 +127,7 @@ docker exec -u www-data spreedtest-nextcloud-1 php occ \
   app_api:app:unregister zirmeto_live --force
 docker rm -f nc_app_zirmeto_live
 docker exec -u www-data spreedtest-nextcloud-1 php occ \
-  app_api:daemon:unregister cassini_live_dev
+  app_api:daemon:unregister zirmeto_live_dev
 ```
 
-The volume `cassini_live_dev_data` remains until you explicitly remove it.
+The volume `zirmeto_live_dev_data` remains until you explicitly remove it.

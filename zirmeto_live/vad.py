@@ -18,7 +18,7 @@ ort.disable_telemetry_events()
 
 
 def model_path():
-    configured = os.environ.get("CASSINI_VAD_MODEL")
+    configured = os.environ.get("ZIRMETO_VAD_MODEL")
     if configured:
         return Path(configured)
     baked = Path("/opt/whistle/silero_vad.onnx")

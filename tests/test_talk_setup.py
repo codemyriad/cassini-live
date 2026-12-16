@@ -8,13 +8,13 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi.testclient import TestClient
 
-from cassini_live.app import create_app
-from cassini_live.config import Config
-from cassini_live.pool import WorkerPool
-from cassini_live.service import CaptionService
-from cassini_live.talk.types import HPBSettings
-from cassini_live.talk_setup import DEPLOY, DISCOVERED, SAVED, UNSET, SetupRefused, TalkSetup
 from tests.test_settings_page import assert_secure, error, same_origin
+from zirmeto_live.app import create_app
+from zirmeto_live.config import Config
+from zirmeto_live.pool import WorkerPool
+from zirmeto_live.service import CaptionService
+from zirmeto_live.talk.types import HPBSettings
+from zirmeto_live.talk_setup import DEPLOY, DISCOVERED, SAVED, UNSET, SetupRefused, TalkSetup
 
 TALK_SETTINGS = {"server": "https://cloud.test/signaling/", "stunservers": [], "turnservers": []}
 
