@@ -102,6 +102,7 @@ class SpreedClient:
 		self._track_leases = set()
 		# Participants refused a caption track at the hard ceiling; asked again when a lease frees.
 		self._refused_tracks: set[str] = set()
+		self._video_only_sids: set[str] = set()
 		self._offer_retries: set[asyncio.Task] = set()
 		self._accepting_offers = set()
 		self._shutdown_lock = asyncio.Lock()
@@ -271,6 +272,7 @@ class SpreedClient:
 			self._nc_sid_wait_stash = dict.fromkeys(receivers)
 			self._close_task = None
 			self._offer_requested.clear()
+			self._video_only_sids.clear()
 
 		self._closing = False
 		websocket_host = urlparse(self._websocket_url).hostname
@@ -548,7 +550,13 @@ class SpreedClient:
 				},
 				"data": {
 					"type": "requestoffer",
-					"roomType": "video"
+					"roomType": "video",
+					# Ask for the audio we caption even when the publisher's
+					# inCall media bits are stale, and never for video.
+					"payload": {
+						"audio": True,
+						"video": False,
+					},
 				}
 			}
 		})
@@ -1168,6 +1176,7 @@ class SpreedClient:
 					peer = self.peer_connections.pop(left_sid, None)
 					self._offer_requested.pop(left_sid, None)
 					self._refused_tracks.discard(left_sid)
+					self._video_only_sids.discard(left_sid)
 				if peer is not None:
 					had_participant = True
 					with suppress(Exception):
@@ -1212,7 +1221,18 @@ class SpreedClient:
 				if user_desc.get("internal", False):
 					continue
 
-				if user_desc["inCall"] == CallFlag.DISCONNECTED:
+				in_call = user_desc.get("inCall")
+				if in_call is None:
+					# Session present in the room without call state: neither a
+					# join nor a leave, so change nothing for it.
+					LOGGER.debug("Participants update entry without inCall flags, ignoring", extra={
+						"user_desc": user_desc,
+						"room_token": self.room_token,
+						"tag": "participants",
+					})
+					continue
+
+				if not in_call & CallFlag.IN_CALL:
 					LOGGER.info("User disconnected", extra={
 						"user_desc": user_desc,
 						"room_token": self.room_token,
@@ -1229,6 +1249,7 @@ class SpreedClient:
 						peer = self.peer_connections.pop(user_desc["sessionId"], None)
 						self._offer_requested.pop(user_desc["sessionId"], None)
 						self._refused_tracks.discard(user_desc["sessionId"])
+						self._video_only_sids.discard(user_desc["sessionId"])
 					if peer is not None:
 						with suppress(Exception):
 							await peer.pc.close()
@@ -1266,9 +1287,23 @@ class SpreedClient:
 					})
 					await self.add_target(user_desc["nextcloudSessionId"])
 
-				# user connected with audio
-				if (user_desc["inCall"] & CallFlag.IN_CALL and user_desc["inCall"] & CallFlag.WITH_AUDIO):
-					LOGGER.info("User joined with audio", extra={
+				# Subscribe on the in-call bit alone, like Go Cassini (D-365):
+				# Talk's media bits can be stale (Nov 25: a device switch left
+				# WITH_AUDIO off while audio flowed to Janus). Audio is requested
+				# explicitly in the offer request instead.
+				if in_call & CallFlag.WITH_AUDIO:
+					# The flags claim audio again: worth asking a publisher that
+					# previously offered none.
+					self._video_only_sids.discard(user_desc["sessionId"])
+				if user_desc["sessionId"] in self._video_only_sids:
+					LOGGER.debug("Known video-only publisher, not requesting an offer", extra={
+						"user_desc": user_desc,
+						"room_token": self.room_token,
+						"tag": "participants",
+					})
+					continue
+				if in_call & CallFlag.IN_CALL:
+					LOGGER.info("User in call, requesting audio", extra={
 						"user_desc": user_desc,
 						"room_token": self.room_token,
 						"tag": "participants",
@@ -1316,8 +1351,9 @@ class SpreedClient:
 				# if we are the only one left, close the connection
 				transcriber_index = 0 if users_update[0].get("sessionId") == self.sessionid else 1
 				if (
-					users_update[transcriber_index].get("inCall") & CallFlag.IN_CALL
-					and users_update[transcriber_index^1].get("inCall") == CallFlag.DISCONNECTED
+					users_update[transcriber_index].get("inCall", 0) & CallFlag.IN_CALL
+					and "inCall" in users_update[transcriber_index^1]
+					and not users_update[transcriber_index^1]["inCall"] & CallFlag.IN_CALL
 				):
 					LOGGER.info("Last user left the call, closing connection", extra={
 						"room_token": self.room_token,
@@ -1455,7 +1491,21 @@ class SpreedClient:
 		try:
 			# One admitted track must never allocate several decoders.
 			sdp = message["message"]["data"]["payload"]["sdp"]
-			if sum(line.startswith("m=audio ") for line in sdp.splitlines()) != 1:
+			audio_tracks = sum(line.startswith("m=audio ") for line in sdp.splitlines())
+			if audio_tracks == 0:
+				# A publisher with no audio to caption. Remember it so
+				# participants updates stop re-requesting offers from it.
+				self._video_only_sids.add(spkr_sid)
+				LOGGER.info("Offer carries no audio track, ignoring publisher", extra={
+					"session_id": spkr_sid,
+					"room_token": self.room_token,
+					"tag": "offer",
+				})
+				if lease:
+					lease.release()
+					self._track_leases.discard(lease)
+				return
+			if audio_tracks != 1:
 				raise ValueError("Exactly one audio track is supported per offer")
 			await self._accept_offer(message, spkr_sid, lease)
 		except BaseException:

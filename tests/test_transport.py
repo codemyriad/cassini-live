@@ -5,7 +5,9 @@ import hashlib
 import hmac
 import json
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
+
+import pytest
 
 from websockets.asyncio.server import serve
 
@@ -65,7 +67,10 @@ async def test_handshake_targeting_reconnect_and_final_before_bye(monkeypatch):
                         }
                     )
                 )
-            if message["type"] == "message":
+            if (
+                message["type"] == "message"
+                and message["message"]["data"].get("type") == "transcript"
+            ):
                 received.set()
 
     nc = SimpleNamespace(
@@ -88,7 +93,14 @@ async def test_handshake_targeting_reconnect_and_final_before_bye(monkeypatch):
                     await asyncio.sleep(0.01)
             await client.send_transcript(Transcript(False, "en", "hello", "bob-hpb"))
             await asyncio.wait_for(received.wait(), 2)
-            caption = [m for m in messages if m["type"] == "message"][-1]
+            # In-call participants now also get requestoffer messages; pick the
+            # transcript specifically.
+            caption = [
+                m
+                for m in messages
+                if m["type"] == "message"
+                and m["message"]["data"].get("type") == "transcript"
+            ][-1]
             assert caption["message"]["recipient"]["sessionid"] == "alice-hpb"
             assert caption["message"]["data"] == {
                 "final": False,
@@ -406,6 +418,137 @@ async def test_already_joined_error_is_not_fatal():
     # The error must not stop the monitor: the update after it is still processed.
     client.remove_target_hpb_sid.assert_awaited()
     client.close.assert_awaited_once()
+
+
+def _mock_client():
+    settings = HPBSettings(server="ws://example.test/spreed", stunservers=[], turnservers=[])
+    client = transport.SpreedClient("room", settings, "en", None)
+    client.sessionid = "captions"
+    client.close = AsyncMock()
+    client.remove_target_hpb_sid = AsyncMock()
+    client.send_offer_request = AsyncMock()
+    return client
+
+
+def _update(users):
+    return {
+        "type": "event",
+        "event": {"target": "participants", "type": "update", "update": {"users": users}},
+    }
+
+
+async def _run_monitor(client, events):
+    events = iter(events)
+
+    async def recv():
+        return next(events)
+
+    client.receive = recv
+    await asyncio.wait_for(client.signalling_monitor(), 1)
+    await client._close_task
+
+
+async def test_in_call_without_with_audio_flag_subscribes():
+    # The Nov 25 case: inCall == 5 (IN_CALL | WITH_VIDEO), the audio bit stuck
+    # off by Talk's device-switch race while audio actually flowed.
+    client = _mock_client()
+    await _run_monitor(
+        client,
+        [
+            _update(
+                [
+                    {"sessionId": "silvio-hpb", "nextcloudSessionId": "silvio-nc", "inCall": 5},
+                    {"sessionId": "captions", "inCall": 1, "internal": True},
+                ]
+            ),
+            _call_ended_update(),
+        ],
+    )
+    client.send_offer_request.assert_awaited_once_with("silvio-hpb")
+
+
+async def test_disconnect_when_in_call_bit_clears():
+    client = _mock_client()
+    transcriber = SimpleNamespace(shutdown=AsyncMock())
+    client.transcribers["human"] = transcriber
+    client.peer_connections["human"] = SimpleNamespace(
+        pc=SimpleNamespace(connectionState="connected", close=AsyncMock())
+    )
+    # inCall drops to WITH_VIDEO only: the session left the call but not the room.
+    await _run_monitor(
+        client,
+        [
+            _update(
+                [
+                    {"sessionId": "human", "inCall": 4},
+                    {"sessionId": "captions", "inCall": 1, "internal": True},
+                ]
+            )
+        ],
+    )
+    transcriber.shutdown.assert_awaited()
+    assert "human" not in client.peer_connections
+    client.close.assert_awaited_once()
+
+
+async def test_participant_update_without_incall_is_ignored(caplog):
+    client = _mock_client()
+    transcriber = SimpleNamespace(shutdown=AsyncMock())
+    client.transcribers["ghost"] = transcriber
+    client.peer_connections["ghost"] = SimpleNamespace(
+        pc=SimpleNamespace(connectionState="connected", close=AsyncMock())
+    )
+    await _run_monitor(
+        client,
+        [_update([{"sessionId": "ghost"}]), _call_ended_update()],
+    )
+    # Room presence without call state: neither a disconnect nor a subscription.
+    transcriber.shutdown.assert_not_awaited()
+    client.send_offer_request.assert_not_awaited()
+    assert not any(
+        "Error handling signaling message" in record.message for record in caplog.records
+    )
+
+
+def _offer(sender, sdp):
+    return {
+        "type": "message",
+        "message": {
+            "sender": {"sessionid": sender},
+            "data": {"type": "offer", "roomType": "video", "payload": {"sdp": sdp}},
+        },
+    }
+
+
+async def test_video_only_offer_releases_lease_and_is_not_rerequested():
+    client = _mock_client()
+    lease = Mock()
+    client.admission = SimpleNamespace(reserve_track=Mock(return_value=lease))
+    await client.handle_offer(_offer("ghost", "v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n"))
+    lease.release.assert_called_once()
+    assert lease not in client._track_leases
+    # Later participants updates must not hammer the publisher with requestoffer.
+    await _run_monitor(
+        client,
+        [
+            _update(
+                [
+                    {"sessionId": "ghost", "inCall": 5},
+                    {"sessionId": "captions", "inCall": 1, "internal": True},
+                ]
+            ),
+            _call_ended_update(),
+        ],
+    )
+    client.send_offer_request.assert_not_awaited()
+
+
+async def test_multiple_audio_tracks_still_rejected():
+    client = _mock_client()
+    with pytest.raises(ValueError):
+        await client.handle_offer(
+            _offer("twin", "v=0\r\nm=audio 9 X\r\nm=audio 9 X\r\nm=video 9 X\r\n")
+        )
 
 
 async def test_monitor_stops_when_receive_returns_none():
