@@ -317,9 +317,11 @@ class SpreedClient:
 					"room_token": self.room_token,
 					"tag": "connection",
 				})
+				self._monitor = asyncio.create_task(self.signalling_monitor(), name=f"signalling_monitor-{self.room_token}")
+				# HPB keeps the session's room membership across a resume and
+				# pushes a fresh participants update itself; re-joining the room
+				# here provokes a fatal "already_joined" error.
 				await self.send_incall()
-				await self.send_join()
-				self._monitor = asyncio.create_task(self.signalling_monitor())
 				return SigConnectResult.SUCCESS
 
 			LOGGER.info("Short resume failed, performing full reconnect for room token: %s", self.room_token, extra={
@@ -1136,6 +1138,10 @@ class SpreedClient:
 			if message.get("error", {}).get("code") == "client_not_found":
 				# "No MCU client found to send message to."
 				# transcript sent to a participant who is not in the call anymore
+				return True
+			if message.get("error", {}).get("code") == "already_joined":
+				# the session is still joined to the room, e.g. after a short
+				# resume; the membership is intact, so nothing to tear down
 				return True
 
 			# only close if the error is not recoverable

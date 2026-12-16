@@ -314,6 +314,100 @@ async def test_screen_share_candidates_ignored():
     add_candidate.assert_not_awaited()
 
 
+async def test_short_resume_does_not_rejoin_or_close_room(monkeypatch):
+    connections = []
+    room_joins_after_resume = []
+    resumed = asyncio.Event()
+
+    async def hpb(socket):
+        connections.append(socket)
+        conn_no = len(connections)
+        await socket.send(json.dumps({"type": "welcome", "welcome": {}}))
+        async for raw in socket:
+            message = json.loads(raw)
+            if message["type"] == "hello":
+                if "resumeid" in message["hello"]:
+                    # Short resume: HPB keeps the room membership for the session.
+                    await socket.send(
+                        json.dumps({"type": "hello", "hello": {"sessionid": "bot2"}})
+                    )
+                    resumed.set()
+                else:
+                    await socket.send(
+                        json.dumps(
+                            {"type": "hello", "hello": {"sessionid": "bot", "resumeid": "resume"}}
+                        )
+                    )
+            elif message["type"] == "room":
+                if conn_no == 1:
+                    # Drop the connection after the initial join to force a resume.
+                    await socket.close()
+                else:
+                    room_joins_after_resume.append(message)
+                    await socket.send(
+                        json.dumps(
+                            {
+                                "type": "error",
+                                "error": {
+                                    "code": "already_joined",
+                                    "message": "Already joined this room.",
+                                },
+                            }
+                        )
+                    )
+
+    nc = SimpleNamespace(
+        ocs=AsyncMock(return_value={"absolute_url": "http://cloud.test"}),
+        app_cfg=SimpleNamespace(endpoint="http://cloud.test"),
+    )
+    monkeypatch.setattr(transport, "AsyncNextcloudApp", lambda: nc)
+    async with serve(hpb, "127.0.0.1", 0) as server:
+        port = server.sockets[0].getsockname()[1]
+        settings = HPBSettings(
+            server=f"ws://127.0.0.1:{port}/spreed", stunservers=[], turnservers=[],
+            secret="test-hpb",
+        )
+        client = transport.SpreedClient("room", settings, "en", None)
+        try:
+            assert await client.connect() == SigConnectResult.SUCCESS
+            await asyncio.wait_for(resumed.wait(), 5)
+            # Give the client time to (wrongly) re-join or tear down.
+            await asyncio.sleep(0.3)
+            assert not room_joins_after_resume
+            assert client._close_task is None
+            assert not client.defunct.is_set()
+            assert len(connections) == 2
+        finally:
+            await client.close()
+
+
+async def test_already_joined_error_is_not_fatal():
+    settings = HPBSettings(server="ws://example.test/spreed", stunservers=[], turnservers=[])
+    client = transport.SpreedClient("room", settings, "en", None)
+    client.sessionid = "captions"
+    client.close = AsyncMock()
+    client.remove_target_hpb_sid = AsyncMock()
+    events = iter(
+        [
+            {
+                "type": "error",
+                "error": {"code": "already_joined", "message": "Already joined this room."},
+            },
+            _call_ended_update(),
+        ]
+    )
+
+    async def recv():
+        return next(events)
+
+    client.receive = recv
+    await asyncio.wait_for(client.signalling_monitor(), 1)
+    await client._close_task
+    # The error must not stop the monitor: the update after it is still processed.
+    client.remove_target_hpb_sid.assert_awaited()
+    client.close.assert_awaited_once()
+
+
 async def test_monitor_stops_when_receive_returns_none():
     settings = HPBSettings(server="ws://example.test/spreed", stunservers=[], turnservers=[])
     client = transport.SpreedClient("room", settings, "en", None)
