@@ -220,6 +220,100 @@ async def test_monitor_survives_unexpected_handler_error(caplog):
     assert any("Error handling signaling message" in record.message for record in caplog.records)
 
 
+def _call_ended_update():
+    """A participants update that makes the monitor close and return."""
+    return {
+        "type": "event",
+        "event": {
+            "target": "participants",
+            "type": "update",
+            "update": {
+                "users": [
+                    {"sessionId": "human", "inCall": 0},
+                    {"sessionId": "captions", "inCall": 1, "internal": True},
+                ]
+            },
+        },
+    }
+
+
+async def test_screen_share_offer_ignored_for_unsubscribed_and_subscribed_peers():
+    settings = HPBSettings(server="ws://example.test/spreed", stunservers=[], turnservers=[])
+    client = transport.SpreedClient("room", settings, "en", None)
+    client.sessionid = "captions"
+    client.close = AsyncMock()
+    client.remove_target_hpb_sid = AsyncMock()
+    client.handle_offer = AsyncMock()
+    client.peer_connections["human"] = SimpleNamespace(
+        pc=SimpleNamespace(connectionState="connected")
+    )
+
+    def screen_offer(sender):
+        return {
+            "type": "message",
+            "message": {
+                "sender": {"sessionid": sender},
+                "data": {
+                    "type": "offer",
+                    "roomType": "screen",
+                    "payload": {"sdp": "v=0\r\nm=video 9 UDP/TLS/RTP/SAVPF 96\r\n"},
+                },
+            },
+        }
+
+    events = iter([screen_offer("stranger"), screen_offer("human"), _call_ended_update()])
+
+    async def recv():
+        return next(events)
+
+    client.receive = recv
+    await asyncio.wait_for(client.signalling_monitor(), 1)
+    await client._close_task
+    client.handle_offer.assert_not_awaited()
+
+
+async def test_screen_share_candidates_ignored():
+    settings = HPBSettings(server="ws://example.test/spreed", stunservers=[], turnservers=[])
+    client = transport.SpreedClient("room", settings, "en", None)
+    client.sessionid = "captions"
+    client.close = AsyncMock()
+    client.remove_target_hpb_sid = AsyncMock()
+    add_candidate = AsyncMock()
+    client.peer_connections["human"] = SimpleNamespace(
+        pc=SimpleNamespace(connectionState="connected", addIceCandidate=add_candidate)
+    )
+    events = iter(
+        [
+            {
+                "type": "message",
+                "message": {
+                    "sender": {"sessionid": "human"},
+                    "data": {
+                        "type": "candidate",
+                        "roomType": "screen",
+                        "payload": {
+                            "candidate": {
+                                "candidate": "candidate:1 1 UDP 2122252543 192.168.1.1 54321 typ host",
+                                "sdpMid": "0",
+                                "sdpMLineIndex": 0,
+                            }
+                        },
+                    },
+                },
+            },
+            _call_ended_update(),
+        ]
+    )
+
+    async def recv():
+        return next(events)
+
+    client.receive = recv
+    await asyncio.wait_for(client.signalling_monitor(), 1)
+    await client._close_task
+    add_candidate.assert_not_awaited()
+
+
 async def test_monitor_stops_when_receive_returns_none():
     settings = HPBSettings(server="ws://example.test/spreed", stunservers=[], turnservers=[])
     client = transport.SpreedClient("room", settings, "en", None)

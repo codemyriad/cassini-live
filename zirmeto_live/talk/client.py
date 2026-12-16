@@ -1323,6 +1323,15 @@ class SpreedClient:
 					return False
 
 		if message["type"] == "message" and message["message"]["data"]["type"] == "offer":
+			# Only "video" offers carry the audio we caption. HPB pushes
+			# unsolicited "screen" offers to every participant on a screen share.
+			if message["message"]["data"].get("roomType", "video") != "video":
+				LOGGER.debug("Ignoring offer for non-video room type", extra={
+					"recv_message": message,
+					"room_token": self.room_token,
+					"tag": "offer",
+				})
+				return True
 			LOGGER.debug("Received offer message", extra={
 				"recv_message": message,
 				"room_token": self.room_token,
@@ -1332,6 +1341,13 @@ class SpreedClient:
 			return True
 
 		if message["type"] == "message" and message["message"]["data"]["type"] == "candidate":
+			if message["message"]["data"].get("roomType", "video") != "video":
+				LOGGER.debug("Ignoring candidate for non-video room type", extra={
+					"recv_message": message,
+					"room_token": self.room_token,
+					"tag": "candidate",
+				})
+				return True
 			LOGGER.debug("Received candidate message", extra={
 				"recv_message": message,
 				"peer_session_id": message["message"]["sender"]["sessionid"],
