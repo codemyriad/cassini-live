@@ -65,7 +65,7 @@ async function squeeze(code) {
 const panelBundle = await bundle('src/main.js')
 const loaderBundle = await bundle('src/loader.js')
 
-const banner = `/* Zirmeto Live transcript panel v${pkg.version} — https://github.com/codemyriad/zirmeto-live */\n`
+const banner = `/* Zirmeto Live transcript panel v${pkg.version} — https://github.com/codemyriad/zirmeto-nc-live */\n`
 const panelJs = banner + panelBundle
 const inlineBookmarklet = toBookmarklet(await squeeze(panelBundle)) + '\n'
 const loaderBookmarklet = toBookmarklet(await squeeze(loaderBundle)) + '\n'
@@ -73,12 +73,12 @@ const loaderBookmarklet = toBookmarklet(await squeeze(loaderBundle)) + '\n'
 // The home page (the app-menu entry) carries the loader bookmarklet as the address
 // of its "Live transcript" bookmark.
 const homeJs =
-  `/* Zirmeto Live home page v${pkg.version} — https://github.com/codemyriad/zirmeto-live */\n` +
+  `/* Zirmeto Live home page v${pkg.version} — https://github.com/codemyriad/zirmeto-nc-live */\n` +
   (await bundle('src/home/main.js', {
     define: { __ZIRMETO_LIVE_LOADER__: JSON.stringify(loaderBookmarklet.trim()) },
   }))
 
-const diagnosticsBanner = `/* Zirmeto Live diagnostics page v${pkg.version} — https://github.com/codemyriad/zirmeto-live */\n`
+const diagnosticsBanner = `/* Zirmeto Live diagnostics page v${pkg.version} — https://github.com/codemyriad/zirmeto-nc-live */\n`
 const diagnosticsJs = diagnosticsBanner + (await bundle('src/diagnostics/main.js'))
 const diagnosticsHtml = await readFile(join(uiRoot, 'src', 'diagnostics', 'index.html'), 'utf8')
 const diagnosticsCss = await readFile(join(uiRoot, 'src', 'diagnostics', 'app.css'), 'utf8')
