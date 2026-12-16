@@ -1,3 +1,5 @@
+<img src="img/logo.svg" alt="" width="72" height="72">
+
 # Zirmeto Live
 
 > [!NOTE]
