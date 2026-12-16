@@ -6,9 +6,9 @@ import base64
 import numpy as np
 import pytest
 
-from cassini_live.pool import WorkerPool
-from cassini_live.speech import SpeechChunk, SpeechGate
-from cassini_live.transcriber import WhistleTranscriber
+from zirmeto_live.pool import WorkerPool
+from zirmeto_live.speech import SpeechChunk, SpeechGate
+from zirmeto_live.transcriber import WhistleTranscriber
 
 from .test_streaming import FakeWorker
 

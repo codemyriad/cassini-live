@@ -5,7 +5,7 @@ per participant. Zirmeto Live can play those tracks through its own caption
 pipeline and then show, in the transcript panel, what a participant would have
 seen at any moment of that meeting. Two steps, two tools:
 
-1. `python -m cassini_live.replay` turns a recording into a **replay
+1. `python -m zirmeto_live.replay` turns a recording into a **replay
    timeline**: every join, final and partial, stamped with the meeting time at
    which it would have reached the browser.
 2. `npm run replay` (in `ui/`) serves that timeline to the **real panel bundle**
@@ -18,10 +18,10 @@ machine.
 ## 1. Make the timeline
 
 ```sh
-uv run python -m cassini_live.replay ~/cassini-recordings/daily-meeting-2026-03-13--12:29.mkv --list
-uv run python -m cassini_live.replay ~/cassini-recordings/daily-meeting-2026-03-13--12:29.mkv \
+uv run python -m zirmeto_live.replay ~/cassini-recordings/daily-meeting-2026-03-13--12:29.mkv --list
+uv run python -m zirmeto_live.replay ~/cassini-recordings/daily-meeting-2026-03-13--12:29.mkv \
     --from 10:00 --to 12:00 --engine whistle -o standup-whistle.json
-uv run python -m cassini_live.replay ~/cassini-recordings/daily-meeting-2026-03-13--12:29.mkv \
+uv run python -m zirmeto_live.replay ~/cassini-recordings/daily-meeting-2026-03-13--12:29.mkv \
     --from 10:00 --to 12:00 --engine nemotron-multilingual -o standup-nemotron.json
 ```
 
@@ -59,7 +59,7 @@ Engines: Whistle needs `models/whistle.cact` and `models/libneedle3.so`
 
 ```json
 {
-  "format": "cassini-live-replay/1",
+  "format": "zirmeto-live-replay/1",
   "source": { "path": "…mkv", "title": "Weekly standup", "sessionId": "…", "startedAt": "2026-03-13T09:00:00Z" },
   "window": { "fromMs": 600000, "toMs": 720000 },
   "engine": { "id": "whistle", "seats": 2, "language": "en", "speed": 0 },

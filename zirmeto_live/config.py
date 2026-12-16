@@ -84,7 +84,7 @@ def websocket_url(url: str) -> str:
 
 
 def state_dir() -> Path:
-    return Path(os.environ.get("APP_PERSISTENT_STORAGE", "/home/cassini/.local/state"))
+    return Path(os.environ.get("APP_PERSISTENT_STORAGE", "/home/zirmeto/.local/state"))
 
 
 @dataclass(frozen=True)
@@ -98,19 +98,19 @@ class Config:
     def from_env(cls):
         # Capacity always follows the container's CPU limit. Deploy options registered
         # before 0.8.2 may still carry the old setting: it is ignored, whatever its value.
-        if "CASSINI_LIVE_WORKERS" in os.environ:
+        if "ZIRMETO_LIVE_WORKERS" in os.environ:
             LOGGER.info(
-                "CASSINI_LIVE_WORKERS is no longer used; "
+                "ZIRMETO_LIVE_WORKERS is no longer used; "
                 "Zirmeto Live sizes itself from the container's CPU limit"
             )
         workers = catalog.worker_ceiling(catalog.DEFAULT_ENGINE, limits()["effectiveCpus"])
-        weights = os.environ.get("CASSINI_LIVE_WEIGHTS")
+        weights = os.environ.get("ZIRMETO_LIVE_WEIGHTS")
         baked = Path("/opt/whistle/whistle.cact")
         if not weights and baked.is_file():
             weights = str(baked)
         return cls(
             weights,
             workers,
-            os.environ.get("CASSINI_TALK_SIGNALING_INTERNAL_SECRET", ""),
-            os.environ.get("CASSINI_TALK_HPB_URL", ""),
+            os.environ.get("ZIRMETO_TALK_SIGNALING_INTERNAL_SECRET", ""),
+            os.environ.get("ZIRMETO_TALK_HPB_URL", ""),
         )

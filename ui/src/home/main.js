@@ -16,13 +16,13 @@ import { APP_ID, proxyUrl } from '../app-id.js'
 import { viewModel } from './model.js'
 import { STYLES, TEMPLATE } from './template.js'
 
-const DOCS = 'https://github.com/codemyriad/cassini-live/blob/main/docs/install.md'
+const DOCS = 'https://github.com/codemyriad/zirmeto-live/blob/main/docs/install.md'
 const LIMITS_DOCS = `${DOCS}#with-an-existing-deploy-daemon`
-const LIMITATIONS = 'https://github.com/codemyriad/cassini-live/blob/main/docs/known-limitations.md'
-const ISSUES = 'https://github.com/codemyriad/cassini-live/issues'
+const LIMITATIONS = 'https://github.com/codemyriad/zirmeto-live/blob/main/docs/known-limitations.md'
+const ISSUES = 'https://github.com/codemyriad/zirmeto-live/issues'
 const READY_POLL_MS = 15000
 const SETUP_POLL_MS = 4000
-const MOUNT_ID = 'cassini-live-home'
+const MOUNT_ID = 'zirmeto-live-home'
 
 function nextcloudUrl(path) {
   try {
@@ -46,7 +46,7 @@ async function getJson(path) {
     const response = await fetch(proxyUrl(APP_ID, path), {
       credentials: 'same-origin',
       cache: 'no-store',
-      headers: { Accept: 'application/json', 'X-Cassini-Request': '1' },
+      headers: { Accept: 'application/json', 'X-Zirmeto-Request': '1' },
     })
     if (!response.ok) return null
     return await response.json()
@@ -76,7 +76,7 @@ function mount(container) {
   container.replaceChildren(host)
 
   const $ = (id) => root.getElementById(id)
-  const loader = __CASSINI_LIVE_LOADER__
+  const loader = __ZIRMETO_LIVE_LOADER__
 
   $('icon').src = proxyUrl(APP_ID, 'img/app.svg')
   $('open-talk').href = nextcloudUrl('/apps/spreed/')
@@ -203,7 +203,7 @@ function mount(container) {
 function start() {
   const container = document.getElementById('content')
   if (!container || document.getElementById(MOUNT_ID)) return
-  window.__CASSINI_LIVE_HOME__ = mount(container)
+  window.__ZIRMETO_LIVE_HOME__ = mount(container)
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start)

@@ -29,7 +29,7 @@ def file_sha256(path):
 
 
 def download_cache(target):
-    return Path(os.environ.get("CASSINI_BUILD_MODEL_CACHE") or target / ".downloads")
+    return Path(os.environ.get("ZIRMETO_BUILD_MODEL_CACHE") or target / ".downloads")
 
 
 def _download(asset, compressed):
@@ -41,7 +41,7 @@ def _download(asset, compressed):
         return
 
     # The compressed hash is in the immutable URL, so it also identifies the partial.
-    headers = {"Accept-Encoding": "identity", "User-Agent": "cassini-live-build/1.0"}
+    headers = {"Accept-Encoding": "identity", "User-Agent": "zirmeto-live-build/1.0"}
     if done:
         headers["Range"] = f"bytes={done}-"
         headers["If-Range"] = f'"{asset.zst_sha256}"'

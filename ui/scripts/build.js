@@ -1,15 +1,15 @@
 /**
  * Build the panel bundle and both bookmarklet flavours, the home page and the
- * diagnostics page, and stage the files the ExApp serves (cassini_live/static/).
+ * diagnostics page, and stage the files the ExApp serves (zirmeto_live/static/).
  *
  * Outputs:
  *   dist/panel.js                 minified IIFE bundle (also ExApp-served)
  *   dist/bookmarklet-inline.txt   whole bundle as one javascript: URL
  *   dist/bookmarklet-loader.txt   nonce loader as a javascript: URL
  *   dist/diagnostics/{index.html,app.js,app.css}   for the fixture server
- *   ../cassini_live/static/panel/panel.js
- *   ../cassini_live/static/diagnostics/{index.html,app.js,app.css}
- *   dist/home.js and ../cassini_live/static/home/home.js   the app-menu home page
+ *   ../zirmeto_live/static/panel/panel.js
+ *   ../zirmeto_live/static/diagnostics/{index.html,app.js,app.css}
+ *   dist/home.js and ../zirmeto_live/static/home/home.js   the app-menu home page
  *
  * `--check` rebuilds into memory and fails when any committed output is
  * stale, mirroring the waveforms repo's check:bookmarklet gate.
@@ -24,9 +24,9 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const uiRoot = join(here, '..')
 const distDir = join(uiRoot, 'dist')
-const staticPanelDir = join(uiRoot, '..', 'cassini_live', 'static', 'panel')
-const staticDiagnosticsDir = join(uiRoot, '..', 'cassini_live', 'static', 'diagnostics')
-const staticHomeDir = join(uiRoot, '..', 'cassini_live', 'static', 'home')
+const staticPanelDir = join(uiRoot, '..', 'zirmeto_live', 'static', 'panel')
+const staticDiagnosticsDir = join(uiRoot, '..', 'zirmeto_live', 'static', 'diagnostics')
+const staticHomeDir = join(uiRoot, '..', 'zirmeto_live', 'static', 'home')
 const distDiagnosticsDir = join(distDir, 'diagnostics')
 const checkMode = process.argv.includes('--check')
 
@@ -48,7 +48,7 @@ async function bundle(entry, { iife = true, define = {} } = {}) {
     target: ['chrome109', 'firefox115', 'safari16'],
     minify: true,
     legalComments: 'none',
-    define: { __CASSINI_LIVE_UI_VERSION__: JSON.stringify(pkg.version), ...define },
+    define: { __ZIRMETO_LIVE_UI_VERSION__: JSON.stringify(pkg.version), ...define },
   })
   return result.outputFiles[0].text
 }
@@ -65,7 +65,7 @@ async function squeeze(code) {
 const panelBundle = await bundle('src/main.js')
 const loaderBundle = await bundle('src/loader.js')
 
-const banner = `/* Zirmeto Live transcript panel v${pkg.version} — https://github.com/codemyriad/cassini-live */\n`
+const banner = `/* Zirmeto Live transcript panel v${pkg.version} — https://github.com/codemyriad/zirmeto-live */\n`
 const panelJs = banner + panelBundle
 const inlineBookmarklet = toBookmarklet(await squeeze(panelBundle)) + '\n'
 const loaderBookmarklet = toBookmarklet(await squeeze(loaderBundle)) + '\n'
@@ -73,12 +73,12 @@ const loaderBookmarklet = toBookmarklet(await squeeze(loaderBundle)) + '\n'
 // The home page (the app-menu entry) carries the loader bookmarklet as the address
 // of its "Live transcript" bookmark.
 const homeJs =
-  `/* Zirmeto Live home page v${pkg.version} — https://github.com/codemyriad/cassini-live */\n` +
+  `/* Zirmeto Live home page v${pkg.version} — https://github.com/codemyriad/zirmeto-live */\n` +
   (await bundle('src/home/main.js', {
-    define: { __CASSINI_LIVE_LOADER__: JSON.stringify(loaderBookmarklet.trim()) },
+    define: { __ZIRMETO_LIVE_LOADER__: JSON.stringify(loaderBookmarklet.trim()) },
   }))
 
-const diagnosticsBanner = `/* Zirmeto Live diagnostics page v${pkg.version} — https://github.com/codemyriad/cassini-live */\n`
+const diagnosticsBanner = `/* Zirmeto Live diagnostics page v${pkg.version} — https://github.com/codemyriad/zirmeto-live */\n`
 const diagnosticsJs = diagnosticsBanner + (await bundle('src/diagnostics/main.js'))
 const diagnosticsHtml = await readFile(join(uiRoot, 'src', 'diagnostics', 'index.html'), 'utf8')
 const diagnosticsCss = await readFile(join(uiRoot, 'src', 'diagnostics', 'app.css'), 'utf8')

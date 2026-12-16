@@ -8,17 +8,17 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from cassini_live import capacity, catalog, eligibility, transcriber
-from cassini_live.capacity import CapacityAssessment
-from cassini_live.config import Config
-from cassini_live.engine_switch import EngineManager, SwitchRefused
-from cassini_live.model_store import ModelError, ModelState, Progress
-from cassini_live.recovery import RecoveryPolicy
-from cassini_live.resources import MIB
-from cassini_live.safety import SafetyController
-from cassini_live.settings import EngineSettings, SettingsStore
 from tests.fakes_engine import FakeBackend
 from tests.test_safety import SAFE
+from zirmeto_live import capacity, catalog, eligibility, transcriber
+from zirmeto_live.capacity import CapacityAssessment
+from zirmeto_live.config import Config
+from zirmeto_live.engine_switch import EngineManager, SwitchRefused
+from zirmeto_live.model_store import ModelError, ModelState, Progress
+from zirmeto_live.recovery import RecoveryPolicy
+from zirmeto_live.resources import MIB
+from zirmeto_live.safety import SafetyController
+from zirmeto_live.settings import EngineSettings, SettingsStore
 
 DATA = {**SAFE, "memoryLimitBytes": 3072 * MIB}
 
@@ -228,7 +228,7 @@ async def test_corrupt_download_fails_verification(h):
 
 
 async def test_refused_load_rolls_back(h):
-    from cassini_live.pool import CapacityError
+    from zirmeto_live.pool import CapacityError
 
     refused = CapacityError("Not enough memory to load Nemotron English")
     h.start_errors["nemotron-en"] = refused
@@ -699,7 +699,7 @@ async def test_restore_clears_a_07x_capacity_verdict(tmp_path, monkeypatch):
 
 
 def test_the_load_bound_is_the_engine_start_timeout_plus_room_teardown(tmp_path, monkeypatch):
-    from cassini_live.engine_switch import STOP_ROOMS_S, _failure_code
+    from zirmeto_live.engine_switch import STOP_ROOMS_S, _failure_code
 
     h = make(tmp_path, monkeypatch)
     h.manager.check_timeout = None

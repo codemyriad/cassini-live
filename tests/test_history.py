@@ -4,8 +4,8 @@ import asyncio
 
 from fastapi.testclient import TestClient
 
-from cassini_live.talk.client import HISTORY_MAX, SpreedClient
-from cassini_live.talk.types import HPBSettings, Target, Transcript
+from zirmeto_live.talk.client import HISTORY_MAX, SpreedClient
+from zirmeto_live.talk.types import HPBSettings, Target, Transcript
 
 
 def make_client():
@@ -192,11 +192,11 @@ class FakeNc:
 
 
 def build_history_app(*, client_for=None, member=True):
-    from cassini_live.app import create_app
-    from cassini_live.config import Config
-    from cassini_live.pool import WorkerPool
-    from cassini_live.service import CaptionService
     from tests.test_streaming import FakeWorker  # noqa: F401 (import side effects as elsewhere)
+    from zirmeto_live.app import create_app
+    from zirmeto_live.config import Config
+    from zirmeto_live.pool import WorkerPool
+    from zirmeto_live.service import CaptionService
 
     CALLS["set_user"] = 0
     config = Config(None, 2, "secret", "")

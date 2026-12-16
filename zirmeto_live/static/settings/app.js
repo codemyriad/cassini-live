@@ -247,7 +247,7 @@
   /* ---------- network ---------- */
 
   function request(method, path, body) {
-    var headers = { "Accept": "application/json", "X-Cassini-Request": "1" };
+    var headers = { "Accept": "application/json", "X-Zirmeto-Request": "1" };
     if (body) { headers["Content-Type"] = "application/json"; }
     var options = {
       method: method,
@@ -1345,7 +1345,7 @@
     show($("talk-missing"), !talk.secretConfigured && !talk.unreadable);
     show($("talk-unreadable"), !!talk.unreadable);
     setText($("talk-unreadable-text"), talk.unreadable
-      ? "Zirmeto Live could not read its saved Talk connection (cassini-live-talk.json on " +
+      ? "Zirmeto Live could not read its saved Talk connection (zirmeto-live-talk.json on " +
         "its persistent volume). Restore the file from a backup, or remove it to enter " +
         "the values again." : "");
 

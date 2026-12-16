@@ -11,8 +11,8 @@ def app_environment(monkeypatch):
         "APP_SECRET": "test-exapp-secret",
         "NEXTCLOUD_URL": "http://cloud.test",
         "AA_VERSION": "32.0.0",
-        "CASSINI_TALK_SIGNALING_INTERNAL_SECRET": "test-hpb",
-        "CASSINI_CAPACITY_CHECK": "0",
+        "ZIRMETO_TALK_SIGNALING_INTERNAL_SECRET": "test-hpb",
+        "ZIRMETO_CAPACITY_CHECK": "0",
     }.items():
         monkeypatch.setenv(key, value)
 

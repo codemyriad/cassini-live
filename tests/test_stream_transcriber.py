@@ -5,13 +5,13 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from cassini_live import catalog, transcriber
-from cassini_live.engines.shared import EngineStreamError, LateReply, SharedEngine
-from cassini_live.load import THRESHOLDS, LoadGovernor, Thresholds
-from cassini_live.speech import SpeechChunk, SpeechGate
-from cassini_live.transcriber import PAUSED_NOTICE, StreamTranscriber
 from tests.fakes_engine import CHUNK, FakeBackend, FakeHostProcess
 from tests.test_streaming import AlwaysSpeech, AudioSource
+from zirmeto_live import catalog, transcriber
+from zirmeto_live.engines.shared import EngineStreamError, LateReply, SharedEngine
+from zirmeto_live.load import THRESHOLDS, LoadGovernor, Thresholds
+from zirmeto_live.speech import SpeechChunk, SpeechGate
+from zirmeto_live.transcriber import PAUSED_NOTICE, StreamTranscriber
 
 SPEECH = np.full(CHUNK, 0.1, dtype="<f4")
 
@@ -496,7 +496,7 @@ async def test_a_closed_track_gives_its_seat_back():
 
 
 async def test_a_shed_speaker_ends_its_segment_keeps_its_stream_and_resumes(monkeypatch):
-    from cassini_live.transcriber import AdmissionRefused
+    from zirmeto_live.transcriber import AdmissionRefused
 
     fake = await backend()
     gov = governed(fake, monkeypatch, ceiling=3)
@@ -601,7 +601,7 @@ async def test_drops_while_paused_are_not_capacity_waits(monkeypatch):
 
 async def test_refused_speakers_are_admitted_first_come_first_served(monkeypatch):
     # Review 0.8.0: a 0.25 s re-poll let a newcomer overtake an earlier waiter.
-    from cassini_live.transcriber import AdmissionRefused
+    from zirmeto_live.transcriber import AdmissionRefused
 
     fake = await backend(size=3)
     gov = governed(fake, monkeypatch, ceiling=1)

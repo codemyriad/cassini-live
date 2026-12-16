@@ -91,13 +91,13 @@ def create_app(
     storage = state_dir()
     if service is None:
         # The HPB secret and URL: deploy options first, then the settings page's file.
-        talk_file = storage / "cassini-live-talk.json" if production else None
+        talk_file = storage / "zirmeto-live-talk.json" if production else None
         talk = TalkSetup.from_config(config, talk_file)
         service = CaptionService(config, talk=talk)
     assessment = CapacityAssessment(pool)
     safety = safety_factory(pool, assessment, service)
     if safety_factory is SafetyController:
-        safety.journal = RecoveryJournal(storage / "cassini-live-recovery.json")
+        safety.journal = RecoveryJournal(storage / "zirmeto-live-recovery.json")
     service.admission = safety
     manager = EngineManager(
         safety,
@@ -106,7 +106,7 @@ def create_app(
         ModelStore(
             storage / "models" if production else None, calls_active=lambda: bool(safety.tracks)
         ),
-        SettingsStore(storage / "cassini-live-settings.json" if production else None),
+        SettingsStore(storage / "zirmeto-live-settings.json" if production else None),
         probe=NetworkProbe() if production else None,
     )
     sync = None

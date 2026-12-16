@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from cassini_live.settings import EngineSettings, SettingsStore
+from zirmeto_live.settings import EngineSettings, SettingsStore
 
 
 def test_round_trip_is_atomic(tmp_path):

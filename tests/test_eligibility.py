@@ -4,9 +4,9 @@ import urllib.error
 
 import pytest
 
-from cassini_live import catalog, eligibility
-from cassini_live.eligibility import HostFacts, NetworkProbe, assess, host_facts
-from cassini_live.model_store import ModelState
+from zirmeto_live import catalog, eligibility
+from zirmeto_live.eligibility import HostFacts, NetworkProbe, assess, host_facts
+from zirmeto_live.model_store import ModelState
 
 GIB = 1024**3
 ABSENT = ModelState("nemotron-en", "absent", None)

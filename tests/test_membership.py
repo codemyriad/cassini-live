@@ -2,7 +2,7 @@
 
 import asyncio
 
-from cassini_live.membership import PolledMembership, RoomMembership
+from zirmeto_live.membership import PolledMembership, RoomMembership
 
 
 def talk(members, asked):

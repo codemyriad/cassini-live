@@ -63,7 +63,7 @@ def _download(archive: Archive, destination: Path) -> None:
             return
     if destination.exists():
         destination.unlink()
-    headers = {"Accept-Encoding": "identity", "User-Agent": "cassini-live-build/1.0"}
+    headers = {"Accept-Encoding": "identity", "User-Agent": "zirmeto-live-build/1.0"}
     url = f"{RELEASE_URL}/{archive.name}"
     digest = hashlib.sha256()
     done = 0

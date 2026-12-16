@@ -3,15 +3,15 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from cassini_live import appapi
 from tests.test_app import make_app
+from zirmeto_live import appapi
 
 
 def test_reads_the_registered_app_id():
     assert appapi.app_id_from_env({"APP_ID": "zirmeto_live"}) == "zirmeto_live"
 
 
-@pytest.mark.parametrize("environ", [{}, {"APP_ID": ""}, {"APP_ID": "Cassini"},
+@pytest.mark.parametrize("environ", [{}, {"APP_ID": ""}, {"APP_ID": "Zirmeto"},
                                      {"APP_ID": "a/b"}, {"APP_ID": "1app"}])
 def test_refuses_a_missing_or_invalid_app_id(environ):
     with pytest.raises(RuntimeError):

@@ -10,8 +10,8 @@ from types import SimpleNamespace
 
 from nc_py_api import AsyncNextcloudApp
 
-from cassini_live import nc_client as module
-from cassini_live.nc_client import close_client, nc_client
+from zirmeto_live import nc_client as module
+from zirmeto_live.nc_client import close_client, nc_client
 
 
 class Adapter:

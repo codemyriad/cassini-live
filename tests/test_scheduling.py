@@ -2,8 +2,8 @@ import asyncio
 
 import pytest
 
-from cassini_live.pool import CapacityError, WorkerPool
 from tests.test_streaming import FakeWorker
+from zirmeto_live.pool import CapacityError, WorkerPool
 
 
 async def test_fifo_handoff_cannot_be_stolen_by_previous_speaker():

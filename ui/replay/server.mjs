@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Replay viewer: the real transcript panel on a fake Talk call page, driven by a
- * replay timeline that `python -m cassini_live.replay` made from an archived
- * meeting recording. Scrub to any moment of the meeting and see what Cassini
+ * replay timeline that `python -m zirmeto_live.replay` made from an archived
+ * meeting recording. Scrub to any moment of the meeting and see what Zirmeto
  * Live would have shown then.
  *
  *   npm run replay -- path/to/meeting.replay.json [--port 4318] [--as <participant>]
@@ -32,8 +32,8 @@ const PARTIAL_TTL_MS = 15000
 
 export function loadReplay(json) {
   const body = typeof json === 'string' ? JSON.parse(json) : json
-  if (body.format !== 'cassini-live-replay/1') {
-    throw new Error(`not a cassini-live replay timeline: format ${body.format}`)
+  if (body.format !== 'zirmeto-live-replay/1') {
+    throw new Error(`not a zirmeto-live replay timeline: format ${body.format}`)
   }
   const participants = body.participants || []
   const byId = new Map(participants.map((p) => [p.sid, p]))
@@ -249,7 +249,7 @@ export async function startReplayServer({ replay, port = 4318, host = '127.0.0.1
         try {
           // Filled in as the ExApp does when it serves the bundle (panel_page.py).
           const body = (await readFile(join(distDir, 'panel.js'), 'utf8'))
-            .replaceAll('__CASSINI_LIVE_APP_ID__', APP_ID)
+            .replaceAll('__ZIRMETO_LIVE_APP_ID__', APP_ID)
           res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store' })
           return res.end(body)
         } catch {

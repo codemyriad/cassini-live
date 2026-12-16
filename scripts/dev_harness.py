@@ -18,7 +18,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-LABEL = "io.codemyriad.cassini-live.dev-harness"
+LABEL = "io.codemyriad.zirmeto-live.dev-harness"
 # Every deployment option has both a flag and LIVE_DEV_<UPPER_SNAKE_CASE> env var.
 DEFAULTS = {
     "nextcloud-container": "spreedtest-nextcloud-1",
@@ -31,13 +31,13 @@ DEFAULTS = {
     "admin-user": "admin",
     "admin-password": "admin",
     "container": "nc_app_zirmeto_live",
-    "daemon": "cassini_live_dev",
-    "image": "cassini-live:dev",
+    "daemon": "zirmeto_live_dev",
+    "image": "zirmeto-live:dev",
     "aa-version": "5.0.0",
     "cpus": "4",
     "memory": "2g",
     "pids-limit": "128",
-    "volume": "cassini_live_dev_data",
+    "volume": "zirmeto_live_dev_data",
     "timeout": "180",
     "build-timeout": "3600",
     "app-secret": None,
@@ -51,10 +51,10 @@ import asyncio
 import json
 from nc_py_api import AsyncNextcloudApp
 from websockets.asyncio.client import connect
-from cassini_live.config import Config
-from cassini_live.service import CaptionService
-from cassini_live.talk.client import SpreedClient
-from cassini_live.talk.utils import get_ssl_context
+from zirmeto_live.config import Config
+from zirmeto_live.service import CaptionService
+from zirmeto_live.talk.client import SpreedClient
+from zirmeto_live.talk.utils import get_ssl_context
 
 async def check():
     service = CaptionService(Config.from_env())
@@ -267,8 +267,8 @@ class Harness:
             "APP_HOST": "0.0.0.0", "APP_PORT": "8080", "APP_ID": self.app["appid"],
             "APP_VERSION": self.app["version"], "APP_SECRET": secret, "AA_VERSION": cfg.aa_version,
             "NEXTCLOUD_URL": cfg.nextcloud_url, "APP_PERSISTENT_STORAGE": "/state",
-            "CASSINI_TALK_SIGNALING_INTERNAL_SECRET": cfg.hpb_secret,
-            "CASSINI_TALK_HPB_URL": cfg.hpb_url,
+            "ZIRMETO_TALK_SIGNALING_INTERNAL_SECRET": cfg.hpb_secret,
+            "ZIRMETO_TALK_HPB_URL": cfg.hpb_url,
         }
         args = ["run", "-d", "--name", cfg.container, "--network", cfg.network,
                 "--label", f"{LABEL}={self.owner}", "--cpus", str(cfg.cpus),
@@ -294,7 +294,7 @@ class Harness:
                         "port": 8080, "protocol": "http", "system_app": 0}
         self.occ("app_api:app:register", self.app["appid"], cfg.daemon,
                  "--json-info", json.dumps(registration), "--force-scopes", "--wait-finish")
-        self.docker("exec", cfg.container, "python", "-m", "cassini_live.capacity",
+        self.docker("exec", cfg.container, "python", "-m", "zirmeto_live.capacity",
                     "--installed", "--wait", str(cfg.timeout), timeout=cfg.timeout + 15)
         self.docker("exec", "-i", cfg.container, "python", "-", input=HPB_PROBE)
         prefix = "/index.php/apps/app_api/proxy/" + self.app["appid"]

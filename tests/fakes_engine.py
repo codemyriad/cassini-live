@@ -10,9 +10,9 @@ from contextlib import suppress
 
 import numpy as np
 
-from cassini_live import catalog, engine_host
-from cassini_live.load import LagMeter
-from cassini_live.pool import CapacityError
+from zirmeto_live import catalog, engine_host
+from zirmeto_live.load import LagMeter
+from zirmeto_live.pool import CapacityError
 
 CHUNK = 8960  # 0.56 s at 16 kHz
 
@@ -144,9 +144,9 @@ class FakeHostProcess:
         self._in = queue.Queue()
         args = dict(zip(argv[3::2], argv[4::2], strict=True))
         engine = args["--engine"]
-        is_cohere = argv[2] == "cassini_live.cohere_host"
+        is_cohere = argv[2] == "zirmeto_live.cohere_host"
         if is_cohere:
-            from cassini_live import cohere_host
+            from zirmeto_live import cohere_host
 
             if not self._custom_recognizer:
 
@@ -359,7 +359,7 @@ class FakeBackend:
         self.leased.clear()
 
     async def acquire_slot(self, timeout=2):
-        from cassini_live.engines.shared import Slot
+        from zirmeto_live.engines.shared import Slot
 
         if self.closed:
             raise CapacityError("Caption service is stopping")
@@ -383,7 +383,7 @@ class FakeBackend:
         return stream
 
     def transcriber(self, session_id, language, transcript_queue, *hooks):
-        from cassini_live.transcriber import StreamTranscriber
+        from zirmeto_live.transcriber import StreamTranscriber
 
         return StreamTranscriber(session_id, language, transcript_queue, *hooks, pool=self)
 

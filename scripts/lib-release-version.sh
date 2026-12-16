@@ -10,8 +10,8 @@
 # they agree), so rv_write_release_version rewrites all of them in lockstep:
 #   appinfo/info.xml       <version> + <image-tag>  (App Store manifest)
 #   pyproject.toml         [project] version
-#   cassini_live/__init__.py  __version__
-#   uv.lock                the cassini-live package's version (PEP 440 form)
+#   zirmeto_live/__init__.py  __version__
+#   uv.lock                the zirmeto-live package's version (PEP 440 form)
 #
 # Version grammar is stricter than the App Store info.xsd `semver` type on
 # purpose: the ladder only recognizes stable X.Y.Z and alpha/beta/rc
@@ -282,7 +282,7 @@ rv_pep440() {
 # under <root> (test fixtures may carry only some of them).
 rv_release_files() {
   local root="$1" f
-  for f in appinfo/info.xml pyproject.toml cassini_live/__init__.py uv.lock; do
+  for f in appinfo/info.xml pyproject.toml zirmeto_live/__init__.py uv.lock; do
     [[ -f "$root/$f" ]] && printf '%s\n' "$root/$f"
   done
   return 0
@@ -315,9 +315,9 @@ rv_write_release_version() {
     echo "error: pyproject.toml does not carry version \"$current\" (appinfo/info.xml); fix it before bumping" >&2
     return 1
   fi
-  if [[ -f "$root/cassini_live/__init__.py" ]] \
-     && ! grep -qxF "__version__ = \"$current\"" "$root/cassini_live/__init__.py"; then
-    echo "error: cassini_live/__init__.py does not carry __version__ \"$current\"; fix it before bumping" >&2
+  if [[ -f "$root/zirmeto_live/__init__.py" ]] \
+     && ! grep -qxF "__version__ = \"$current\"" "$root/zirmeto_live/__init__.py"; then
+    echo "error: zirmeto_live/__init__.py does not carry __version__ \"$current\"; fix it before bumping" >&2
     return 1
   fi
   rv_write_version "$root/appinfo/info.xml" "$new" || return 1
@@ -326,15 +326,15 @@ rv_write_release_version() {
     _rv_sub_once "$root/pyproject.toml" \
       "0,/^version = \".*\"\$/s//version = \"$new\"/" "version = \"$new\"" || return 1
   fi
-  if [[ -f "$root/cassini_live/__init__.py" ]]; then
-    _rv_sub_once "$root/cassini_live/__init__.py" \
+  if [[ -f "$root/zirmeto_live/__init__.py" ]]; then
+    _rv_sub_once "$root/zirmeto_live/__init__.py" \
       "s/^__version__ = \".*\"\$/__version__ = \"$new\"/" "__version__ = \"$new\"" || return 1
   fi
   if [[ -f "$root/uv.lock" ]]; then
-    # Only the line right after cassini-live's own `name =`; dependencies keep theirs.
-    sed -i -e "/^name = \"cassini-live\"\$/{n;s/^version = \".*\"\$/version = \"$pep\"/}" "$root/uv.lock"
-    if ! grep -A1 -xF 'name = "cassini-live"' "$root/uv.lock" | grep -qxF "version = \"$pep\""; then
-      echo "error: could not set cassini-live's version to $pep in uv.lock" >&2
+    # Only the line right after zirmeto-live's own `name =`; dependencies keep theirs.
+    sed -i -e "/^name = \"zirmeto-live\"\$/{n;s/^version = \".*\"\$/version = \"$pep\"/}" "$root/uv.lock"
+    if ! grep -A1 -xF 'name = "zirmeto-live"' "$root/uv.lock" | grep -qxF "version = \"$pep\""; then
+      echo "error: could not set zirmeto-live's version to $pep in uv.lock" >&2
       return 1
     fi
   fi

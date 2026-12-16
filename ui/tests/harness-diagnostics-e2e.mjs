@@ -19,8 +19,8 @@
 //     php occ user:add --password-from-env --group admin auditor   # once
 //   URL=$(./bin/cassini dev room create --name 'Diagnostics e2e' | tail -1 | sed 's/127.0.0.1/localhost/')
 //   docker run --rm --network host \
-//     -v "$PWD/cassini-live/ui:/ui" \
-//     -v "$PWD/cassini-live/tests/assets/jfk.wav:/media/jfk.wav:ro" \
+//     -v "$PWD/zirmeto-live/ui:/ui" \
+//     -v "$PWD/zirmeto-live/tests/assets/jfk.wav:/media/jfk.wav:ro" \
 //     -v "$PWD/.e2e-out:/out" \
 //     -e NC_URL=http://localhost:28080 -e CALL_URL="$URL" \
 //     -w /ui mcr.microsoft.com/playwright:v1.64.1-noble node tests/harness-diagnostics-e2e.mjs

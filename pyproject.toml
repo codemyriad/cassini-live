@@ -1,5 +1,5 @@
 [project]
-name = "cassini-live"
+name = "zirmeto-live"
 version = "0.11.6"
 description = "Local live captions for Nextcloud Talk"
 requires-python = ">=3.12,<3.14"
@@ -32,7 +32,7 @@ markers = ["integration: requires real Whistle weights or a Nemotron model direc
 [tool.ruff]
 target-version = "py312"
 line-length = 100
-extend-exclude = ["cassini_live/talk/client.py", "cassini_live/talk/types.py", "cassini_live/talk/constants.py", "cassini_live/talk/audio_stream.py"]
+extend-exclude = ["zirmeto_live/talk/client.py", "zirmeto_live/talk/types.py", "zirmeto_live/talk/constants.py", "zirmeto_live/talk/audio_stream.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]

@@ -16,8 +16,8 @@
 //
 //   URL=$(./bin/cassini dev room create --name 'Gap e2e' | tail -1 | sed 's/127.0.0.1/localhost/')
 //   docker run --rm --network host \
-//     -v "$PWD/cassini-live/ui:/ui" \
-//     -v "$PWD/cassini-live/tests/assets/jfk.wav:/media/jfk.wav:ro" \
+//     -v "$PWD/zirmeto-live/ui:/ui" \
+//     -v "$PWD/zirmeto-live/tests/assets/jfk.wav:/media/jfk.wav:ro" \
 //     -v "$PWD/.e2e-out:/out" \
 //     -e NC_URL=http://localhost:28080 -e CALL_URL="$URL" \
 //     -w /ui mcr.microsoft.com/playwright:v1.64.1-noble node tests/harness-e2e.mjs
@@ -82,7 +82,7 @@ const enableCaptions = (page) =>
 
 const readView = (page) =>
   page.evaluate(() => {
-    const host = document.getElementById('cassini-live-tabpanel')?.querySelector('div')
+    const host = document.getElementById('zirmeto-live-tabpanel')?.querySelector('div')
     const shadow = host?.shadowRoot
     if (!shadow) return { items: [], markers: [] }
     const items = [...shadow.querySelectorAll('.marker, .block')].map((n) =>
@@ -133,12 +133,12 @@ try {
   // admin only clicks the bookmarklet; it must auto-enable captions itself
   // The ExApp fills in its app id when it serves the bookmarklets (panel_page.py); this
   // reads the built one, so it fills in the id the harness registered.
-  const appId = process.env.CASSINI_LIVE_APP_ID || 'zirmeto_live'
+  const appId = process.env.ZIRMETO_LIVE_APP_ID || 'zirmeto_live'
   const code = decodeURIComponent((await readFile('/ui/dist/bookmarklet-inline.txt', 'utf8')).trim().slice('javascript:'.length))
-    .replaceAll('__CASSINI_LIVE_APP_ID__', appId)
+    .replaceAll('__ZIRMETO_LIVE_APP_ID__', appId)
   await vpage.evaluate(code)
-  await vpage.waitForSelector('#cassini-live-tab', { timeout: 10000 })
-  await vpage.locator('#cassini-live-tabpanel .block').first().waitFor({ timeout: 30000 })
+  await vpage.waitForSelector('#zirmeto-live-tab', { timeout: 10000 })
+  await vpage.locator('#zirmeto-live-tabpanel .block').first().waitFor({ timeout: 30000 })
   await vpage.waitForTimeout(10000) // let the auto-enabled HPB feed + a poll land
   const view = await readView(vpage)
   await shot('01-gap')
@@ -147,7 +147,7 @@ try {
   log('SPEAKERS:', JSON.stringify([...new Set(view.items.filter((i) => i.kind === 'block').map((i) => i.speaker))]))
 
   const nativeHidden = await vpage.evaluate(() => {
-    const n = document.querySelector('.transcript:not(#cassini-live-tabpanel .transcript)')
+    const n = document.querySelector('.transcript:not(#zirmeto-live-tabpanel .transcript)')
     return !n || getComputedStyle(n).display === 'none'
   })
   log('native overlay hidden:', nativeHidden)

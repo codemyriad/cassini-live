@@ -4,8 +4,8 @@ import time
 import weakref
 from types import SimpleNamespace
 
-from cassini_live.diagnostic_history import history_column
-from cassini_live.diagnostics import NAME_BYTES, DiagnosticSampler, clip_name
+from zirmeto_live.diagnostic_history import history_column
+from zirmeto_live.diagnostics import NAME_BYTES, DiagnosticSampler, clip_name
 
 
 def test_history_columns_turn_counters_into_lane_states():
@@ -64,10 +64,10 @@ def test_history_columns_load_nothing_heavy():
         "aiortc",
         "fastapi",
         "nc_py_api",
-        "cassini_live.diagnostics",
+        "zirmeto_live.diagnostics",
     }
     code = (
-        f"import sys, cassini_live.diagnostic_history; print(sorted({heavy!r} & set(sys.modules)))"
+        f"import sys, zirmeto_live.diagnostic_history; print(sorted({heavy!r} & set(sys.modules)))"
     )
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
@@ -75,7 +75,7 @@ def test_history_columns_load_nothing_heavy():
 
 
 def test_one_sample_per_second_over_two_minutes():
-    from cassini_live import diagnostic_history, diagnostics
+    from zirmeto_live import diagnostic_history, diagnostics
 
     assert diagnostics.SAMPLE_S == 1.0
     # A lane lasts as long as the history it is drawn against.
@@ -240,7 +240,7 @@ def test_engaged_speakers_always_have_a_lane():
 
 
 def test_decision_line_names_only_the_owning_room():
-    from cassini_live.load import THRESHOLDS
+    from zirmeto_live.load import THRESHOLDS
 
     sampler = DiagnosticSampler(SimpleNamespace())
 
@@ -360,7 +360,7 @@ SNAPSHOT = {
 def sampling_service():
     """A ready service with two rooms: the owner's, with one speaker holding a slot, and
     another with an open microphone."""
-    from cassini_live.load import LoadGovernor
+    from zirmeto_live.load import LoadGovernor
 
     worker, speaking = object(), Mic()
     speaking.worker = worker

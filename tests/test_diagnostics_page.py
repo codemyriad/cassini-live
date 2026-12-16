@@ -8,12 +8,12 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from cassini_live import __version__, diagnostics_page
-from cassini_live.diagnostic_history import COLUMNS
-from cassini_live.load import LoadGovernor
 from tests.test_diagnostic_feed import Room, quiet
 from tests.test_diagnostics import widest
 from tests.test_settings_page import CACHED, Hygiene, assert_secure, error
+from zirmeto_live import __version__, diagnostics_page
+from zirmeto_live.diagnostic_history import COLUMNS
+from zirmeto_live.load import LoadGovernor
 
 FEED = "/diagnostics/api/feed"
 PAGE = "/diagnostics/"
@@ -54,10 +54,10 @@ def participants(token):
 
 def build_app(monkeypatch, *, member, rooms, on_ask=None):
     """`member`: whether the administrator is in every room, or the tokens of those they are in."""
-    from cassini_live.app import create_app
-    from cassini_live.config import Config
-    from cassini_live.pool import WorkerPool
-    from cassini_live.service import CaptionService
+    from zirmeto_live.app import create_app
+    from zirmeto_live.config import Config
+    from zirmeto_live.pool import WorkerPool
+    from zirmeto_live.service import CaptionService
 
     asked = []
 

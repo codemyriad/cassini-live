@@ -202,7 +202,7 @@ main() {
   rv_write_release_version "$root" "$target" || die "failed to update the version files"
 
   local notes_dir="$root/build/release" notes_file
-  notes_file="$notes_dir/cassini-live-$target-notes.md"
+  notes_file="$notes_dir/zirmeto-live-$target-notes.md"
   mkdir -p "$notes_dir"
 
   local staged=()

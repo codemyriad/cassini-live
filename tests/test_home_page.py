@@ -5,9 +5,9 @@ from unittest.mock import AsyncMock
 from fastapi.testclient import TestClient
 from nc_py_api.ex_app.integration_fastapi import anc_app
 
-from cassini_live import home_page
-from cassini_live.panel_page import APP_ID_PLACEHOLDER
 from tests.test_app import make_app
+from zirmeto_live import home_page
+from zirmeto_live.panel_page import APP_ID_PLACEHOLDER
 
 TALK_SETTINGS = {"server": "https://cloud.test/signaling/", "stunservers": [], "turnservers": []}
 

@@ -6,13 +6,13 @@ import base64
 import pytest
 from fastapi.testclient import TestClient
 
-from cassini_live.app import create_app
-from cassini_live.call_access import CallReaders
-from cassini_live.config import Config
-from cassini_live.mock_talk_proxy import NativeApi, format_history, format_history_entry
-from cassini_live.pool import WorkerPool
-from cassini_live.service import CaptionService
 from tests.test_mock_talk_proxy import over_http
+from zirmeto_live.app import create_app
+from zirmeto_live.call_access import CallReaders
+from zirmeto_live.config import Config
+from zirmeto_live.mock_talk_proxy import NativeApi, format_history, format_history_entry
+from zirmeto_live.pool import WorkerPool
+from zirmeto_live.service import CaptionService
 
 ROUTE = "/mock_talk_proxy/live-transcription/room1/history"
 ROOM = "/ocs/v2.php/apps/spreed/api/v4/room/room1"

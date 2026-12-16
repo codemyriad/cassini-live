@@ -287,7 +287,7 @@ class NetworkProbe:
 
     def _probe(self, url: str) -> NetworkStatus:
         request = urllib.request.Request(
-            url, method="HEAD", headers={"User-Agent": f"cassini-live/{__version__}"}
+            url, method="HEAD", headers={"User-Agent": f"zirmeto-live/{__version__}"}
         )
         try:
             with self.opener(request, timeout=self.timeout):

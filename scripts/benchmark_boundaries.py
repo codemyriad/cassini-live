@@ -14,10 +14,10 @@ from pathlib import Path
 
 import numpy as np
 
-from cassini_live.calibration import FIXTURES, speech_fixture, word_error_rate
-from cassini_live.pool import WorkerPool
-from cassini_live.speech import SpeechGate
-from cassini_live.transcriber import WhistleTranscriber
+from zirmeto_live.calibration import FIXTURES, speech_fixture, word_error_rate
+from zirmeto_live.pool import WorkerPool
+from zirmeto_live.speech import SpeechGate
+from zirmeto_live.transcriber import WhistleTranscriber
 
 
 class ContendedPool(WorkerPool):

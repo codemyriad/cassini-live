@@ -14,7 +14,7 @@ def own_storage(path, uid, gid):
     """Give the app's persistent volume to the unprivileged account.
 
     AppAPI creates nc_app_<app id>_data owned by root, and the services drop to
-    `cassini` below, so without this nothing could be saved: the HPB secret from
+    `zirmeto` below, so without this nothing could be saved: the HPB secret from
     the settings page, engine settings, downloaded models, the recovery journal.
     Only entries owned by someone else change; symlinks are not followed.
     """
@@ -32,7 +32,7 @@ def own_storage(path, uid, gid):
 def main():
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     if os.getuid() == 0:
-        account = pwd.getpwnam("cassini")
+        account = pwd.getpwnam("zirmeto")
         for name in ("ca.crt", "client.crt", "client.key"):
             cert = Path("/certs/frp") / name
             if cert.is_file():
@@ -74,7 +74,7 @@ def main():
         path.touch(mode=0o600)
         path.write_text("\n".join(cfg) + "\n")
         children.append(subprocess.Popen(["frpc", "-c", str(path)]))
-    children.append(subprocess.Popen([sys.executable, "-m", "cassini_live.app"]))
+    children.append(subprocess.Popen([sys.executable, "-m", "zirmeto_live.app"]))
 
     def stop(_signal=None, _frame=None):
         for child in children:

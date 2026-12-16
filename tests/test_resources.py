@@ -2,7 +2,7 @@ import logging
 
 import pytest
 
-from cassini_live import resources
+from zirmeto_live import resources
 
 MIB = resources.MIB
 GIB = 1024 * MIB
@@ -80,7 +80,7 @@ def test_pressure_total_parses_only_a_sane_some_counter(tmp_path):
 
 def test_snapshot_counts_page_cache_as_used_without_memory_stat_and_logs_once(cgroup, caplog):
     (cgroup / "memory.stat").unlink()
-    with caplog.at_level(logging.WARNING, logger="cassini_live.resources"):
+    with caplog.at_level(logging.WARNING, logger="zirmeto_live.resources"):
         data = resources.snapshot(cgroup, cgroup)
         resources.snapshot(cgroup, cgroup)
     assert data["memoryCurrentBytes"] == 1500 * MIB

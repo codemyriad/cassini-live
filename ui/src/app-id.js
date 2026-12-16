@@ -2,7 +2,7 @@
  * The app id of the ExApp this bundle talks to through the AppAPI proxy.
  *
  * The id is not hardcoded at build time: the ExApp fills it in from its APP_ID
- * when it serves the bundle and the bookmarklets (cassini_live/panel_page.py,
+ * when it serves the bundle and the bookmarklets (zirmeto_live/panel_page.py,
  * APP_ID_PLACEHOLDER: keep the two in step). Test and replay servers fill in
  * their own.
  *
@@ -10,7 +10,7 @@
  * them gets the id passed in.
  */
 
-export const APP_ID = '__CASSINI_LIVE_APP_ID__'
+export const APP_ID = '__ZIRMETO_LIVE_APP_ID__'
 
 /**
  * The URL of one of the app's routes, e.g. proxyUrl(appId, 'history'):

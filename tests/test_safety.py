@@ -5,12 +5,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from cassini_live import capacity
-from cassini_live.capacity import CapacityAssessment
-from cassini_live.pool import CapacityError, WorkerPool
-from cassini_live.resources import MIB, static_problem
-from cassini_live.safety import OOM_HOST, ResourceRefused, SafetyController, TrackBudgetFull
 from tests.test_streaming import FakeWorker
+from zirmeto_live import capacity
+from zirmeto_live.capacity import CapacityAssessment
+from zirmeto_live.pool import CapacityError, WorkerPool
+from zirmeto_live.resources import MIB, static_problem
+from zirmeto_live.safety import OOM_HOST, ResourceRefused, SafetyController, TrackBudgetFull
 
 SAFE = {
     "pressureAvailable": True,
@@ -211,8 +211,8 @@ async def test_repeated_worker_failure_stops_replacement_loop():
 async def test_track_budget_refuses_only_that_participant(monkeypatch, caplog):
     # Review 0.8.0: with no room cap, a refused track over the budget used to close the
     # whole room and evict its captioned speakers. Now only that participant goes without.
-    from cassini_live.talk import client as transport
-    from cassini_live.talk.types import HPBSettings
+    from zirmeto_live.talk import client as transport
+    from zirmeto_live.talk.types import HPBSettings
 
     settings = HPBSettings(server="ws://unused/spreed", stunservers=[], turnservers=[])
     client = transport.SpreedClient("room", settings, "en", None)
@@ -253,8 +253,8 @@ async def test_track_budget_refuses_only_that_participant(monkeypatch, caplog):
 
 
 async def test_track_retry_skips_a_participant_already_connecting():
-    from cassini_live.talk.client import SpreedClient
-    from cassini_live.talk.types import HPBSettings
+    from zirmeto_live.talk.client import SpreedClient
+    from zirmeto_live.talk.types import HPBSettings
 
     settings = HPBSettings(server="ws://unused/spreed", stunservers=[], turnservers=[])
     client = SpreedClient("room", settings, "en", None)
@@ -275,8 +275,8 @@ def test_a_service_outage_still_refuses_the_room():
 
 
 async def test_invalid_offer_releases_reserved_track():
-    from cassini_live.talk.client import SpreedClient
-    from cassini_live.talk.types import HPBSettings
+    from zirmeto_live.talk.client import SpreedClient
+    from zirmeto_live.talk.types import HPBSettings
 
     settings = HPBSettings(server="ws://unused/spreed", stunservers=[], turnservers=[])
     client = SpreedClient("room", settings, "en", None)
@@ -377,7 +377,7 @@ async def test_an_oom_kill_on_a_default_memory_budget_names_the_server():
 def engine_guard(pool, data):
     from dataclasses import replace
 
-    from cassini_live.recovery import RecoveryPolicy
+    from zirmeto_live.recovery import RecoveryPolicy
 
     return SafetyController(
         pool,
@@ -400,8 +400,8 @@ def passing():
 
 
 async def test_replace_pool_only_while_stopped_and_outcomes(passing):
-    from cassini_live import transcriber
     from tests.fakes_engine import FakeBackend
+    from zirmeto_live import transcriber
 
     data = {**SAFE, "memoryLimitBytes": 3072 * MIB}
     guard = engine_guard(FakeBackend("whistle", 1), data)
@@ -628,7 +628,7 @@ def test_engine_duty_is_the_host_cpu_delta_per_thread(monkeypatch):
             raise FileNotFoundError(pid)
         return readings[pid].pop(0)
 
-    monkeypatch.setattr("cassini_live.safety.process_usage", process_usage)
+    monkeypatch.setattr("zirmeto_live.safety.process_usage", process_usage)
     pool = WorkerPool(1, worker_factory=FakeWorker)
     pool.host_pid, pool.threads = 4242, 2
     guard = safe_factory(pool, CapacityAssessment(pool))
@@ -650,7 +650,7 @@ def test_governor_ceiling_follows_a_resized_backend(monkeypatch):
 
 
 def test_the_backend_carries_the_governor_which_observes_while_provisional():
-    from cassini_live.load import Thresholds
+    from zirmeto_live.load import Thresholds
 
     pool = WorkerPool(1, worker_factory=FakeWorker)
     guard = safe_factory(pool, CapacityAssessment(pool))

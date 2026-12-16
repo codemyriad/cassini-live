@@ -11,9 +11,9 @@ async function bookmarkletCode(name) {
   expect(url.startsWith('javascript:')).toBe(true)
   // The ExApp fills in its app id when it serves the bookmarklets (panel_page.py);
   // the fixture server's routes use this one.
-  expect(url).toContain('__CASSINI_LIVE_APP_ID__')
+  expect(url).toContain('__ZIRMETO_LIVE_APP_ID__')
   return decodeURIComponent(url.slice('javascript:'.length)).replaceAll(
-    '__CASSINI_LIVE_APP_ID__',
+    '__ZIRMETO_LIVE_APP_ID__',
     'zirmeto_live',
   )
 }
@@ -43,8 +43,8 @@ const livePartial = (page, sidv, message) =>
 const append = (page, token, entries) =>
   page.evaluate(([t, e]) => window.__FIXTURE__.appendTimeline(t, e), [token, entries])
 
-const panel = (page) => page.locator('#cassini-live-tabpanel')
-const tabButton = (page) => page.locator('#cassini-live-tab')
+const panel = (page) => page.locator('#zirmeto-live-tabpanel')
+const tabButton = (page) => page.locator('#zirmeto-live-tab')
 const lines = (page) => panel(page).locator('.block .line')
 const fin = (seq, speakerSessionId, message, t) => ({ seq, type: 'final', speakerSessionId, message, langId: 'en', t })
 // history entries as Talk passes them on: an actor only when given one
@@ -60,8 +60,8 @@ test('mounts as a sidebar tab styled like Talk, labelled "Live transcription"', 
   await clickBookmarklet(page)
   await expect(tabButton(page)).toBeVisible()
   await expect(tabButton(page)).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('.app-sidebar-tabs__nav #cassini-live-tab')).toHaveCount(1)
-  await expect(page.locator('#cassini-live-panel')).toHaveCount(0)
+  await expect(page.locator('.app-sidebar-tabs__nav #zirmeto-live-tab')).toHaveCount(1)
+  await expect(page.locator('#zirmeto-live-panel')).toHaveCount(0)
   await expect(tabButton(page)).toContainText('Live transcription')
 })
 
@@ -205,7 +205,7 @@ test('second click tears everything down, including the live feed listener', asy
   await clickBookmarklet(page)
   await expect(tabButton(page)).toHaveCount(0)
   expect(await page.evaluate(() => window.__FIXTURE__.listenerCount('message'))).toBe(0)
-  expect(await page.evaluate(() => window.__CASSINI_LIVE_PANEL__)).toBeFalsy()
+  expect(await page.evaluate(() => window.__ZIRMETO_LIVE_PANEL__)).toBeFalsy()
   await clickBookmarklet(page)
   await expect(tabButton(page)).toHaveCount(1)
 })

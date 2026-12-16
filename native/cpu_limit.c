@@ -27,7 +27,7 @@ long sysconf(int name) {
     long value = real_sysconf(name);
     if (name != _SC_NPROCESSORS_ONLN && name != _SC_NPROCESSORS_CONF)
         return value;
-    const char *setting = getenv("CASSINI_WHISTLE_THREADS");
+    const char *setting = getenv("ZIRMETO_WHISTLE_THREADS");
     if (!setting || !*setting)
         return value;
     char *end;

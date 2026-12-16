@@ -60,7 +60,7 @@ class CaptionService:
         return check
 
     async def _hello(self, settings) -> Check:
-        client = self.client_factory("cassini-live-setup-check", settings, "auto", None)
+        client = self.client_factory("zirmeto-live-setup-check", settings, "auto", None)
         ssl = get_ssl_context(settings.server)
         try:
             async with asyncio.timeout(HPB_CHECK_TIMEOUT):

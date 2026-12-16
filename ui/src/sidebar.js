@@ -21,8 +21,8 @@
 
 import { createTranscriptView } from './panel.js'
 
-const TAB_ID = 'cassini-live-tab'
-const PANEL_ID = 'cassini-live-tabpanel'
+const TAB_ID = 'zirmeto-live-tab'
+const PANEL_ID = 'zirmeto-live-tabpanel'
 const RECONCILE_MS = 500
 // mdiSubtitlesOutline — a captions glyph for the tab.
 const CAPTIONS_ICON =
@@ -110,7 +110,7 @@ export function createSidebarPanel({ store, names, appId }) {
     btn.setAttribute('aria-controls', PANEL_ID)
     btn.setAttribute('aria-label', 'Live transcription')
     btn.title = 'Live transcription'
-    btn.dataset.cassiniLiveTab = '1'
+    btn.dataset.zirmetoLiveTab = '1'
     btn.addEventListener('click', (e) => {
       e.preventDefault()
       e.stopPropagation()
@@ -199,9 +199,9 @@ export function createSidebarPanel({ store, names, appId }) {
     for (const node of document.querySelectorAll('.transcript')) {
       if (!(node instanceof HTMLElement)) continue
       if (overlay && overlay.contains(node)) continue
-      if (node.dataset.cassiniLiveHidden) continue
-      node.dataset.cassiniLiveHidden = '1'
-      node.dataset.cassiniLivePrevDisplay = node.style.display
+      if (node.dataset.zirmetoLiveHidden) continue
+      node.dataset.zirmetoLiveHidden = '1'
+      node.dataset.zirmetoLivePrevDisplay = node.style.display
       node.style.display = 'none'
       suppressed.add(node)
     }
@@ -209,10 +209,10 @@ export function createSidebarPanel({ store, names, appId }) {
 
   function restoreNativeCaptions() {
     for (const node of suppressed) {
-      if (node.dataset.cassiniLiveHidden) {
-        node.style.display = node.dataset.cassiniLivePrevDisplay || ''
-        delete node.dataset.cassiniLiveHidden
-        delete node.dataset.cassiniLivePrevDisplay
+      if (node.dataset.zirmetoLiveHidden) {
+        node.style.display = node.dataset.zirmetoLivePrevDisplay || ''
+        delete node.dataset.zirmetoLiveHidden
+        delete node.dataset.zirmetoLivePrevDisplay
       }
     }
     suppressed.clear()

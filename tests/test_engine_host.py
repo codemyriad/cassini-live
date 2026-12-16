@@ -6,8 +6,8 @@ import time
 import numpy as np
 import pytest
 
-from cassini_live import engine_host
 from tests.fakes_engine import CHUNK, FakeRecognizer, HostHarness, pcm
+from zirmeto_live import engine_host
 
 SPEECH = np.full(CHUNK, 0.1, dtype="<f4")
 SECOND = np.full(16000, 0.1, dtype="<f4")

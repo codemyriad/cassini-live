@@ -1,6 +1,6 @@
 /**
  * The loader bookmarklet: a tiny javascript: URL that injects the full panel
- * bundle from the cassini-live ExApp through the AppAPI proxy.
+ * bundle from the zirmeto-live ExApp through the AppAPI proxy.
  *
  * Same origin as Nextcloud, so two things hold at once:
  *  - the injected <script src> passes Nextcloud's CSP once it carries the
@@ -13,7 +13,7 @@
 import { APP_ID, proxyUrl } from './app-id.js'
 
 ;(() => {
-  const existing = window.__CASSINI_LIVE_PANEL__
+  const existing = window.__ZIRMETO_LIVE_PANEL__
   if (existing && typeof existing.destroy === 'function') {
     existing.destroy()
     return
@@ -26,7 +26,7 @@ import { APP_ID, proxyUrl } from './app-id.js'
   script.onerror = () => {
     alert(
       'Zirmeto Live transcript panel could not be loaded.\n' +
-        'Is the cassini-live ExApp installed and enabled on this Nextcloud?',
+        'Is the zirmeto-live ExApp installed and enabled on this Nextcloud?',
     )
   }
   ;(doc.head || doc.documentElement).appendChild(script)

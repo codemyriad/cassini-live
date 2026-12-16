@@ -7,7 +7,7 @@
  * {token}/history?since= (nextcloud/spreed#20400). Until it does, the request goes
  * to the ExApp's stand-in for that route, which makes Talk's checks and passes on
  * what Talk passes on, the same body without the OCS envelope: see
- * cassini_live/mock_talk_proxy.py. Same-origin through the AppAPI proxy, so it
+ * zirmeto_live/mock_talk_proxy.py. Same-origin through the AppAPI proxy, so it
  * passes the Talk page's `connect-src 'self'`.
  *
  * Tolerant by design: any error (not in the call, app absent, network) yields

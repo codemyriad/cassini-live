@@ -21,7 +21,7 @@ Live Transcription app can stay installed. See
    occ app_api:app:register zirmeto_live DAEMON_NAME --wait-finish
    ```
 
-   AppAPI pulls `ghcr.io/codemyriad/cassini-live` at the released version, for
+   AppAPI pulls `ghcr.io/codemyriad/zirmeto-live` at the released version, for
    amd64 or arm64.
 3. [Set the container limits](#set-the-container-limits-advised) on
    `nc_app_zirmeto_live` (advised). Without them Zirmeto Live runs on a default
@@ -54,13 +54,13 @@ without them.
 For development, and until the first store release is published. The steps are
 those of the App Store install, except that the image is built locally and the
 app is registered from the manifest in the checkout. The image tag must match
-`appinfo/info.xml`, here `ghcr.io/codemyriad/cassini-live:0.11.6`.
+`appinfo/info.xml`, here `ghcr.io/codemyriad/zirmeto-live:0.11.6`.
 
 1. Check that Talk calls work through the HPB. Obtain the HPB's internal secret.
 2. Build and tag the image on the Docker host used by your deploy daemon:
 
    ```sh
-   docker build -t ghcr.io/codemyriad/cassini-live:0.11.6 .
+   docker build -t ghcr.io/codemyriad/zirmeto-live:0.11.6 .
    ```
 
 3. For a dedicated development daemon, configure AppAPI's local registry
@@ -79,8 +79,8 @@ app is registered from the manifest in the checkout. The image tag must match
 
    ```sh
    occ app_api:app:register zirmeto_live DAEMON_NAME \
-       --info-xml /path/on/nextcloud/cassini-live/appinfo/info.xml \
-       --env CASSINI_TALK_SIGNALING_INTERNAL_SECRET=YOUR_HPB_INTERNAL_SECRET \
+       --info-xml /path/on/nextcloud/zirmeto-live/appinfo/info.xml \
+       --env ZIRMETO_TALK_SIGNALING_INTERNAL_SECRET=YOUR_HPB_INTERNAL_SECRET \
        --wait-finish
    ```
 
@@ -111,7 +111,7 @@ least eight available CPUs and 4 GiB RAM:
 
 ```sh
 docker update --cpus=4 --memory=2g --memory-swap=2g --pids-limit=128 nc_app_zirmeto_live
-docker exec nc_app_zirmeto_live python -m cassini_live.capacity --installed
+docker exec nc_app_zirmeto_live python -m zirmeto_live.capacity --installed
 ```
 
 Equal memory and memory-swap values disable swap. Size the limits for your
@@ -138,7 +138,7 @@ Do not use an unbounded log driver on a shared server.
 Wait for the engine to load (seconds once its files are on disk). As an
 administrator, open **Administration settings → Assistant → Zirmeto Live** and
 reload the page until it shows "Captions are ready.", or run the
-`cassini_live.capacity --installed` command above. See
+`zirmeto_live.capacity --installed` command above. See
 [load, admission and capacity](capacity.md) for recovery and configuration
 errors.
 
@@ -153,7 +153,7 @@ every second" and show your call's speakers and caption lag. See
 ## Network and deployment notes
 
 If the public HPB URL is unreachable from the container, set the optional
-`CASSINI_TALK_HPB_URL` deploy variable to its reachable URL, or enter it in the
+`ZIRMETO_TALK_HPB_URL` deploy variable to its reachable URL, or enter it in the
 settings page's **Talk connection** section. Keep certificate
 verification enabled. Network routing and TLS still need to be valid.
 
@@ -163,7 +163,7 @@ container. No recording server, bot account, storage mount or GPU is needed.
 HaRP deployments start the included FRP client and use the SDK's Unix socket;
 direct deployments use `APP_HOST` and `APP_PORT`.
 The image permits HaRP to install certificates as root. Its entrypoint drops
-to the `cassini` user before starting FRP, the API or model workers.
+to the `zirmeto` user before starting FRP, the API or model workers.
 
 ## Choose a speech engine
 
@@ -230,7 +230,7 @@ the live [diagnostics page](diagnostics-page.md).
   next to the downloaded model files. See [third-party notices](../NOTICE.md).
 * The model downloads from the sherpa-onnx release on GitHub into
   `APP_PERSISTENT_STORAGE/models/<engine>/`, or
-  `/home/cassini/.local/state/models/` when that variable is unset. Keep this
+  `/home/zirmeto/.local/state/models/` when that variable is unset. Keep this
   directory on persistent storage, or the model downloads again after the
   container is recreated. Captions keep working with the old engine during the
   download. Cancel on the settings page, or select the old engine again in the
@@ -289,7 +289,7 @@ without captions.
 
 ## Upgrading to 0.8.2
 
-0.8.2 removes the `CASSINI_LIVE_WORKERS` setting: Zirmeto Live sizes itself
+0.8.2 removes the `ZIRMETO_LIVE_WORKERS` setting: Zirmeto Live sizes itself
 from the container's CPU limit. A value left in the deploy options from an
 earlier registration is ignored, whatever it is, and logged once at startup.
 It disappears when the ExApp is registered again with this manifest.

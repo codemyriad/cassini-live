@@ -2,7 +2,7 @@
 
 Loads about 1 GB, so it runs only inside a capped scope, one model per invocation:
 
-    CASSINI_TEST_MODEL_DIR=local/stt-eval/models/<dir> \\
+    ZIRMETO_TEST_MODEL_DIR=local/stt-eval/models/<dir> \\
       systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 \\
       uv run --frozen pytest -m integration tests/test_engine_integration.py -q -s
 """
@@ -14,11 +14,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from cassini_live import catalog
-from cassini_live.calibration import scenario, speech_fixture, word_error_rate
-from cassini_live.engines.shared import SharedEngine
+from zirmeto_live import catalog
+from zirmeto_live.calibration import scenario, speech_fixture, word_error_rate
+from zirmeto_live.engines.shared import SharedEngine
 
-FIXTURES = Path(__file__).parents[1] / "cassini_live" / "fixtures"
+FIXTURES = Path(__file__).parents[1] / "zirmeto_live" / "fixtures"
 
 
 def capped():
@@ -32,10 +32,10 @@ def capped():
     return memory != "max" and int(memory) <= 3 * 1024**3 and swap == "0"
 
 
-MODEL_DIR = os.environ.get("CASSINI_TEST_MODEL_DIR")
+MODEL_DIR = os.environ.get("ZIRMETO_TEST_MODEL_DIR")
 pytestmark = [
     pytest.mark.integration,
-    pytest.mark.skipif(not MODEL_DIR, reason="CASSINI_TEST_MODEL_DIR is not set"),
+    pytest.mark.skipif(not MODEL_DIR, reason="ZIRMETO_TEST_MODEL_DIR is not set"),
     pytest.mark.skipif(not capped(), reason="needs a cgroup with MemoryMax<=3G and no swap"),
 ]
 

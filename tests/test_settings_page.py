@@ -10,19 +10,19 @@ from urllib.parse import urljoin
 import pytest
 from fastapi.testclient import TestClient
 
-from cassini_live import __version__, settings_page
-from cassini_live.eligibility import Reason
-from cassini_live.engine_switch import SwitchRefused, SwitchStatus
-from cassini_live.settings import EngineSettings
 from tests.test_app import make_app
+from zirmeto_live import __version__, settings_page
+from zirmeto_live.eligibility import Reason
+from zirmeto_live.engine_switch import SwitchRefused, SwitchStatus
+from zirmeto_live.settings import EngineSettings
 
 ROOT = Path(__file__).resolve().parents[1]
-STATIC = ROOT / "cassini_live" / "static" / "settings"
+STATIC = ROOT / "zirmeto_live" / "static" / "settings"
 PAGE = "/settings/index.html"
 CACHED = "private, max-age=86400"
 needs_frontend = pytest.mark.skipif(
     not all((STATIC / name).is_file() for name in settings_page.ASSETS),
-    reason="the settings page files (cassini_live/static/settings) are not there yet",
+    reason="the settings page files (zirmeto_live/static/settings) are not there yet",
 )
 
 
@@ -36,7 +36,7 @@ def page(headers):
 def same_origin(headers, **extra):
     return {
         **headers,
-        "X-Cassini-Request": "1",
+        "X-Zirmeto-Request": "1",
         "Sec-Fetch-Site": "same-origin",
         "Content-Type": "application/json",
         **extra,
@@ -267,7 +267,7 @@ def test_state(page):
         "OpenMDW-1.1": "licenses/OpenMDW-1.1.txt",
     }
     assert body["links"]["adminSettings"] == "/index.php/settings/admin/ai"
-    assert body["links"]["docs"].startswith("https://github.com/codemyriad/cassini-live/")
+    assert body["links"]["docs"].startswith("https://github.com/codemyriad/zirmeto-live/")
     text = json.dumps(body)
     assert "acknowledged" not in text and "requiresAcknowledgement" not in text
 
@@ -308,9 +308,9 @@ def switch(page):
 def test_post_needs_the_custom_header(switch):
     manager, client, headers = switch
     plain = {**same_origin(headers)}
-    del plain["X-Cassini-Request"]
+    del plain["X-Zirmeto-Request"]
     error(post_engine(client, plain, {"engine": "nemotron-en"}), 403, "csrf")
-    wrong = same_origin(headers, **{"X-Cassini-Request": "yes"})
+    wrong = same_origin(headers, **{"X-Zirmeto-Request": "yes"})
     error(post_engine(client, wrong, {"engine": "nemotron-en"}), 403, "csrf")
     manager.request_switch.assert_not_awaited()
 
@@ -471,7 +471,7 @@ def test_cancel(page):
     assert response.json()["switch"]["state"] == "downloading"
     manager.cancel.assert_awaited_once_with("Cancelled on the Zirmeto Live settings page")
     plain = same_origin(headers)
-    del plain["X-Cassini-Request"]
+    del plain["X-Zirmeto-Request"]
     error(client.post("/settings/api/cancel", headers=plain, json={}), 403, "csrf")
 
 
@@ -482,7 +482,7 @@ def test_measure_capacity(page):
     manager, client, headers = page
     url = "/settings/api/capacity"
     plain = same_origin(headers)
-    del plain["X-Cassini-Request"]
+    del plain["X-Zirmeto-Request"]
     error(client.post(url, headers=plain, json={}), 403, "csrf")
     error(
         client.post(url, headers=same_origin(headers, **{"Sec-Fetch-Site": "cross-site"}), json={}),
@@ -492,7 +492,7 @@ def test_measure_capacity(page):
     error(
         client.post(
             url,
-            headers={**headers, "X-Cassini-Request": "1", "Sec-Fetch-Site": "same-origin"},
+            headers={**headers, "X-Zirmeto-Request": "1", "Sec-Fetch-Site": "same-origin"},
             content="x",
         ),
         415,

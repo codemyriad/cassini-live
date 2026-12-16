@@ -5,8 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from cassini_live.talk import client as module
-from cassini_live.talk.client import SpreedClient, speaker_label
+from zirmeto_live.talk import client as module
+from zirmeto_live.talk.client import SpreedClient, speaker_label
 
 
 def test_labels_mark_guests_and_fall_back_without_a_name():

@@ -1,6 +1,6 @@
 /**
  * Turn live captions on for the current session — what Talk's closed-captions
- * button does — so the viewer is on cassini-live's HPB feed as soon as the
+ * button does — so the viewer is on zirmeto-live's HPB feed as soon as the
  * panel sees the call (D-830).
  *
  * Talk's own endpoint (POST /live-transcription/{token}) only reaches an app
@@ -8,7 +8,7 @@
  * ExApp's stand-in for it: POST mock_talk_proxy/live-transcription/{token} on the
  * AppAPI proxy. That route makes Talk's checks (the caller's own session, in the
  * call) and sends the provider what Talk would. See
- * cassini_live/mock_talk_proxy.py. When Talk can call this app, this becomes a
+ * zirmeto_live/mock_talk_proxy.py. When Talk can call this app, this becomes a
  * call to Talk's endpoint.
  *
  * No language is sent: Talk's endpoint takes none, and the provider's default
@@ -43,7 +43,7 @@ export async function enableCaptions(appId, token, ncSessionId) {
       credentials: 'same-origin',
       headers: {
         // The ExApp's CSRF guard: a header no cross-site page can send unasked.
-        'X-Cassini-Request': '1',
+        'X-Zirmeto-Request': '1',
         'Content-Type': 'application/json',
         Accept: 'application/json',
       },
