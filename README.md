@@ -1,8 +1,9 @@
 # Zirmeto Live
 
-Zirmeto Live adds live captions to Nextcloud Talk calls. Open the **Live transcript** tab to follow each speaker by name, including yourself. Speech recognition runs on your server, on the CPU.
+> [!NOTE]
+> Zirmeto Live was previously called **Cassini Live**.
 
-Zirmeto Live was previously called Cassini Live.
+Zirmeto Live adds live captions to Nextcloud Talk calls. Open the **Live transcript** tab to follow each speaker by name, including yourself. Speech recognition runs on your server, on the CPU.
 
 ![Four participants in a Talk call with speaker names, caption text and a “You joined here” divider in the right sidebar](img/screenshots/01-talk-transcript-panel.png)
 
