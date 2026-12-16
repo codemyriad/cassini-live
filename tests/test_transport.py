@@ -181,3 +181,50 @@ async def test_room_leave_event_closes_when_last_human_leaves():
     assert "human" not in client.targets
     assert "human-nc" not in client.nc_sid_map
     client.close.assert_awaited_once()
+
+
+async def test_monitor_survives_unexpected_handler_error(caplog):
+    settings = HPBSettings(server="ws://example.test/spreed", stunservers=[], turnservers=[])
+    client = transport.SpreedClient("room", settings, "en", None)
+    client.sessionid = "captions"
+    client.close = AsyncMock()
+    client.remove_target_hpb_sid = AsyncMock()
+    events = iter(
+        [
+            # Malformed signaling message: the offer check reads message.message.data.type.
+            {"type": "message", "message": {"sender": {"sessionid": "human"}}},
+            # A valid update that must still be processed after the error above.
+            {
+                "type": "event",
+                "event": {
+                    "target": "participants",
+                    "type": "update",
+                    "update": {
+                        "users": [
+                            {"sessionId": "human", "inCall": 0},
+                            {"sessionId": "captions", "inCall": 1, "internal": True},
+                        ]
+                    },
+                },
+            },
+        ]
+    )
+
+    async def recv():
+        return next(events)
+
+    client.receive = recv
+    await asyncio.wait_for(client.signalling_monitor(), 1)
+    await client._close_task
+    client.close.assert_awaited_once()
+    assert any("Error handling signaling message" in record.message for record in caplog.records)
+
+
+async def test_monitor_stops_when_receive_returns_none():
+    settings = HPBSettings(server="ws://example.test/spreed", stunservers=[], turnservers=[])
+    client = transport.SpreedClient("room", settings, "en", None)
+    client.close = AsyncMock()
+    client.receive = AsyncMock(return_value=None)
+    await asyncio.wait_for(client.signalling_monitor(), 1)
+    await client._close_task
+    client.close.assert_awaited_once()

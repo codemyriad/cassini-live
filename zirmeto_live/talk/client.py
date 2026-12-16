@@ -1093,243 +1093,269 @@ class SpreedClient:
 					self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
 				break
 
-			if message.get("type") == "error":
-				LOGGER.error(
-					"Error message received: %s\nDetails: %s",
-					message.get("error", {}).get("message"),
-					message.get("error", {}).get("details"),
-					extra={
-						"room_token": self.room_token,
-						"recv_message": message,
-						"tag": "monitor",
-					},
-				)
-				if message.get("error", {}).get("code") == "processing_failed":
-					# this is most probably related to a transcript reception failure on HPB side
-					# we can try to continue
-					continue
-				if message.get("error", {}).get("code") == "client_not_found":
-					# "No MCU client found to send message to."
-					# transcript sent to a participant who is not in the call anymore
-					continue
-
-				# only close if the error is not recoverable
+			if message is None:
+				LOGGER.error("No signaling connection left to read from, closing", extra={
+					"room_token": self.room_token,
+					"tag": "monitor",
+				})
 				if not self._close_task:
 					self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
 				return
 
-			if (
-				message.get("type") == "event"
-				and message["event"].get("target") == "room"
-				and message["event"].get("type") == "leave"
-			):
-				had_participant = False
-				for left_sid in message["event"].get("leave", []):
-					async with self.transcriber_lock:
-						transcriber = self.transcribers.pop(left_sid, None)
-					if transcriber is not None:
-						had_participant = True
-						await transcriber.shutdown()
-					if left_sid in self.targets:
-						had_participant = True
-					await self.remove_target_hpb_sid(left_sid)
-					async with self.peer_connection_lock:
-						peer = self.peer_connections.pop(left_sid, None)
-						self._offer_requested.pop(left_sid, None)
-						self._refused_tracks.discard(left_sid)
-					if peer is not None:
-						had_participant = True
-						with suppress(Exception):
-							await peer.pc.close()
-					async with self.target_lock:
-						for nc_sid, sid in list(self.nc_sid_map.items()):
-							if sid == left_sid:
-								had_participant = True
-								del self.nc_sid_map[nc_sid]
-				if had_participant and not self.peer_connections and not self.targets:
-					if not self._close_task:
-						self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
-					return
+			try:
+				keep_monitoring = await self._dispatch_message(message)
+			except asyncio.CancelledError:
+				raise
+			except Exception as e:
+				LOGGER.exception("Error handling signaling message, continuing", exc_info=e, extra={
+					"room_token": self.room_token,
+					"recv_message": message,
+					"tag": "monitor",
+				})
 				continue
+			if not keep_monitoring:
+				return
 
-			if (
-				message["type"] == "event"
-				and message["event"]["target"] == "participants"
-				and message["event"]["type"] == "update"
-			):
-				LOGGER.info("Participants update received", extra={
+	async def _dispatch_message(self, message: dict) -> bool:  # noqa: C901
+		"""Handle one signaling message; a False return stops the monitor."""
+		if message.get("type") == "error":
+			LOGGER.error(
+				"Error message received: %s\nDetails: %s",
+				message.get("error", {}).get("message"),
+				message.get("error", {}).get("details"),
+				extra={
+					"room_token": self.room_token,
+					"recv_message": message,
+					"tag": "monitor",
+				},
+			)
+			if message.get("error", {}).get("code") == "processing_failed":
+				# this is most probably related to a transcript reception failure on HPB side
+				# we can try to continue
+				return True
+			if message.get("error", {}).get("code") == "client_not_found":
+				# "No MCU client found to send message to."
+				# transcript sent to a participant who is not in the call anymore
+				return True
+
+			# only close if the error is not recoverable
+			if not self._close_task:
+				self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
+			return False
+
+		if (
+			message.get("type") == "event"
+			and message["event"].get("target") == "room"
+			and message["event"].get("type") == "leave"
+		):
+			had_participant = False
+			for left_sid in message["event"].get("leave", []):
+				async with self.transcriber_lock:
+					transcriber = self.transcribers.pop(left_sid, None)
+				if transcriber is not None:
+					had_participant = True
+					await transcriber.shutdown()
+				if left_sid in self.targets:
+					had_participant = True
+				await self.remove_target_hpb_sid(left_sid)
+				async with self.peer_connection_lock:
+					peer = self.peer_connections.pop(left_sid, None)
+					self._offer_requested.pop(left_sid, None)
+					self._refused_tracks.discard(left_sid)
+				if peer is not None:
+					had_participant = True
+					with suppress(Exception):
+						await peer.pc.close()
+				async with self.target_lock:
+					for nc_sid, sid in list(self.nc_sid_map.items()):
+						if sid == left_sid:
+							had_participant = True
+							del self.nc_sid_map[nc_sid]
+			if had_participant and not self.peer_connections and not self.targets:
+				if not self._close_task:
+					self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
+				return False
+			return True
+
+		if (
+			message["type"] == "event"
+			and message["event"]["target"] == "participants"
+			and message["event"]["type"] == "update"
+		):
+			LOGGER.info("Participants update received", extra={
+				"room_token": self.room_token,
+				"recv_message": message,
+				"tag": "participants",
+			})
+
+			if message["event"]["update"].get("all") and message["event"]["update"].get("incall") == 0:
+				LOGGER.info("Call ended for everyone, closing connection", extra={
 					"room_token": self.room_token,
 					"recv_message": message,
 					"tag": "participants",
 				})
+				if not self._close_task:
+					self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
+				return False
 
-				if message["event"]["update"].get("all") and message["event"]["update"].get("incall") == 0:
-					LOGGER.info("Call ended for everyone, closing connection", extra={
+			users_update = message["event"]["update"].get("users", [])
+			if not users_update:
+				return True
+
+			for user_desc in users_update:
+				if user_desc.get("internal", False):
+					continue
+
+				if user_desc["inCall"] == CallFlag.DISCONNECTED:
+					LOGGER.info("User disconnected", extra={
+						"user_desc": user_desc,
 						"room_token": self.room_token,
-						"recv_message": message,
+						"tag": "participants",
+					})
+					# the transcription should automatically stop when the audio track is closed
+					# cleaning it up in this class
+					async with self.transcriber_lock:
+						if user_desc["sessionId"] in self.transcribers:
+							await self.transcribers[user_desc["sessionId"]].shutdown()
+							del self.transcribers[user_desc["sessionId"]]
+					await self.remove_target_hpb_sid(user_desc["sessionId"])
+					async with self.peer_connection_lock:
+						peer = self.peer_connections.pop(user_desc["sessionId"], None)
+						self._offer_requested.pop(user_desc["sessionId"], None)
+						self._refused_tracks.discard(user_desc["sessionId"])
+					if peer is not None:
+						with suppress(Exception):
+							await peer.pc.close()
+					async with self.target_lock:
+						# "nextcloudSessionId" may not be present in the user_desc in call disconnects
+						self.nc_sid_map.pop(user_desc.get("nextcloudSessionId", ""), None)
+					continue
+
+				# user connected, keep the actor Talk reports for the session
+				self.note_actor(user_desc)
+				# and a map of Nextcloud session IDs to HPB session IDs
+				if user_desc.get("nextcloudSessionId") not in self.speaker_names:
+					self.refresh_names()
+				# A participant not yet mapped is a fresh join — note it on the
+				# timeline (computed before the assignment below).
+				nc_sid = user_desc.get("nextcloudSessionId")
+				newly_joined = bool(nc_sid) and nc_sid not in self.nc_sid_map
+				async with self.target_lock:
+					# not sure why a KeyError is hit when the monitor task is cancelled,
+					# adding a guard to prevent error logs
+					if "nextcloudSessionId" in user_desc:
+						# todo: get the userid for the session ids and maintain a map in "sid_translation_lang_map"
+						# todo: use the ownerId of the room for the OCP translations, using talk api, or something.
+						self.nc_sid_map[user_desc["nextcloudSessionId"]] = user_desc["sessionId"]
+				if newly_joined:
+					self.record_join(user_desc)
+
+				# if this is one of the deferred targets, add it to the targets
+				if (user_desc.get("nextcloudSessionId") in self._nc_sid_wait_stash):
+					LOGGER.debug("Adding one of the deferred targets to the target dict", extra={
+						"nc_session_id": user_desc["nextcloudSessionId"],
+						"session_id": user_desc["sessionId"],
+						"room_token": self.room_token,
+						"tag": "target",
+					})
+					await self.add_target(user_desc["nextcloudSessionId"])
+
+				# user connected with audio
+				if (user_desc["inCall"] & CallFlag.IN_CALL and user_desc["inCall"] & CallFlag.WITH_AUDIO):
+					LOGGER.info("User joined with audio", extra={
+						"user_desc": user_desc,
+						"room_token": self.room_token,
+						"tag": "participants",
+					})
+					async with self.peer_connection_lock:
+						if (
+							user_desc["sessionId"] in self.peer_connections
+							and self.peer_connections[user_desc["sessionId"]].pc.connectionState != "closed"
+							and self.peer_connections[user_desc["sessionId"]].pc.connectionState != "failed"
+						):
+							LOGGER.info("Peer connection for user already exists, skipping offer request", extra={
+								"user_desc": user_desc,
+								"room_token": self.room_token,
+								"tag": "participants",
+							})
+							continue
+						last_request = self._offer_requested.get(user_desc["sessionId"])
+						if (
+							last_request is not None
+							and time.monotonic() - last_request < OFFER_REQUEST_COOLDOWN
+						):
+							LOGGER.info("Offer request already in flight, skipping duplicate", extra={
+								"user_desc": user_desc,
+								"room_token": self.room_token,
+								"tag": "participants",
+							})
+							continue
+						self._offer_requested[user_desc["sessionId"]] = time.monotonic()
+					await self.send_offer_request(user_desc["sessionId"])
+					continue
+
+			# Optional internal publishers are not human participants. Keep our
+			# own session for the existing last-user-left comparison.
+			users_update = [user for user in users_update
+				if not user.get("internal", False) or user.get("sessionId") == self.sessionid]
+			# the last user just left the call; only this caption client is left
+			if (len(users_update) == 2):
+				if (
+					users_update[0].get("sessionId") != self.sessionid
+					and users_update[1].get("sessionId") != self.sessionid
+				):
+					# false alarm, we are not the only one left
+					return True
+
+				# if we are the only one left, close the connection
+				transcriber_index = 0 if users_update[0].get("sessionId") == self.sessionid else 1
+				if (
+					users_update[transcriber_index].get("inCall") & CallFlag.IN_CALL
+					and users_update[transcriber_index^1].get("inCall") == CallFlag.DISCONNECTED
+				):
+					LOGGER.info("Last user left the call, closing connection", extra={
+						"room_token": self.room_token,
+						"transcriber_session_id": users_update[transcriber_index].get("sessionId"),
 						"tag": "participants",
 					})
 					if not self._close_task:
 						self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
-					return
+					return False
 
-				users_update = message["event"]["update"].get("users", [])
-				if not users_update:
-					continue
+		if message["type"] == "message" and message["message"]["data"]["type"] == "offer":
+			LOGGER.debug("Received offer message", extra={
+				"recv_message": message,
+				"room_token": self.room_token,
+				"tag": "offer",
+			})
+			await self.handle_offer(message)
+			return True
 
-				for user_desc in users_update:
-					if user_desc.get("internal", False):
-						continue
+		if message["type"] == "message" and message["message"]["data"]["type"] == "candidate":
+			LOGGER.debug("Received candidate message", extra={
+				"recv_message": message,
+				"peer_session_id": message["message"]["sender"]["sessionid"],
+				"room_token": self.room_token,
+				"tag": "candidate",
+			})
+			candidate = candidate_from_sdp(message["message"]["data"]["payload"]["candidate"]["candidate"])
+			candidate.sdpMid = message["message"]["data"]["payload"]["candidate"]["sdpMid"]
+			candidate.sdpMLineIndex = message["message"]["data"]["payload"]["candidate"]["sdpMLineIndex"]
+			async with self.peer_connection_lock:
+				if message["message"]["sender"]["sessionid"] not in self.peer_connections:
+					return True
+				await self.peer_connections[message["message"]["sender"]["sessionid"]].pc.addIceCandidate(candidate)
+			return True
 
-					if user_desc["inCall"] == CallFlag.DISCONNECTED:
-						LOGGER.info("User disconnected", extra={
-							"user_desc": user_desc,
-							"room_token": self.room_token,
-							"tag": "participants",
-						})
-						# the transcription should automatically stop when the audio track is closed
-						# cleaning it up in this class
-						async with self.transcriber_lock:
-							if user_desc["sessionId"] in self.transcribers:
-								await self.transcribers[user_desc["sessionId"]].shutdown()
-								del self.transcribers[user_desc["sessionId"]]
-						await self.remove_target_hpb_sid(user_desc["sessionId"])
-						async with self.peer_connection_lock:
-							peer = self.peer_connections.pop(user_desc["sessionId"], None)
-							self._offer_requested.pop(user_desc["sessionId"], None)
-							self._refused_tracks.discard(user_desc["sessionId"])
-						if peer is not None:
-							with suppress(Exception):
-								await peer.pc.close()
-						async with self.target_lock:
-							# "nextcloudSessionId" may not be present in the user_desc in call disconnects
-							self.nc_sid_map.pop(user_desc.get("nextcloudSessionId", ""), None)
-						continue
-
-					# user connected, keep the actor Talk reports for the session
-					self.note_actor(user_desc)
-					# and a map of Nextcloud session IDs to HPB session IDs
-					if user_desc.get("nextcloudSessionId") not in self.speaker_names:
-						self.refresh_names()
-					# A participant not yet mapped is a fresh join — note it on the
-					# timeline (computed before the assignment below).
-					nc_sid = user_desc.get("nextcloudSessionId")
-					newly_joined = bool(nc_sid) and nc_sid not in self.nc_sid_map
-					async with self.target_lock:
-						# not sure why a KeyError is hit when the monitor task is cancelled,
-						# adding a guard to prevent error logs
-						if "nextcloudSessionId" in user_desc:
-							# todo: get the userid for the session ids and maintain a map in "sid_translation_lang_map"
-							# todo: use the ownerId of the room for the OCP translations, using talk api, or something.
-							self.nc_sid_map[user_desc["nextcloudSessionId"]] = user_desc["sessionId"]
-					if newly_joined:
-						self.record_join(user_desc)
-
-					# if this is one of the deferred targets, add it to the targets
-					if (user_desc.get("nextcloudSessionId") in self._nc_sid_wait_stash):
-						LOGGER.debug("Adding one of the deferred targets to the target dict", extra={
-							"nc_session_id": user_desc["nextcloudSessionId"],
-							"session_id": user_desc["sessionId"],
-							"room_token": self.room_token,
-							"tag": "target",
-						})
-						await self.add_target(user_desc["nextcloudSessionId"])
-
-					# user connected with audio
-					if (user_desc["inCall"] & CallFlag.IN_CALL and user_desc["inCall"] & CallFlag.WITH_AUDIO):
-						LOGGER.info("User joined with audio", extra={
-							"user_desc": user_desc,
-							"room_token": self.room_token,
-							"tag": "participants",
-						})
-						async with self.peer_connection_lock:
-							if (
-								user_desc["sessionId"] in self.peer_connections
-								and self.peer_connections[user_desc["sessionId"]].pc.connectionState != "closed"
-								and self.peer_connections[user_desc["sessionId"]].pc.connectionState != "failed"
-							):
-								LOGGER.info("Peer connection for user already exists, skipping offer request", extra={
-									"user_desc": user_desc,
-									"room_token": self.room_token,
-									"tag": "participants",
-								})
-								continue
-							last_request = self._offer_requested.get(user_desc["sessionId"])
-							if (
-								last_request is not None
-								and time.monotonic() - last_request < OFFER_REQUEST_COOLDOWN
-							):
-								LOGGER.info("Offer request already in flight, skipping duplicate", extra={
-									"user_desc": user_desc,
-									"room_token": self.room_token,
-									"tag": "participants",
-								})
-								continue
-							self._offer_requested[user_desc["sessionId"]] = time.monotonic()
-						await self.send_offer_request(user_desc["sessionId"])
-						continue
-
-				# Optional internal publishers are not human participants. Keep our
-				# own session for the existing last-user-left comparison.
-				users_update = [user for user in users_update
-					if not user.get("internal", False) or user.get("sessionId") == self.sessionid]
-				# the last user just left the call; only this caption client is left
-				if (len(users_update) == 2):
-					if (
-						users_update[0].get("sessionId") != self.sessionid
-						and users_update[1].get("sessionId") != self.sessionid
-					):
-						# false alarm, we are not the only one left
-						continue
-
-					# if we are the only one left, close the connection
-					transcriber_index = 0 if users_update[0].get("sessionId") == self.sessionid else 1
-					if (
-						users_update[transcriber_index].get("inCall") & CallFlag.IN_CALL
-						and users_update[transcriber_index^1].get("inCall") == CallFlag.DISCONNECTED
-					):
-						LOGGER.info("Last user left the call, closing connection", extra={
-							"room_token": self.room_token,
-							"transcriber_session_id": users_update[transcriber_index].get("sessionId"),
-							"tag": "participants",
-						})
-						if not self._close_task:
-							self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
-						return
-
-			if message["type"] == "message" and message["message"]["data"]["type"] == "offer":
-				LOGGER.debug("Received offer message", extra={
-					"recv_message": message,
-					"room_token": self.room_token,
-					"tag": "offer",
-				})
-				await self.handle_offer(message)
-				continue
-
-			if message["type"] == "message" and message["message"]["data"]["type"] == "candidate":
-				LOGGER.debug("Received candidate message", extra={
-					"recv_message": message,
-					"peer_session_id": message["message"]["sender"]["sessionid"],
-					"room_token": self.room_token,
-					"tag": "candidate",
-				})
-				candidate = candidate_from_sdp(message["message"]["data"]["payload"]["candidate"]["candidate"])
-				candidate.sdpMid = message["message"]["data"]["payload"]["candidate"]["sdpMid"]
-				candidate.sdpMLineIndex = message["message"]["data"]["payload"]["candidate"]["sdpMLineIndex"]
-				async with self.peer_connection_lock:
-					if message["message"]["sender"]["sessionid"] not in self.peer_connections:
-						continue
-					await self.peer_connections[message["message"]["sender"]["sessionid"]].pc.addIceCandidate(candidate)
-				continue
-
-			if message["type"] == "bye":
-				LOGGER.info("Received bye message, closing connection", extra={
-					"room_token": self.room_token,
-					"recv_message": message,
-					"tag": "bye",
-				})
-				if not self._close_task:
-					self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
+		if message["type"] == "bye":
+			LOGGER.info("Received bye message, closing connection", extra={
+				"room_token": self.room_token,
+				"recv_message": message,
+				"tag": "bye",
+			})
+			if not self._close_task:
+				self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
+		return True
 
 	async def maybe_leave_call(self):
 		"""Leave the call if there are no targets."""
