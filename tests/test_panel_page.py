@@ -32,9 +32,9 @@ def test_the_served_bundle_is_the_built_one(headers):
     served = get("/panel/panel.js", headers=headers).content
     from cassini_live.panel_page import STATIC
 
-    # The built bundle, with the app's id (conftest: cassini_live) filled in.
+    # The built bundle, with the app's id (conftest: zirmeto_live) filled in.
     built = (STATIC / "panel.js").read_bytes()
-    assert served == built.replace(b"__CASSINI_LIVE_APP_ID__", b"cassini_live")
+    assert served == built.replace(b"__CASSINI_LIVE_APP_ID__", b"zirmeto_live")
 
 
 def test_unknown_panel_paths_are_refused_with_headers(headers):
@@ -52,7 +52,7 @@ def test_panel_requires_the_appapi_gateway(headers):
 
 
 def test_the_served_bundle_names_the_app_id_it_is_given():
-    app_id = "cassini_live"
+    app_id = "zirmeto_live"
     assets = panel_page.load_assets(app_id)
     for name in ("panel.js",):
         built = (panel_page.STATIC / name).read_bytes()

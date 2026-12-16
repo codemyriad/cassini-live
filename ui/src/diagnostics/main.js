@@ -37,7 +37,7 @@ const state = {
   // Server time after which the ring's columns are the feed's own history (feed.historyStart).
   historyStart: null,
   lastNow: null,
-  // The Cassini Live process the ring's columns and lane numbers come from (feed.restarted).
+  // The Zirmeto Live process the ring's columns and lane numbers come from (feed.restarted).
   instance: null,
   lastOkAt: null,
   failures: 0,
@@ -167,7 +167,7 @@ function render() {
   const sample = body ? body.sample : null
   const now = body ? viewTime(body) : 0
   // Only the history since the feed last started: the seconds before it were not sampled.
-  // Columns from another Cassini Live process never get here (accept drops them).
+  // Columns from another Zirmeto Live process never get here (accept drops them).
   const history = feedHistory(state.columns, state.historyStart)
   // Before the first sample the figures are empty placeholders, shown dimmed.
   document.body.classList.toggle('waiting', !sample)

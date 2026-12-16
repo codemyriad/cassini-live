@@ -367,7 +367,7 @@ export function createTranscriptView({ store, names, shadow, appId }) {
     hint.hidden = false
     hint.textContent =
       status.state === 'attached'
-        ? 'Connected. Captions start for you when you join the call; lines appear here for everyone once Cassini Live starts listening.'
+        ? 'Connected. Captions start for you when you join the call; lines appear here for everyone once Zirmeto Live starts listening.'
         : 'Waiting for a Talk call on this page — join the call to start captions.'
   }
 

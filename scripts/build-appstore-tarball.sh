@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # build-appstore-tarball.sh — assemble the Nextcloud App Store package.
 #
-# Ported from codemyriad/gocassini. Cassini Live is an ExApp: the runtime is
+# Ported from codemyriad/gocassini. Zirmeto Live is an ExApp: the runtime is
 # the pinned Docker image in the manifest, so the App Store archive is just the
 # manifest and a little metadata. Files are copied by an explicit allowlist —
 # source, Dockerfiles, tests and any signing material can never leak in because

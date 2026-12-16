@@ -152,7 +152,7 @@ def test_form_shape_round_trips():
     data = form.to_dict()
     assert data["id"] == "cassini_live_engine"
     assert (data["section_id"], data["section_type"]) == ("ai", "admin")
-    assert data["title"] == "Cassini Live"
+    assert data["title"] == "Zirmeto Live"
     assert data["doc_url"] == PAGE
     assert [f["id"] for f in data["fields"]] == [ENGINE_FIELD]
     assert [f["type"] for f in data["fields"]] == ["radio"]

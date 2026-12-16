@@ -1,13 +1,13 @@
 # Diagnostics page
 
-Administrators can watch how Cassini Live is working on a web page served by
+Administrators can watch how Zirmeto Live is working on a web page served by
 the app:
 
 ```
-/index.php/apps/app_api/proxy/cassini_live/diagnostics/
+/index.php/apps/app_api/proxy/zirmeto_live/diagnostics/
 ```
 
-The Status section of the Cassini Live settings page links to it ("Live
+The Status section of the Zirmeto Live settings page links to it ("Live
 diagnostics"), and the page links back. You don't have to be in a call, and no
 deploy option is needed. The speakers and the caption pipeline are on screen
 at once, update once a second, and the text can be selected and copied into a
@@ -130,14 +130,14 @@ after 2, 4, 8 and 16 seconds, then every 30, and keeps the last numbers on
 screen marked stale.
 
 If you lose access while the page is open (you sign out, are no longer an
-administrator, or Cassini Live is disabled), AppAPI answers the page's requests
+administrator, or Zirmeto Live is disabled), AppAPI answers the page's requests
 with Nextcloud's "Page not found" page. It cannot tell those causes apart, so
 the page names all three ("Nextcloud refused the feed …") and keeps retrying on
 the same schedule; it resumes once access is back, for instance after you sign
 in again in another tab. Only a redirect, or a 401 or 403 answer (as from the
 app's own administrator check), stops polling until you reload.
 
-Lane numbers count from 1 in each Cassini Live process, and a restarted
+Lane numbers count from 1 in each Zirmeto Live process, and a restarted
 container keeps the host's monotonic clock. Each answer therefore carries a
 random `instance` token, also renewed when a new caption session replaces a
 retained history. When it changes, or when the clock goes back, the page
@@ -152,7 +152,7 @@ reaches the app. The page uses the settings page's Content Security Policy
 (`script-src 'self'; style-src 'self'; connect-src 'self'`): scripts, styles
 and requests only from the origin that serves the page, which is your
 Nextcloud server, and no inline code. AppAPI re-reads routes only on a version
-change, so upgrade with `occ app_api:app:update cassini_live` (or
+change, so upgrade with `occ app_api:app:update zirmeto_live` (or
 reinstall).
 
 The feed, `GET diagnostics/api/feed?since=<seconds>`, returns:

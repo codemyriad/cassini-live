@@ -56,7 +56,7 @@ function mount() {
   })
 
   // Turn captions on for this session, retrying while the same call is on: Talk may
-  // not have recorded the join yet (403), Cassini Live may still be connecting to
+  // not have recorded the join yet (403), Zirmeto Live may still be connecting to
   // Talk or loading its engine (503). The panel shows the server's reason meanwhile.
   async function startCaptions(room) {
     const run = ++captionRun

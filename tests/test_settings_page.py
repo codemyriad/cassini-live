@@ -187,12 +187,12 @@ def test_the_status_links_to_the_live_diagnostics_page(page):
     link = parser.links["diagnostics"]
     assert (link["section"], link["text"]) == ("overview", "Live diagnostics")
     # Relative to the page, so it resolves under the AppAPI proxy prefix.
-    proxy = "https://cloud.example/index.php/apps/app_api/proxy/cassini_live"
+    proxy = "https://cloud.example/index.php/apps/app_api/proxy/zirmeto_live"
     target = urljoin(f"{proxy}{PAGE}", link["href"])
     assert target == f"{proxy}/diagnostics/"
     response = client.get(target.removeprefix(proxy), headers=headers)
     assert response.status_code == 200
-    assert "<title>Cassini Live diagnostics</title>" in response.text
+    assert "<title>Zirmeto Live diagnostics</title>" in response.text
 
 
 @needs_frontend
@@ -260,7 +260,7 @@ def test_state(page):
     assert any("Ukrainian" in t for t in cohere_card["tradeoffs"])
     assert "uk" not in cohere_card["languages"]
     assert "uk" in by_id["nemotron-multilingual"]["languages"]
-    assert body["status"]["name"] == "Cassini Live"
+    assert body["status"]["name"] == "Zirmeto Live"
     assert body["links"]["licenses"] == {
         "Apache-2.0": "licenses/Apache-2.0.txt",
         "NVIDIA-OML": "licenses/NVIDIA-OML.txt",
@@ -469,7 +469,7 @@ def test_cancel(page):
     response = client.post("/settings/api/cancel", headers=same_origin(headers), json={})
     assert response.status_code == 200
     assert response.json()["switch"]["state"] == "downloading"
-    manager.cancel.assert_awaited_once_with("Cancelled on the Cassini Live settings page")
+    manager.cancel.assert_awaited_once_with("Cancelled on the Zirmeto Live settings page")
     plain = same_origin(headers)
     del plain["X-Cassini-Request"]
     error(client.post("/settings/api/cancel", headers=plain, json={}), 403, "csrf")
@@ -584,7 +584,7 @@ def test_page_url(monkeypatch, nextcloud_url, root):
     else:
         monkeypatch.setenv("NEXTCLOUD_URL", nextcloud_url)
     assert settings_page.webroot() == root
-    assert settings_page.page_url("cassini_live") == (
-        root + "/index.php/apps/app_api/proxy/cassini_live/settings/index.html"
+    assert settings_page.page_url("zirmeto_live") == (
+        root + "/index.php/apps/app_api/proxy/zirmeto_live/settings/index.html"
     )
     assert settings_page.admin_settings_url() == root + "/index.php/settings/admin/ai"

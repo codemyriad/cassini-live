@@ -119,7 +119,7 @@ jobs:
           # runner is; CASSINI_COMPAT_FIXTURE=1 declares exactly that.
           source "$RUNNER_TEMP/compat-lock/env.sh"
           export CASSINI_COMPAT_FIXTURE=1
-          # Cassini Live needs Nextcloud + Talk + AppAPI + HPB only: the
+          # Zirmeto Live needs Nextcloud + Talk + AppAPI + HPB only: the
           # harness skips its own ExApp (CASSINI_HARNESS_CASSINI_MODE defaults
           # to none) and the Talk recording backend stays unconfigured.
           export CASSINI_HARNESS_RECORDING_BACKEND=none
@@ -133,7 +133,7 @@ jobs:
           # exact remedy its preflight error message prescribes.
           docker exec -u www-data spreedtest-nextcloud-1 php occ \
             config:system:set overwrite.cli.url --value http://localhost:28080
-      - name: Deploy Cassini Live and run the installed smoke checks
+      - name: Deploy Zirmeto Live and run the installed smoke checks
         run: |
           set -euo pipefail
           # The HPB runs with network_mode: host, so from the Live container it
@@ -152,7 +152,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/evidence"
           docker ps -a > "$RUNNER_TEMP/evidence/containers.txt" 2>&1 || true
-          for name in nc_app_cassini_live spreedtest-nextcloud-1 \
+          for name in nc_app_zirmeto_live spreedtest-nextcloud-1 \
                       spreedtest-signaling-1 spreedtest-db-1; do
             docker logs "$name" > "$RUNNER_TEMP/evidence/$name.log" 2>&1 || true
           done

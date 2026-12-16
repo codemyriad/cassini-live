@@ -25,7 +25,7 @@ OCS_TIMEOUT_S = 10.0
 # Form fields of 0.7.0 (license tick box, cleanup checkbox), removed once from app config.
 LEGACY_KEYS = ["nvidia_oml_2025_10_24_accepted", "remove_unused_models"]
 LEGACY_ATTEMPTS = 3
-NOT_RUNNING = "It was chosen while Cassini Live was not running. Choose it again."
+NOT_RUNNING = "It was chosen while Zirmeto Live was not running. Choose it again."
 
 
 class SettingsSync:

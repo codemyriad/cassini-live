@@ -8,7 +8,7 @@ from tests.test_app import make_app
 
 
 def test_reads_the_registered_app_id():
-    assert appapi.app_id_from_env({"APP_ID": "cassini_live"}) == "cassini_live"
+    assert appapi.app_id_from_env({"APP_ID": "zirmeto_live"}) == "zirmeto_live"
 
 
 @pytest.mark.parametrize("environ", [{}, {"APP_ID": ""}, {"APP_ID": "Cassini"},
@@ -19,11 +19,11 @@ def test_refuses_a_missing_or_invalid_app_id(environ):
 
 
 def test_proxy_path():
-    assert appapi.proxy_path("cassini_live", "settings/index.html") == (
-        "/index.php/apps/app_api/proxy/cassini_live/settings/index.html"
+    assert appapi.proxy_path("zirmeto_live", "settings/index.html") == (
+        "/index.php/apps/app_api/proxy/zirmeto_live/settings/index.html"
     )
-    assert appapi.proxy_path("cassini_live", "/panel/") == (
-        "/index.php/apps/app_api/proxy/cassini_live/panel/"
+    assert appapi.proxy_path("zirmeto_live", "/panel/") == (
+        "/index.php/apps/app_api/proxy/zirmeto_live/panel/"
     )
     with pytest.raises(ValueError):
         appapi.proxy_path("../x", "")
@@ -32,9 +32,9 @@ def test_proxy_path():
 def test_requests_are_accepted_only_for_the_app_id_passed_in(monkeypatch, headers):
     # The middleware compares EX-APP-ID with the id create_app was given, not the env.
     monkeypatch.setenv("APP_ID", "something_else")
-    app, _ = make_app(app_id="cassini_live")
+    app, _ = make_app(app_id="zirmeto_live")
     client = TestClient(app)
-    own = client.get("/status", headers={**headers, "EX-APP-ID": "cassini_live"})
+    own = client.get("/status", headers={**headers, "EX-APP-ID": "zirmeto_live"})
     assert own.status_code == 200
     other = client.get("/status", headers={**headers, "EX-APP-ID": "other_app"})
     assert other.status_code == 401

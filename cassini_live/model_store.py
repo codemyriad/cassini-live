@@ -567,7 +567,7 @@ def _int(value) -> int | None:
 
 def _changed() -> ModelError:
     return ModelError("size_mismatch", "The published model file changed; this version of "
-                      "Cassini Live cannot verify it")
+                      "Zirmeto Live cannot verify it")
 
 
 def _why(error: BaseException) -> str:

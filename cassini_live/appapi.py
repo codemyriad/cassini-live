@@ -1,6 +1,6 @@
 """The app's AppAPI identity: its app id, and the proxy paths built from it.
 
-The manifest (appinfo/info.xml) registers the app as `cassini_live`, and AppAPI hands the
+The manifest (appinfo/info.xml) registers the app as `zirmeto_live`, and AppAPI hands the
 registered id to the container as APP_ID. Entry points read it once with `app_id_from_env`
 and pass it down; nothing else reads it or spells the id.
 """
@@ -17,7 +17,7 @@ APP_ID = re.compile(r"[a-z][a-z0-9_]{0,63}")
 def app_id_from_env(environ: Mapping[str, str] = os.environ) -> str:
     app_id = environ.get("APP_ID", "")
     if not APP_ID.fullmatch(app_id):
-        raise RuntimeError("APP_ID is missing or invalid; register Cassini Live through AppAPI")
+        raise RuntimeError("APP_ID is missing or invalid; register Zirmeto Live through AppAPI")
     return app_id
 
 

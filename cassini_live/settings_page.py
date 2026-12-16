@@ -1,4 +1,4 @@
-"""The admin-only Cassini Live settings page and its JSON API, served through the AppAPI proxy.
+"""The admin-only Zirmeto Live settings page and its JSON API, served through the AppAPI proxy.
 
 AppAPI and HaRP enforce the ADMIN access level of the routes in appinfo/info.xml, but the
 proxy is exempt from Nextcloud's CSRF checks: state-changing requests must carry a custom
@@ -41,7 +41,7 @@ MAX_BODY = 1024
 MAX_ENGINE = 64
 NO_STORE = "no-store"
 CACHED = "private, max-age=86400"  # assets are versioned with ?v=
-CANCEL_REASON = "Cancelled on the Cassini Live settings page"
+CANCEL_REASON = "Cancelled on the Zirmeto Live settings page"
 LICENSES = {e.license.id: e.license for e in catalog.ENGINES.values()}
 
 

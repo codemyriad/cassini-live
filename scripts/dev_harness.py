@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and register Cassini Live against an explicitly configured running harness."""
+"""Build and register Zirmeto Live against an explicitly configured running harness."""
 
 import argparse
 import base64
@@ -30,7 +30,7 @@ DEFAULTS = {
     "hpb-secret": None,
     "admin-user": "admin",
     "admin-password": "admin",
-    "container": "nc_app_cassini_live",
+    "container": "nc_app_zirmeto_live",
     "daemon": "cassini_live_dev",
     "image": "cassini-live:dev",
     "aa-version": "5.0.0",
@@ -253,7 +253,7 @@ class Harness:
         # supplied configuration; daemons under other names are never touched.
         if self.daemon_exists:
             self.occ("app_api:daemon:unregister", cfg.daemon)
-        self.occ("app_api:daemon:register", cfg.daemon, "Cassini Live development",
+        self.occ("app_api:daemon:register", cfg.daemon, "Zirmeto Live development",
                  "manual-install", "http", cfg.container, cfg.nextcloud_url)
         if self.existing:
             self.docker("rm", "-f", cfg.container)
@@ -300,10 +300,10 @@ class Harness:
         prefix = "/index.php/apps/app_api/proxy/" + self.app["appid"]
         for path in ("/panel/panel.js", "/settings/index.html"):
             self.page(prefix + path)
-        print("Cassini Live is ready. Open these URLs using the exact hostname shown:")
+        print("Zirmeto Live is ready. Open these URLs using the exact hostname shown:")
         print(f"  Talk: {cfg.public_url}/index.php/apps/spreed/")
         home = "/index.php/apps/app_api/embedded/" + self.app["appid"] + "/home"
-        print(f"  Cassini Live page (transcript bookmark): {cfg.public_url}{home}")
+        print(f"  Zirmeto Live page (transcript bookmark): {cfg.public_url}{home}")
         print(f"  Settings: {cfg.public_url}{prefix}/settings/index.html")
         print("Join a call with another participant and enable captions in the call menu.")
 

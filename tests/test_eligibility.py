@@ -73,7 +73,7 @@ def test_messages_carry_numbers_from_the_catalog():
         "twice the container limit."
     )
     assert reasons["cpu_quota"].message == (
-        "Nemotron English needs 2 CPUs: 1 for the engine and 1 for Cassini Live itself. "
+        "Nemotron English needs 2 CPUs: 1 for the engine and 1 for Zirmeto Live itself. "
         "The container's CPU limit is 0.5 CPUs, which counts as 0."
     )
     assert reasons["cpu_quota"].fix["text"] == "Raise the CPU limit to 2"

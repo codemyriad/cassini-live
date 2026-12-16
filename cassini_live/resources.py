@@ -19,7 +19,7 @@ SUPERVISOR_MARGIN_MIB = 128
 # only fill gaps, so a configured install keeps today's behavior to the byte.
 CPU_BUDGET_CAP = 4  # the runbook's --cpus=4; also capped at half the host's CPUs
 PIDS_BUDGET = 128  # the runbook's --pids-limit; watched, never enforced by us
-CONTAINER = "nc_app_cassini_live"  # AppAPI names the container after the app id
+CONTAINER = "nc_app_zirmeto_live"  # AppAPI names the container after the app id
 _stat_warned = False
 
 
@@ -89,7 +89,7 @@ def cpu_refusal(fit):
     text = (
         f"{engine.name} needs {_count(fit.need, 'CPU', 'CPUs')}: "
         f"{engine.requirements.engine_cpus} for the engine and "
-        f"{catalog.MAIN_PROCESS_CPUS} for Cassini Live itself. "
+        f"{catalog.MAIN_PROCESS_CPUS} for Zirmeto Live itself. "
     )
     if not fit.fixable:
         return text + (
@@ -97,7 +97,7 @@ def cpu_refusal(fit):
         )
     if fit.source == "default":
         return text + (
-            f"Without a CPU limit, Cassini Live takes half of this server's "
+            f"Without a CPU limit, Zirmeto Live takes half of this server's "
             f"{_count(fit.host, 'core', 'cores')}: {_count(fit.budget, 'CPU', 'CPUs')}"
         )
     text += f"The container's CPU limit is {_count(fit.quota, 'CPU', 'CPUs')}"
@@ -424,7 +424,7 @@ def advice(data, engine_id=catalog.DEFAULT_ENGINE):
         )
     if cpu and cpu > affinity / 2:
         notes.append(
-            f"The CPU limit gives Cassini Live {cpu:g} of this server's {affinity} cores, more "
+            f"The CPU limit gives Zirmeto Live {cpu:g} of this server's {affinity} cores, more "
             "than half: Talk and Nextcloud compete with captions for CPU"
         )
     host_memory = data.get("hostMemoryBytes")

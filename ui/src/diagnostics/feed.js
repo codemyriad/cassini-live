@@ -21,7 +21,7 @@ export function backoffMs(failures) {
 }
 
 /**
- * The answer comes from another Cassini Live process than the last one, whose columns and
+ * The answer comes from another Zirmeto Live process than the last one, whose columns and
  * lane numbers start over: its instance changed, or its monotonic clock went back (a
  * rebooted or another host). A restarted container keeps the host's clock (measured), and
  * its first answer to this page can already hold columns when captions kept

@@ -1,7 +1,7 @@
-# Install Cassini Live
+# Install Zirmeto Live
 
-Cassini Live installs from the Nextcloud App Store, under the app id
-`cassini_live`. To run a build of your own, or before the first store release
+Zirmeto Live installs from the Nextcloud App Store, under the app id
+`zirmeto_live`. To run a build of your own, or before the first store release
 is published, [install from a checkout](#from-a-checkout) under the same id.
 
 It needs Nextcloud 33 to 35 with Talk's High-performance backend (HPB), AppAPI
@@ -13,39 +13,39 @@ Live Transcription app can stay installed. See
 
 1. Check that Talk calls work through the HPB. Obtain the HPB's internal secret
    (the signalling server's `[clients] internalsecret`).
-2. As an administrator, open **Apps**, find **Cassini Live** and choose **Deploy
+2. As an administrator, open **Apps**, find **Zirmeto Live** and choose **Deploy
    and enable**. If Nextcloud asks for deploy options, you can leave them empty.
    Or, on the Nextcloud server:
 
    ```sh
-   occ app_api:app:register cassini_live DAEMON_NAME --wait-finish
+   occ app_api:app:register zirmeto_live DAEMON_NAME --wait-finish
    ```
 
    AppAPI pulls `ghcr.io/codemyriad/cassini-live` at the released version, for
    amd64 or arm64.
 3. [Set the container limits](#set-the-container-limits-advised) on
-   `nc_app_cassini_live` (advised). Without them Cassini Live runs on a default
+   `nc_app_zirmeto_live` (advised). Without them Zirmeto Live runs on a default
    budget of at most 4 CPUs and the engine's recommended memory, each capped at
    half the host; kernel limits are the stronger protection. Whistle, the
    default engine, needs a budget of 3 CPUs, so on a host with fewer than six
    cores set a CPU limit or choose Nemotron: the settings page shows the
    command that fits your host.
 4. Enter the HPB internal secret: **Administration settings > Assistant**, then
-   **?** next to Cassini Live, section **Talk connection**. The section checks
+   **?** next to Zirmeto Live, section **Talk connection**. The section checks
    that the HPB accepts the secret, and takes an HPB URL override if the
    container cannot reach the public one.
 5. Reload the settings page until it shows "Captions are ready." (a matter of
    seconds).
-6. Talk's **Show captions** button does not reach Cassini Live, so people
-   turn captions on from Cassini Live's transcript panel. Each person opens
-   the **Cassini Live** page in Nextcloud's app menu once per browser and
+6. Talk's **Show captions** button does not reach Zirmeto Live, so people
+   turn captions on from Zirmeto Live's transcript panel. Each person opens
+   the **Zirmeto Live** page in Nextcloud's app menu once per browser and
    drags the "Live transcript" bookmark to their bookmarks bar. In a Talk call,
    a click on the bookmark opens the panel and starts captions. Guests cannot
    use it (see [known limitations](known-limitations.md)). Administrators also
    see on that page what is left to set up.
 7. [Check the installation](#check-the-installation) in a call.
 
-Update from the **Apps** page or with `occ app_api:app:update cassini_live`,
+Update from the **Apps** page or with `occ app_api:app:update zirmeto_live`,
 then re-apply the PID and swap limits: an update recreates the container
 without them.
 
@@ -78,7 +78,7 @@ app is registered from the manifest in the checkout. The image tag must match
    must be readable there. Replace `DAEMON_NAME` and `YOUR_HPB_INTERNAL_SECRET`:
 
    ```sh
-   occ app_api:app:register cassini_live DAEMON_NAME \
+   occ app_api:app:register zirmeto_live DAEMON_NAME \
        --info-xml /path/on/nextcloud/cassini-live/appinfo/info.xml \
        --env CASSINI_TALK_SIGNALING_INTERNAL_SECRET=YOUR_HPB_INTERNAL_SECRET \
        --wait-finish
@@ -86,7 +86,7 @@ app is registered from the manifest in the checkout. The image tag must match
 
    To keep the secret out of shell history, leave out `--env` and enter it after
    registration on the settings page instead: **Administration settings >
-   Assistant**, then **?** next to Cassini Live, section **Talk connection**. The
+   Assistant**, then **?** next to Zirmeto Live, section **Talk connection**. The
    same section takes an HPB URL override and checks that the HPB accepts the
    secret. A value given with `--env` (or in deploy options) takes precedence and
    cannot be changed there. Do not paste the secret into screenshots, issues or
@@ -97,21 +97,21 @@ app is registered from the manifest in the checkout. The image tag must match
 
 ## Set the container limits (advised)
 
-A newly created container works without enforced limits: Cassini Live sizes
+A newly created container works without enforced limits: Zirmeto Live sizes
 itself from a default budget (at most 4 CPUs and the engine's recommended
 memory, each capped at half the host — [load and admission](capacity.md)).
-One CPU of the budget always stays with Cassini Live's main process, so an
+One CPU of the budget always stays with Zirmeto Live's main process, so an
 engine needs its own CPUs plus one: 3 for Whistle, 2 for Nemotron. Below that
 the engine is refused, with or without a limit, and the settings page shows a
 `docker update` that fits the host.
 Kernel limits are still the stronger protection, because the kernel enforces
 them even if captions misbehave, so we advise setting them. The container is
-named after the app id: `nc_app_cassini_live`. For an example host with at
+named after the app id: `nc_app_zirmeto_live`. For an example host with at
 least eight available CPUs and 4 GiB RAM:
 
 ```sh
-docker update --cpus=4 --memory=2g --memory-swap=2g --pids-limit=128 nc_app_cassini_live
-docker exec nc_app_cassini_live python -m cassini_live.capacity --installed
+docker update --cpus=4 --memory=2g --memory-swap=2g --pids-limit=128 nc_app_zirmeto_live
+docker exec nc_app_zirmeto_live python -m cassini_live.capacity --installed
 ```
 
 Equal memory and memory-swap values disable swap. Size the limits for your
@@ -136,7 +136,7 @@ Do not use an unbounded log driver on a shared server.
 ## Check the installation
 
 Wait for the engine to load (seconds once its files are on disk). As an
-administrator, open **Administration settings → Assistant → Cassini Live** and
+administrator, open **Administration settings → Assistant → Zirmeto Live** and
 reload the page until it shows "Captions are ready.", or run the
 `cassini_live.capacity --installed` command above. See
 [load, admission and capacity](capacity.md) for recovery and configuration
@@ -146,7 +146,7 @@ Join a Talk call with another participant, turn captions on with the transcript
 panel's bookmark and speak. Test your languages, a late joiner, microphone
 mute/unmute and stop/start. Meanwhile, open **Live diagnostics** from the
 settings page's Status section
-(`/index.php/apps/app_api/proxy/cassini_live/diagnostics/`): it should read "Live · updated
+(`/index.php/apps/app_api/proxy/zirmeto_live/diagnostics/`): it should read "Live · updated
 every second" and show your call's speakers and caption lag. See
 [diagnostics page](diagnostics-page.md).
 
@@ -167,7 +167,7 @@ to the `cassini` user before starting FRP, the API or model workers.
 
 ## Choose a speech engine
 
-Cassini Live runs one speech engine for the whole server. Whistle is bundled and
+Zirmeto Live runs one speech engine for the whole server. Whistle is bundled and
 needs the least memory. Three optional downloadable engines let you trade memory,
 language coverage and live-preview behaviour:
 
@@ -194,7 +194,7 @@ language coverage and live-preview behaviour:
 | Nemotron English | English only | 8.6% | at least 2.25 GiB; 3 GiB recommended | 425 MiB |
 | Nemotron Multilingual | 34 (incl. Ukrainian), automatic detection | 12.8% | at least 2.25 GiB; 3 GiB recommended | 435 MiB |
 
-Every engine needs a CPU budget of its own CPUs plus one for Cassini Live's main
+Every engine needs a CPU budget of its own CPUs plus one for Zirmeto Live's main
 process: 3 CPUs for Whistle (one worker of two threads), 2 for Nemotron (one
 thread). Both Nemotron engines also need AVX2 on x86_64
 processors, host RAM of at least twice the container memory limit (so at least
@@ -206,10 +206,10 @@ them. Host RAM below twice the container limit is shown as a warning, not a
 block.
 
 The settings live in **Administration settings → Assistant →
-Cassini Live** (`/settings/admin/ai`; Nextcloud 33 and earlier label this
+Zirmeto Live** (`/settings/admin/ai`; Nextcloud 33 and earlier label this
 section "Artificial intelligence"). Only Nextcloud administrators see it. The
 form shows a short status line and the engine choice. The **?** next to the
-"Cassini Live" title opens the full settings page (admin-only, served by the app
+"Zirmeto Live" title opens the full settings page (admin-only, served by the app
 through AppAPI): a card per engine with accuracy, languages, requirements and
 license, live download and switch progress, cancel, removal of downloaded models,
 the caption status, the live speaker count and how far captions trail speech, and
@@ -221,7 +221,7 @@ the live [diagnostics page](diagnostics-page.md).
   available, or "unavailable:" followed by a short form of the first reason, for
   example "needs more container memory". Nextcloud cannot grey out an option; the
   settings page disables the button and lists every reason. If you choose an
-  unavailable engine in the form, Cassini Live puts the previous choice back
+  unavailable engine in the form, Zirmeto Live puts the previous choice back
   within a few seconds and says why at the start of the status line.
 * Nemotron English is licensed under the NVIDIA Open Model License and Nemotron
   Multilingual under OpenMDW-1.1. The settings page names each license, links its
@@ -235,10 +235,10 @@ the live [diagnostics page](diagnostics-page.md).
   container is recreated. Captions keep working with the old engine during the
   download. Cancel on the settings page, or select the old engine again in the
   form.
-* After the download, Cassini Live checks the files, then **ends captions in all
+* After the download, Zirmeto Live checks the files, then **ends captions in all
   active calls** and loads the new engine: seconds from a warm disk, up to two
   minutes cold. Participants turn captions on again afterwards.
-* If the new engine fails to load, Cassini Live rolls back to the previous
+* If the new engine fails to load, Zirmeto Live rolls back to the previous
   engine and shows the reason. At startup, a missing or
   damaged model falls back to Whistle. A failed engine is never retried
   automatically: choose it again after you fix the cause.
@@ -247,10 +247,10 @@ the live [diagnostics page](diagnostics-page.md).
 
 Upgrading from 0.7.0: 0.7.1 adds admin-only proxy routes for the settings page.
 Upgrading from 0.10.0: 0.11.0 adds them for the diagnostics page. Update with
-`occ app_api:app:update cassini_live`, or reinstall; AppAPI re-reads routes only on a version change.
+`occ app_api:app:update zirmeto_live`, or reinstall; AppAPI re-reads routes only on a version change.
 
 An AppAPI update recreates the container without its swap and PID limits until
-you re-apply them. If Cassini Live starts in that state, it runs Whistle and
+you re-apply them. If Zirmeto Live starts in that state, it runs Whistle and
 says why, but keeps a selected Nemotron engine: it returns by itself at the next
 start with suitable limits. The same happens when, at startup, the container's
 free memory cannot hold Nemotron but can hold Whistle: Whistle captions calls
@@ -264,7 +264,7 @@ Raise the limits before you choose a Nemotron engine. For example, on a host
 with at least 6 GiB RAM and eight CPUs:
 
 ```sh
-docker update --cpus=4 --memory=3g --memory-swap=3g nc_app_cassini_live
+docker update --cpus=4 --memory=3g --memory-swap=3g nc_app_zirmeto_live
 ```
 
 Persist the same values in the AppAPI daemon's deployment options. The number
@@ -289,16 +289,16 @@ without captions.
 
 ## Upgrading to 0.8.2
 
-0.8.2 removes the `CASSINI_LIVE_WORKERS` setting: Cassini Live sizes itself
+0.8.2 removes the `CASSINI_LIVE_WORKERS` setting: Zirmeto Live sizes itself
 from the container's CPU limit. A value left in the deploy options from an
 earlier registration is ignored, whatever it is, and logged once at startup.
 It disappears when the ExApp is registered again with this manifest.
 
 ## Rollback
 
-Disable and remove Cassini Live on the **Apps** page, or run
-`occ app_api:app:unregister cassini_live`. Nextcloud's Live Transcription, if
+Disable and remove Zirmeto Live on the **Apps** page, or run
+`occ app_api:app:unregister zirmeto_live`. Nextcloud's Live Transcription, if
 installed, was never affected.
 
-Cassini Live creates no room history, service account or recording
+Zirmeto Live creates no room history, service account or recording
 configuration to undo. Keep `gocassini` installed if you use it for recordings.

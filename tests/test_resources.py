@@ -336,14 +336,14 @@ def test_every_engine_keeps_a_cpu_for_the_main_process(affinity, quota, whistle,
 def test_a_cpu_refusal_names_the_split_and_a_command_that_fits_the_host():
     four = fit(4)
     assert resources.cpu_refusal(four) == (
-        "Whistle needs 3 CPUs: 2 for the engine and 1 for Cassini Live itself. Without a "
-        "CPU limit, Cassini Live takes half of this server's 4 cores: 2 CPUs"
+        "Whistle needs 3 CPUs: 2 for the engine and 1 for Zirmeto Live itself. Without a "
+        "CPU limit, Zirmeto Live takes half of this server's 4 cores: 2 CPUs"
     )
     assert resources.cpu_fix(four) == {
         "text": "Set a CPU limit of 3",
         "cpus": 3,
         "command": "docker update --cpus=3 --memory=2g --memory-swap=2g --pids-limit=128 "
-        "nc_app_cassini_live",
+        "nc_app_zirmeto_live",
         "note": "That is 3 of this server's 4 cores, more than half: Talk and Nextcloud will "
         "compete with captions for CPU.",
     }

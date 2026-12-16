@@ -3,7 +3,7 @@
  * history columns. Pure: no DOM.
  *
  * The page draws the feed's own history (feed.feedHistory: lane ids are only meaningful
- * within one Cassini Live process), which can have gaps (a sample that failed or ran
+ * within one Zirmeto Live process), which can have gaps (a sample that failed or ran
  * late), so the page places columns by their server time `t`, in seconds before the
  * answer's `now`: 0 is now, the window (two minutes) the oldest edge. Each column covers
  * the second before its `t`.

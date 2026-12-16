@@ -1,11 +1,11 @@
 # shellcheck shell=bash
 #
-# Shared helpers for the Cassini Live release version ladder. Ported from
+# Shared helpers for the Zirmeto Live release version ladder. Ported from
 # codemyriad/gocassini's scripts/lib-release-version.sh; the ladder, branch
 # rule and comparison are unchanged.
 #
 # The release version is read from appinfo/info.xml <version>, and the AppAPI
-# Docker <image-tag> must stay equal to it. Unlike gocassini, Cassini Live
+# Docker <image-tag> must stay equal to it. Unlike gocassini, Zirmeto Live
 # keeps the version in more than one file (scripts/check_manifest.py asserts
 # they agree), so rv_write_release_version rewrites all of them in lockstep:
 #   appinfo/info.xml       <version> + <image-tag>  (App Store manifest)

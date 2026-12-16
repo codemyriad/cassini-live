@@ -1,5 +1,5 @@
 ### Added
-- The two translation routes of Talk's caption provider API, `GET /api/v1/translation/languages` and `POST /api/v1/translation/set-target-language`. Cassini Live does not translate, and they say so the way Talk understands (`550`).
+- The two translation routes of Talk's caption provider API, `GET /api/v1/translation/languages` and `POST /api/v1/translation/set-target-language`. Zirmeto Live does not translate, and they say so the way Talk understands (`550`).
 - Routes that stand in for Talk while Talk cannot call this app id (nextcloud/spreed#20296): `POST` and `DELETE /mock_talk_proxy/live-transcription/{token}`. They make Talk's checks, then send the native caption API the request Talk would send. The transcript panel starts captions through them.
 
 ### Changed

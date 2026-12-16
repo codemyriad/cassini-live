@@ -8,7 +8,7 @@ real VAD gate and the real engine) and records every caption event with the
 meeting time at which it would have reached the browser.
 
 The result is a replay timeline, JSON, that the transcript panel can be scrubbed
-through (`ui/replay/`), so "what did Cassini Live show ten minutes into last
+through (`ui/replay/`), so "what did Zirmeto Live show ten minutes into last
 Friday's standup" is a question with an answer, for any engine and any build.
 
     uv run python -m cassini_live.replay meeting.mkv --from 10:00 --to 13:00 \

@@ -1,6 +1,6 @@
 # Third-party provenance
 
-Cassini Live is licensed under AGPL-3.0-or-later, like Cassini.
+Zirmeto Live is licensed under AGPL-3.0-or-later, like Cassini.
 
 The Talk transport in `cassini_live/talk/client.py`, `types.py`, `audio_stream.py`
 and `constants.py` is adapted from [nextcloud/live_transcription](https://github.com/nextcloud/live_transcription),
@@ -27,7 +27,7 @@ bundles its own copy of ONNX Runtime (`libonnxruntime.so` 1.28.2, MIT). The
 manylinux wheels also vendor alsa-lib 1.2.12 (`sherpa_onnx.libs/libasound-*.so.2.0.0`),
 LGPL-2.1-or-later (`LICENSES/LGPL-2.1.txt`); its source is at
 <https://github.com/alsa-project/alsa-lib/releases/tag/v1.2.12>. The sherpa-onnx
-extension links it dynamically, so it is loaded with the engine; Cassini Live does
+extension links it dynamically, so it is loaded with the engine; Zirmeto Live does
 not modify it and never opens an audio device.
 
 The Nemotron model weights are **not** in the image. They are downloaded only when
@@ -80,7 +80,7 @@ and Xiph components (BSD-3-Clause), and the unmodified GNU OpenMP runtime `libgo
 (GPL-3.0-or-later with GCC Runtime Library Exception 3.1; source from `gcc-12` at
 <https://gcc.gnu.org/>).
 
-These model licenses are separate from Cassini Live's AGPL-3.0-or-later. The pins
+These model licenses are separate from Zirmeto Live's AGPL-3.0-or-later. The pins
 live in `cassini_live/catalog.py`.
 
 HaRP's FRP client comes from Nextcloud/HaRP revision

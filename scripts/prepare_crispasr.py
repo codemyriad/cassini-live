@@ -1,6 +1,6 @@
 """Bake the pinned CrispASR C++/ggml runtime for Cohere Transcribe 2 into the image.
 
-Only the native shared libraries and third-party notices are extracted; Cassini Live
+Only the native shared libraries and third-party notices are extracted; Zirmeto Live
 binds directly to the C ABI via ctypes without CrispASR's Python package.
 """
 

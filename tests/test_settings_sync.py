@@ -226,7 +226,7 @@ async def test_switch_started_on_the_page_is_mirrored_once(h):
 
 async def test_refusal_from_the_form_is_noted_and_reverted(h):
     await h.sync.poll_once()
-    h.manager.refuse = lambda e: SwitchRefused(409, "disabled", "Cassini Live is not enabled")
+    h.manager.refuse = lambda e: SwitchRefused(409, "disabled", "Zirmeto Live is not enabled")
     h.nc.values[ENGINE] = "nemotron-en"
     await h.sync.poll_once()
     assert h.manager.refusals == [("disabled", "nemotron-en")]
@@ -345,9 +345,9 @@ async def test_start_and_stop_with_final_note(h):
     await h.sync.start()
     assert h.manager.on_change == h.sync.notify
     await asyncio.sleep(0.01)
-    await h.sync.stop(final="Cassini Live is disabled.")
+    await h.sync.stop(final="Zirmeto Live is disabled.")
     assert h.manager.on_change is None
-    assert h.nc.forms[-1].to_dict()["notes"] == ["Cassini Live is disabled."]
+    assert h.nc.forms[-1].to_dict()["notes"] == ["Zirmeto Live is disabled."]
     count = len(h.nc.forms)
     await asyncio.sleep(0.01)
     assert len(h.nc.forms) == count

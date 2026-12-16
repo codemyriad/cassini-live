@@ -25,7 +25,7 @@
 import { proxyUrl } from './app-id.js'
 
 // What the panel shows when the ExApp itself is unreachable under this id.
-const UNREACHABLE = 'Cassini Live is not reachable here: is it installed and enabled?'
+const UNREACHABLE = 'Zirmeto Live is not reachable here: is it installed and enabled?'
 
 /**
  * One attempt. Resolves to { ok, retry, retryAfterMs, message }: `retry` says a later

@@ -1,6 +1,6 @@
 # Changelog Fragments
 
-Cassini Live uses changelog fragments (the same convention as Cassini,
+Zirmeto Live uses changelog fragments (the same convention as Cassini,
 codemyriad/gocassini) to keep agent-heavy pull requests from
 conflicting on `CHANGELOG.md`.
 

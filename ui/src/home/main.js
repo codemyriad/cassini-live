@@ -1,5 +1,5 @@
 /**
- * The Cassini Live home page: what opens from the "Cassini Live" entry in
+ * The Zirmeto Live home page: what opens from the "Zirmeto Live" entry in
  * Nextcloud's app menu.
  *
  * AppAPI's embedded page is a bare <div id="content"> on a Nextcloud page; this
@@ -167,7 +167,7 @@ function mount(container) {
       talk.className = `fact-value ${model.facts.talk.tone}`
       $('fact-calls').textContent = model.facts.calls
     }
-    $('version').textContent = status?.version ? `Cassini Live ${status.version}` : 'Cassini Live'
+    $('version').textContent = status?.version ? `Zirmeto Live ${status.version}` : 'Zirmeto Live'
   }
 
   let timer = null

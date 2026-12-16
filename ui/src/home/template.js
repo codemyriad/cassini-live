@@ -18,7 +18,7 @@ export const TEMPLATE = `
   <header class="head">
     <span class="tile"><img id="icon" alt="" width="32" height="32"></span>
     <div class="titles">
-      <h1>Cassini Live</h1>
+      <h1>Zirmeto Live</h1>
       <p class="muted">Live captions and a scrollable transcript for Talk calls</p>
     </div>
     <span id="pill" class="pill loading" role="status"><span class="dot"></span><span id="pill-text">Checking</span></span>
@@ -69,7 +69,7 @@ export const TEMPLATE = `
           Live transcript
         </a>
         <figure id="how-add" class="browser">
-          <div class="tabs"><span class="light"></span><span class="light"></span><span class="light"></span><span class="tab">Cassini Live</span></div>
+          <div class="tabs"><span class="light"></span><span class="light"></span><span class="light"></span><span class="tab">Zirmeto Live</span></div>
           <div class="address"><div></div></div>
           <div class="bar">
             <span class="mark">Mail</span><span class="mark">News</span><span class="mark slot">Live transcript</span>
@@ -120,7 +120,7 @@ export const TEMPLATE = `
   </section>
 
   <footer class="foot">
-    <span id="version">Cassini Live</span>
+    <span id="version">Zirmeto Live</span>
     <a id="docs-link" href="#" target="_blank" rel="noopener noreferrer">Documentation</a>
     <a id="limitations-link" href="#" target="_blank" rel="noopener noreferrer">Known limitations</a>
     <a id="issues-link" href="#" target="_blank" rel="noopener noreferrer">Report a problem</a>

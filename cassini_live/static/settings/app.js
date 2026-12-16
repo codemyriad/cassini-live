@@ -1,4 +1,4 @@
-/* Cassini Live administrator settings page. Plain script, no build step, no external
+/* Zirmeto Live administrator settings page. Plain script, no build step, no external
  * resources. All server text is inserted with textContent (strict CSP, never parsed as HTML). */
 (function () {
   "use strict";
@@ -35,8 +35,8 @@
   var SLOW_MS = 10000;
   var BACKOFF_MS = [5000, 10000, 30000];
   var SESSION_MESSAGE = "Your Nextcloud session may have ended, or you are not an " +
-    "administrator, or Cassini Live is disabled. Reload this page.";
-  var OFFLINE_MESSAGE = "Cannot reach Cassini Live. Retrying…";
+    "administrator, or Zirmeto Live is disabled. Reload this page.";
+  var OFFLINE_MESSAGE = "Cannot reach Zirmeto Live. Retrying…";
 
   var state = null;         // last GET api/state body
   var cards = {};           // engine id -> card elements
@@ -221,7 +221,7 @@
       case "disk_space": return "Not enough free disk space.";
       case "network": return "The download failed (" + message + ").";
       case "cancelled": return "Cancelled.";
-      case "disabled": return "Cassini Live was disabled during the change.";
+      case "disabled": return "Zirmeto Live was disabled during the change.";
       default: return sentence(message);
     }
   }
@@ -377,7 +377,7 @@
   function actionFailed(what, error) {
     var message;
     if (isSessionError(error)) { message = SESSION_MESSAGE; }
-    else if (error.status === 0) { message = what + " Cassini Live did not answer. Try again."; }
+    else if (error.status === 0) { message = what + " Zirmeto Live did not answer. Try again."; }
     else if (error.code === "csrf") {
       message = what + " The request was blocked as unsafe. Reload this page and try again.";
     } else { message = what + " " + sentence(error.message || "The server refused it."); }
@@ -500,7 +500,7 @@
     var sw = panel.switch;
 
     var active = engineName(panel.active);
-    setText($("active-engine"), status.enabled === false ? active + " (Cassini Live is not enabled)" : active);
+    setText($("active-engine"), status.enabled === false ? active + " (Zirmeto Live is not enabled)" : active);
     var cpuBlocked = !!activeCpuReason(panel) && !!safety && safety.state === "blocked";
     // The setup message below carries the full reason and its fixes.
     setText($("captions"), cpuBlocked
@@ -604,7 +604,7 @@
         if (r.cpus && (!least || r.cpus < least.requirements.cpus)) { least = e; }
       });
       lead = "No speech engine fits this server." + (least
-        ? " Cassini Live needs at least " + plural(least.requirements.cpus, "core", "cores") + ": " +
+        ? " Zirmeto Live needs at least " + plural(least.requirements.cpus, "core", "cores") + ": " +
           least.requirements.engineCpus + " for " + least.name + " and " +
           least.requirements.mainProcessCpus + " for itself."
         : "");
@@ -903,7 +903,7 @@
     if (r.hostMemoryMiB) { parts.push(trimNumber(r.hostMemoryMiB / 1024, 2) + " GiB host memory"); }
     if (r.cpus) {
       parts.push(plural(r.cpus, "CPU", "CPUs") + " (" + r.engineCpus + " for the engine, " +
-        r.mainProcessCpus + " for Cassini Live)");
+        r.mainProcessCpus + " for Zirmeto Live)");
     }
     var line = parts.join(", ");
     if (r.cpuFlags && r.cpuFlags.length) {
@@ -929,13 +929,13 @@
     var unit = s.workers
       ? plural(s.workers, "worker", "workers") + " on " + plural(s.engineCpus, "CPU", "CPUs")
       : plural(s.threads, "thread", "threads");
-    return unit + " + " + plural(main, "CPU", "CPUs") + " for Cassini Live: up to " +
+    return unit + " + " + plural(main, "CPU", "CPUs") + " for Zirmeto Live: up to " +
       plural(s.speakers, "speaker", "speakers") + " at once.";
   }
 
   function modelText(model, engine) {
     switch (model.state) {
-      case "bundled": return "Part of the Cassini Live image.";
+      case "bundled": return "Part of the Zirmeto Live image.";
       case "ready": return "Downloaded.";
       case "absent": return "Not downloaded.";
       case "partial":
@@ -1115,12 +1115,12 @@
       var why = "";
       if (engine.deferred) {
         why = "Selected, but this server does not meet the requirements listed above yet. " +
-          "It returns by itself when Cassini Live restarts with suitable limits.";
+          "It returns by itself when Zirmeto Live restarts with suitable limits.";
       } else if (keep) {
         why = "Using " + engine.name + " meanwhile. Keep it to drop the choice of " +
           engineName(panel.selected) + ".";
       } else if (engine.active) { why = ""; }
-      else if (status.enabled === false) { why = "Cassini Live is not enabled."; }
+      else if (status.enabled === false) { why = "Zirmeto Live is not enabled."; }
       else if (busy) { why = target ? "This change is in progress." : "Another change is in progress."; }
       else if (ineligible) { why = "This server does not meet the requirements listed above."; }
       var disabled = keep ? status.enabled === false || c.pending === "use"
@@ -1320,7 +1320,7 @@
   };
 
   function checkText(check) {
-    if (!check) { return "Not checked since Cassini Live started"; }
+    if (!check) { return "Not checked since Zirmeto Live started"; }
     var when = localTime(check.checkedAt);
     var label = check.state === "passed" ? "Passed" :
       check.state === "failed" ? "Failed" : "HPB unreachable";
@@ -1345,7 +1345,7 @@
     show($("talk-missing"), !talk.secretConfigured && !talk.unreadable);
     show($("talk-unreadable"), !!talk.unreadable);
     setText($("talk-unreadable-text"), talk.unreadable
-      ? "Cassini Live could not read its saved Talk connection (cassini-live-talk.json on " +
+      ? "Zirmeto Live could not read its saved Talk connection (cassini-live-talk.json on " +
         "its persistent volume). Restore the file from a backup, or remove it to enter " +
         "the values again." : "");
 
@@ -1355,7 +1355,7 @@
       : talk.secretSource === "settings_page" ? "Saved; type a new one to replace it" : null);
     setText($("talk-secret-hint"), secretFromDeploy
       ? "Set in the app's deploy options, which take precedence; it cannot be changed here."
-      : "Stored on Cassini Live's persistent volume and never shown again.");
+      : "Stored on Zirmeto Live's persistent volume and never shown again.");
 
     var urlInput = $("talk-url-input");
     setDisabled(urlInput, urlFromDeploy || locked);
@@ -1378,7 +1378,7 @@
     if (!talk || !talk.secretConfigured) {
       showActionResult(prefix + "Enter the internal secret to turn captions on.");
     } else if (!check) {
-      showActionResult(prefix + "Cassini Live could not load Talk's signalling settings yet " +
+      showActionResult(prefix + "Zirmeto Live could not load Talk's signalling settings yet " +
         "and keeps retrying.");
     } else if (check.state === "passed") {
       showActionResult(prefix + "The HPB accepted the internal secret. Captions are ready " +

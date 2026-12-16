@@ -4,7 +4,7 @@
 # Ported from codemyriad/gocassini, with its operator-migration check removed
 # and tests added for what differs here: the version lives in four files
 # (rv_write_release_version) and the store package carries appinfo/info.xml
-# under the app id cassini_live.
+# under the app id zirmeto_live.
 #
 # Sources scripts/lib-release-version.sh and exercises the pure version
 # functions plus the info.xml read/write mechanic against a throwaway fixture.
@@ -214,7 +214,7 @@ make_release_files() {
   mkdir -p "$root/appinfo" "$root/cassini_live"
   printf '<?xml version="1.0"?>\n<info>\n  <version>%s</version>\n  <external-app><docker-install><image-tag>%s</image-tag></docker-install></external-app>\n</info>\n' "$v" "$v" >"$root/appinfo/info.xml"
   printf '[project]\nname = "cassini-live"\nversion = "%s"\n\n[tool.ruff]\ntarget-version = "py312"\n' "$v" >"$root/pyproject.toml"
-  printf '"""Cassini Live."""\n\n__version__ = "%s"\n' "$v" >"$root/cassini_live/__init__.py"
+  printf '"""Zirmeto Live."""\n\n__version__ = "%s"\n' "$v" >"$root/cassini_live/__init__.py"
   printf '[[package]]\nname = "aiortc"\nversion = "1.14.0"\n\n[[package]]\nname = "cassini-live"\nversion = "%s"\nsource = { virtual = "." }\n' "$(rv_pep440 "$v")" >"$root/uv.lock"
 }
 RF="$TMP/release-files"
@@ -555,7 +555,7 @@ echo "build/validate-appstore-tarball.sh — packaging"
 # Build against the real repo's source files, writing only into a temp dir.
 SRCV="$(rv_read_version "$(git rev-parse --show-toplevel)/appinfo/info.xml")"
 BD="$(mktemp -d)"
-TARBALL="$BD/cassini_live.tar.gz"
+TARBALL="$BD/zirmeto_live.tar.gz"
 if "$SCRIPT_DIR/build-appstore-tarball.sh" --version "$SRCV" --staging "$BD/appstore" --output "$TARBALL" >/dev/null 2>&1; then
   ok "build produces a tarball"
 else
@@ -564,7 +564,7 @@ fi
 
 # Package contains exactly the allowlisted files (directories filtered out).
 files="$(tar -tzf "$TARBALL" | grep -v '/$' | LC_ALL=C sort | tr '\n' ',')"
-expected="cassini_live/CHANGELOG.md,cassini_live/LICENSE,cassini_live/appinfo/info.xml,cassini_live/img/app.svg,"
+expected="zirmeto_live/CHANGELOG.md,zirmeto_live/LICENSE,zirmeto_live/appinfo/info.xml,zirmeto_live/img/app.svg,"
 eq "package contains only expected files" "$expected" "$files"
 # The listing is captured ONCE and grepped from a variable rather than piped.
 # `tar -tzf … | grep -q …` is a trap under `set -o pipefail`: grep -q exits at
@@ -573,10 +573,10 @@ eq "package contains only expected files" "$expected" "$files"
 # resulting non-zero lands in the `else` branch — so a genuinely bad archive
 # would be reported as ok, and the assertion would silently stop testing.
 tarball_files="$(tar -tzf "$TARBALL")"
-if grep -q 'cassini_live/README.md' <<<"$tarball_files"; then bad "README.md must not be packaged"; else ok "README.md excluded from package"; fi
+if grep -q 'zirmeto_live/README.md' <<<"$tarball_files"; then bad "README.md must not be packaged"; else ok "README.md excluded from package"; fi
 
-# Every entry sits under the cassini_live/ root.
-if grep -qvE '^cassini_live(/|$)' <<<"$tarball_files"; then bad "archive has entries outside cassini_live/"; else ok "archive root is cassini_live/"; fi
+# Every entry sits under the zirmeto_live/ root.
+if grep -qvE '^zirmeto_live(/|$)' <<<"$tarball_files"; then bad "archive has entries outside zirmeto_live/"; else ok "archive root is zirmeto_live/"; fi
 
 # Validator passes on the freshly built (unsigned) tarball.
 if "$SCRIPT_DIR/validate-appstore-tarball.sh" --version "$SRCV" --tarball "$TARBALL" >/dev/null 2>&1; then
@@ -598,7 +598,7 @@ if "$SCRIPT_DIR/validate-appstore-tarball.sh" --version "$SRCV" --tarball "$TARB
 else
   ok "validate --signed rejects an unsigned tarball"
 fi
-printf '{}' >"$BD/appstore/cassini_live/appinfo/signature.json"
+printf '{}' >"$BD/appstore/zirmeto_live/appinfo/signature.json"
 "$SCRIPT_DIR/build-appstore-tarball.sh" --version "$SRCV" --staging "$BD/appstore" --output "$TARBALL" --archive-only >/dev/null 2>&1
 if "$SCRIPT_DIR/validate-appstore-tarball.sh" --version "$SRCV" --tarball "$TARBALL" --signed >/dev/null 2>&1; then
   ok "validate --signed passes with signature.json present"
@@ -607,12 +607,12 @@ else
 fi
 
 # Forbidden signing material is caught.
-cp -r "$BD/appstore/cassini_live" "$BD/leak"
+cp -r "$BD/appstore/zirmeto_live" "$BD/leak"
 printf 'PRIVATE' >"$BD/leak/appinfo/app.key"
 tar -czf "$BD/leak.tar.gz" -C "$BD" leak 2>/dev/null
-# Re-root as cassini_live/ so only the key (not the root) is what fails validation.
-rm -rf "$BD/leakroot"; mkdir -p "$BD/leakroot"; cp -r "$BD/leak" "$BD/leakroot/cassini_live"
-tar -czf "$BD/leak.tar.gz" -C "$BD/leakroot" cassini_live
+# Re-root as zirmeto_live/ so only the key (not the root) is what fails validation.
+rm -rf "$BD/leakroot"; mkdir -p "$BD/leakroot"; cp -r "$BD/leak" "$BD/leakroot/zirmeto_live"
+tar -czf "$BD/leak.tar.gz" -C "$BD/leakroot" zirmeto_live
 if "$SCRIPT_DIR/validate-appstore-tarball.sh" --version "$SRCV" --tarball "$BD/leak.tar.gz" >/dev/null 2>&1; then
   bad "validate should reject an archive containing a .key file"
 else
@@ -620,16 +620,16 @@ else
 fi
 
 # Wrong archive root is caught.
-mkdir -p "$BD/wrong/notcassini_live"; printf 'x' >"$BD/wrong/notcassini_live/f"
-tar -czf "$BD/wrong.tar.gz" -C "$BD/wrong" notcassini_live
+mkdir -p "$BD/wrong/notzirmeto_live"; printf 'x' >"$BD/wrong/notzirmeto_live/f"
+tar -czf "$BD/wrong.tar.gz" -C "$BD/wrong" notzirmeto_live
 if "$SCRIPT_DIR/validate-appstore-tarball.sh" --version "$SRCV" --tarball "$BD/wrong.tar.gz" >/dev/null 2>&1; then
   bad "validate should reject a wrong archive root"
 else
-  ok "validate rejects a non-cassini_live archive root"
+  ok "validate rejects a non-zirmeto_live archive root"
 fi
 
 # The packaged manifest carries the store app id.
-eq "packaged manifest id" "cassini_live" "$(tar -xzOf "$TARBALL" cassini_live/appinfo/info.xml | sed -n 's|.*<id>\(.*\)</id>.*|\1|p')"
+eq "packaged manifest id" "zirmeto_live" "$(tar -xzOf "$TARBALL" zirmeto_live/appinfo/info.xml | sed -n 's|.*<id>\(.*\)</id>.*|\1|p')"
 
 # Store-schema validation (pre-info.xslt -> info.xsd). Needs xsltproc + xmllint;
 # skip cleanly where they are absent (CI installs them so this always runs there).
@@ -642,10 +642,10 @@ if command -v xsltproc >/dev/null 2>&1 && command -v xmllint >/dev/null 2>&1; th
   fi
   # An invalid <category> (a constrained enum) must be caught — and only the
   # store check catches it, since our other checks ignore <category>.
-  mkdir -p "$BD/badcat"; cp -r "$BD/appstore/cassini_live" "$BD/badcat/cassini_live"
+  mkdir -p "$BD/badcat"; cp -r "$BD/appstore/zirmeto_live" "$BD/badcat/zirmeto_live"
   sed -i 's#<category>[^<]*</category>#<category>not-a-real-category</category>#' \
-    "$BD/badcat/cassini_live/appinfo/info.xml"
-  tar -czf "$BD/badcat.tar.gz" -C "$BD/badcat" cassini_live
+    "$BD/badcat/zirmeto_live/appinfo/info.xml"
+  tar -czf "$BD/badcat.tar.gz" -C "$BD/badcat" zirmeto_live
   if "$SCRIPT_DIR/validate-appstore-tarball.sh" --version "$SRCV" --tarball "$BD/badcat.tar.gz" >/dev/null 2>&1; then
     bad "validate should reject a store-schema-invalid <category>"
   else
@@ -683,7 +683,7 @@ fi
 # pipeline non-zero, and the test failed with the file correctly in the archive —
 # intermittently, on ~1 run in 40, across unrelated branches.
 signed_files="$(tar -tzf "$BD/signed.tar.gz" 2>/dev/null || true)"
-if grep -qxF cassini_live/appinfo/signature.json <<<"$signed_files"; then
+if grep -qxF zirmeto_live/appinfo/signature.json <<<"$signed_files"; then
   ok "signed tarball contains appinfo/signature.json"
 else
   bad "signed tarball should contain appinfo/signature.json"

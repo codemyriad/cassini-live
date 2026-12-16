@@ -170,7 +170,7 @@ def test_a_leftover_workers_setting_is_ignored(leftover, monkeypatch, caplog):
         (
             logging.INFO,
             "CASSINI_LIVE_WORKERS is no longer used; "
-            "Cassini Live sizes itself from the container's CPU limit",
+            "Zirmeto Live sizes itself from the container's CPU limit",
         )
     ]
 

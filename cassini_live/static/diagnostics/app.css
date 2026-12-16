@@ -1,4 +1,4 @@
-/* Cassini Live diagnostics page. A monitoring view, so dark unless the system asks
+/* Zirmeto Live diagnostics page. A monitoring view, so dark unless the system asks
  * for light. Served under `style-src 'self'`: no inline styles anywhere. */
 :root {
   color-scheme: dark;

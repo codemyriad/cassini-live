@@ -1,7 +1,7 @@
-# Cassini Live transcript panel
+# Zirmeto Live transcript panel
 
 A scrollable, speaker-grouped live transcript for Nextcloud Talk calls,
-rendered from the captions Cassini Live already delivers — including the
+rendered from the captions Zirmeto Live already delivers — including the
 viewer's own lines, which Talk's built-in overlay drops.
 
 It mounts as an extra **tab in Talk's right sidebar**, next to Chat /
@@ -15,12 +15,12 @@ without clicking the CC button.
 Talk pages ship a strict CSP, so the panel arrives through a bookmarklet: the
 "Live transcript" bookmark. It is a ~0.6 KB `javascript:` URL that reads the
 page's CSP nonce and injects `<script src>` for the bundle this app serves at
-`…/apps/app_api/proxy/cassini_live/panel/panel.js`. Same-origin, so the script
+`…/apps/app_api/proxy/zirmeto_live/panel/panel.js`. Same-origin, so the script
 load passes `script-src 'nonce-…' 'strict-dynamic'` and future panel fetches
 stay inside `connect-src 'self'`. Users add it once; the panel updates with the
 app.
 
-People pick the bookmark up on the **Cassini Live** page in Nextcloud's app
+People pick the bookmark up on the **Zirmeto Live** page in Nextcloud's app
 menu (`src/home/`).
 
 The build also writes the whole bundle as one `javascript:` URL,
@@ -79,7 +79,7 @@ The name is looked up in the browser (`src/names.js`), in this order:
    entry with the actor's user id, then the session id (roster → peer `nick` →
    `nick` events → participant card DOM);
 2. the last name step 1 found for that speaker, so a name stays when they leave;
-3. `actorDisplayName`, if the provider sent one (Cassini Live sends none);
+3. `actorDisplayName`, if the provider sent one (Zirmeto Live sends none);
 4. a generic label: "Guest", the user id, or a shortened session id.
 
 For the session id the authoritative source is `connection.joinedUsers`,
@@ -129,7 +129,7 @@ roster → peer `nick` → `nick` events → participant card DOM → shortened 
 The package builds three bundles: the panel (`src/main.js`), its loader
 bookmarklet (`src/loader.js`) and the administrators' live diagnostics page
 (`src/diagnostics/main.js`). The page is a plain static page the app serves at
-`…/apps/app_api/proxy/cassini_live/diagnostics/` (ADMIN), under the
+`…/apps/app_api/proxy/zirmeto_live/diagnostics/` (ADMIN), under the
 settings page's CSP (`script-src 'self'; style-src 'self'`): no inline styles,
 sizes through CSSOM. It polls `api/feed` a second after each answer and draws
 the speaker lanes and caption pipeline from the samples and history columns.

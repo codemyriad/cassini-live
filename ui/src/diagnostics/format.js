@@ -35,7 +35,7 @@ const LAG_SCALE_S = 3
 // The page polls once a second; an answer older than this is stale.
 export const STALE_MS = 5000
 
-export const OBSERVE_NOTE = 'Cassini Live observes these rules; nothing is held or paused yet.'
+export const OBSERVE_NOTE = 'Zirmeto Live observes these rules; nothing is held or paused yet.'
 export const IDLE_NOTE = 'The page wakes when a call enables them.'
 
 function has(object, key) {
@@ -393,7 +393,7 @@ function lastUpdate(lastOkAtMs, nowMs) {
 
 /** The connection line while the feed cannot be reached. */
 export function unreachable(lastOkAtMs, nowMs) {
-  return { stale: true, text: `Cassini Live unreachable${lastUpdate(lastOkAtMs, nowMs)} · retrying`, tone: 'bad' }
+  return { stale: true, text: `Zirmeto Live unreachable${lastUpdate(lastOkAtMs, nowMs)} · retrying`, tone: 'bad' }
 }
 
 /**
@@ -403,7 +403,7 @@ export function unreachable(lastOkAtMs, nowMs) {
 export function notServed(lastOkAtMs, nowMs) {
   return {
     stale: true,
-    text: `Nextcloud refused the feed (signed out, not an administrator, or Cassini Live disabled)${lastUpdate(lastOkAtMs, nowMs)} · retrying`,
+    text: `Nextcloud refused the feed (signed out, not an administrator, or Zirmeto Live disabled)${lastUpdate(lastOkAtMs, nowMs)} · retrying`,
     tone: 'bad',
   }
 }

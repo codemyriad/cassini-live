@@ -1,6 +1,6 @@
 # Privacy
 
-Cassini Live receives participants' call audio through the Talk HPB when a
+Zirmeto Live receives participants' call audio through the Talk HPB when a
 participant requests captions. It processes the call's available audio tracks;
 caption opt-in controls receipt of text, not individual speakers' processing.
 Tell participants that server-side captioning is active according to your
@@ -8,7 +8,7 @@ organisation's meeting practices.
 
 Audio is held in bounded memory buffers and subprocess pipes. Recognised text
 is sent through the existing HPB to participants who enabled captions.
-Cassini Live writes neither recordings nor transcripts to disk. It keeps a
+Zirmeto Live writes neither recordings nor transcripts to disk. It keeps a
 bounded in-memory transcript of the **current call** so that someone who joins
 late can catch up on what was said; this is served only to participants of that
 conversation who are in the call (checked against Talk as that user; a yes is

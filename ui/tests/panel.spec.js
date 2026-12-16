@@ -14,7 +14,7 @@ async function bookmarkletCode(name) {
   expect(url).toContain('__CASSINI_LIVE_APP_ID__')
   return decodeURIComponent(url.slice('javascript:'.length)).replaceAll(
     '__CASSINI_LIVE_APP_ID__',
-    'cassini_live',
+    'zirmeto_live',
   )
 }
 
@@ -75,13 +75,13 @@ test('activating the panel turns Talk live captions on for the conversation', as
 
 test('captions that cannot start yet show the reason, retry, and clear once started', async ({ page }) => {
   await page.evaluate(() => window.__FIXTURE__.refuseCaptions([
-    { status: 503, detail: 'Cassini Live is not enabled or Talk is not ready' },
+    { status: 503, detail: 'Zirmeto Live is not enabled or Talk is not ready' },
   ]))
   await clickBookmarklet(page)
   await setCall(page, 't-retry', 't-retry')
   const problem = panel(page).locator('.problem')
   await expect(problem).toHaveText(
-    "Captions can't start: Cassini Live is not enabled or Talk is not ready. Retrying while you are in the call.",
+    "Captions can't start: Zirmeto Live is not enabled or Talk is not ready. Retrying while you are in the call.",
   )
   // Retry-After: 1 — the second attempt goes through and the reason disappears.
   await expect
