@@ -41,7 +41,7 @@ Nextcloud's Live Transcription app can stay installed; Talk's **Show captions** 
 ## Related
 
 Zirmeto Live is a companion to [Cassini](https://apps.nextcloud.com/apps/gocassini), which records and transcribes Talk meetings.]]></description>
-  <version>0.11.6</version>
+  <version>0.12.0-alpha.1</version>
   <licence>agpl</licence>
   <author homepage="https://codemyriad.io">Codemyriad</author>
   <namespace>ZirmetoLive</namespace>
@@ -63,7 +63,7 @@ Zirmeto Live is a companion to [Cassini](https://apps.nextcloud.com/apps/gocassi
     <docker-install>
       <registry>ghcr.io</registry>
       <image>codemyriad/zirmeto-live</image>
-      <image-tag>0.11.6</image-tag>
+      <image-tag>0.12.0-alpha.1</image-tag>
     </docker-install>
     <environment-variables>
       <variable>
