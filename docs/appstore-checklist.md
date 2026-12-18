@@ -1,12 +1,11 @@
 # App Store checklist
 
 What publishing Zirmeto Live to the Nextcloud App Store needs, in order, and
-where each item stands as of 2026-12-15. The release mechanics are in
+where each item stands as of 2026-12-18. The release mechanics are in
 [release.md](release.md). Tick items here as they land.
 
-In short: the code is ready; the certificate still has to be
-requested under the new app id; of the setup in section 4, what does not need
-the certificate is mostly done; nothing has been released.
+In short: the code is ready, the certificate is issued, the app is registered
+and the setup in section 4 is done; nothing has been released.
 
 Cassini (`gocassini`) went through the same steps: its first App Store release
 was `0.2.0-alpha.3` (2026-07-11), after running `0.1.0` internally.
@@ -60,9 +59,10 @@ local store rehearsal.
       certificate is issued. The older `live_transcription` drop-in manifest
       stayed for a short time, for installs made before the store release, and
       has been removed: `appinfo/info.xml` is now the store manifest.
-- [x] **The first store version: `0.12.0-alpha.1`.** Not a restart at 0.1.0:
-      the hosts still hold old `cassini-live:0.1.0` images that a
-      `ghcr.io → local` mapping would pick up.
+- [x] **The first version: `0.12.0-alpha.1`, signed but not sent to the
+      store; the first store version is `0.12.0`** (settled 2026-12-18). Not a
+      restart at 0.1.0: the hosts still hold old `cassini-live:0.1.0` images
+      that a `ghcr.io → local` mapping would pick up.
 - [x] **Main's version.** Main is at 0.11.6 (0.11.0 is the deployed version), so the first
       cut is `prepare-release.sh --bump minor` → `0.12.0-alpha.1`. After the first
       beta, main carries the next untagged `X.Y.0-alpha.0`, as in Cassini.
@@ -137,33 +137,36 @@ Stacked on this branch, not needed for the release:
 
 ## 4. Outside the repository (each needs a person)
 
-- [ ] Generate the key and CSR on a trusted machine:
+- [x] Generate the key and CSR on a trusted machine:
       `./scripts/appstore-keys.sh csr ~/secure/zirmeto_live`.
-- [ ] Open a PR with `zirmeto_live.csr` to
+- [x] Open a PR with `zirmeto_live.csr` to
       [nextcloud/app-certificate-requests](https://github.com/nextcloud/app-certificate-requests),
       once `main` carries the id: the reviewer compares the two. Keep the whole
       PR template, filled in; a person signs off the commit. The request under
       the old name,
       [#1437](https://github.com/nextcloud/app-certificate-requests/pull/1437),
-      was closed for the rename.
-- [ ] Receive the signed `zirmeto_live.crt` (a manual review). Everything below
-      that needs the certificate waits for this.
-- [ ] Register the app on apps.nextcloud.com (**Register app**) with the
+      was closed for the rename. Done as
+      [#1611](https://github.com/nextcloud/app-certificate-requests/pull/1611).
+- [x] Receive the signed `zirmeto_live.crt` (a manual review): issued
+      2026-12-17, with #1611's merge.
+- [x] Register the app on apps.nextcloud.com (**Register app**) with the
       certificate and `./scripts/appstore-keys.sh register-signature <key>`.
-      Needs the certificate.
+      [apps.nextcloud.com/apps/zirmeto_live](https://apps.nextcloud.com/apps/zirmeto_live)
+      exists, without a release.
 - [x] App Store API token: the token belongs to the store account, not to an
       app, so the release account's existing token is used.
 - [x] GitHub: the `Release` environment exists, set up as Cassini's: required
       reviewers, deployments from `main` and `v*` tags.
 - [x] GitHub: `APPSTORE_TOKEN` is in that environment.
-- [ ] GitHub: replace `APP_PRIVATE_KEY` in that environment with the
-      `zirmeto_live` key; it still holds the `cassini_live` one.
-- [ ] GitHub: add `APP_PUBLIC_CRT` to that environment. Needs the certificate.
-- [ ] GitHub: add the `skip-changelog` label. Can be done now.
-- [ ] GHCR: make `ghcr.io/codemyriad/zirmeto-live` public after its first
-      push; AppAPI pulls without credentials. The package does not exist yet:
-      a manual run of `image.yml` on `main` creates it (it pushes only a
-      `sha-` tag) and is the first test of the amd64 and arm64 builds.
+- [x] GitHub: replace `APP_PRIVATE_KEY` in that environment with the
+      `zirmeto_live` key. Updated 2026-12-17; that the key and the certificate
+      are a pair is first proven by a signed run of `release.yml`.
+- [x] GitHub: add `APP_PUBLIC_CRT` to that environment. Added 2026-12-17.
+- [x] GitHub: add the `skip-changelog` label.
+- [x] GHCR: make `ghcr.io/codemyriad/zirmeto-live` public; AppAPI pulls
+      without credentials. A manual run of `image.yml` on `main` (2026-12-18)
+      created it with a `sha-` tag, the first passing amd64 and arm64 builds,
+      and it pulls anonymously.
 - [x] `codemyriad/zirmeto-nc-live` is public: the store links to it, and
       screenshot URLs must resolve.
 
@@ -171,16 +174,25 @@ Stacked on this branch, not needed for the release:
 
 In this order:
 
-- [ ] Merge this branch to `main` (and, if they are to ship, the branches
+- [x] Merge this branch to `main` (and, if they are to ship, the branches
       stacked on it).
-- [ ] Run `image.yml` by hand on `main`; make the GHCR package public.
+- [x] Run `image.yml` by hand on `main`; make the GHCR package public.
 - [ ] Cut the first pre-release on `main`:
       `./scripts/prepare-release.sh --bump minor --push` (0.11.6 →
       0.12.0-alpha.1). It folds the changelog fragments and pushes the tag,
       which starts `image.yml` and `release.yml`; `release.yml` then waits
       for approval in the `Release` environment.
-- [ ] Before approving, rehearse with a manual `release.yml` run on that tag
-      with `dry_run=true`. Then approve.
+- [ ] Reject that approval, and run `release.yml` by hand on the tag with
+      `publish_appstore=false`: a signed package on a draft GitHub release,
+      nothing in the store. Check the package's signature against the
+      certificate Nextcloud issued (`occ integrity:check-app`).
+- [ ] Cut the stable release on its own branch: `git switch -c release/0.12
+      main`, then `./scripts/prepare-release.sh --version 0.12.0 --push`. The
+      alpha consumed the fragments and `release.yml` refuses a version
+      without a changelog section, so add a fragment first. Approve: this
+      upload is the first proof of the store token.
+- [ ] Bring the release back to main: `./scripts/sync-release-to-main.sh
+      --version 0.12.0` on a branch from main.
 - [ ] Install from the store on a clean Nextcloud 33, 34 and 35 with HaRP; run
       a captioned call through the transcript panel.
 - [ ] Then switch staging, and later production, from their current
