@@ -8,7 +8,6 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
 import pytest
-
 from websockets.asyncio.server import serve
 
 from zirmeto_live.talk import client as transport
@@ -305,7 +304,9 @@ async def test_screen_share_candidates_ignored():
                         "roomType": "screen",
                         "payload": {
                             "candidate": {
-                                "candidate": "candidate:1 1 UDP 2122252543 192.168.1.1 54321 typ host",
+                                "candidate": (
+                                    "candidate:1 1 UDP 2122252543 192.168.1.1 54321 typ host"
+                                ),
                                 "sdpMid": "0",
                                 "sdpMLineIndex": 0,
                             }
