@@ -30,7 +30,7 @@ Install the `zirmeto_live` external app from a checkout while the first App Stor
 | What to check | What your installation needs or provides |
 | --- | --- |
 | Talk connection | Working calls through Talk’s High-performance backend (HPB), its internal secret, and AppAPI with a Docker deploy daemon. |
-| Host limits | Linux with cgroup v2, enforced CPU, memory and process limits, and container swap disabled. Set the limits before loading an engine. |
+| Host limits | Linux with cgroup v2. CPU, memory and process limits on the container are advised, with swap disabled. Without them Zirmeto Live keeps to a default budget of at most half the host. |
 | Speech recognition | Whistle is bundled and runs offline. Allow about 2 GiB of container memory. It captions English, German, French, Spanish, Italian, Dutch and Polish in the spoken language. |
 | Engine choice | Administrators select one engine for the server. Optional Nemotron English and Nemotron Multilingual models download on demand and need at least 2.25 GiB of container memory. [Engine comparison](docs/install.md#choose-a-speech-engine) |
 | Operations | Administrators can measure simultaneous-speaker capacity and inspect caption lag and resource use during a call. [Capacity](docs/capacity.md) · [Live diagnostics](docs/diagnostics-page.md) |
