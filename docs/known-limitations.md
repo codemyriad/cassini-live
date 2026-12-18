@@ -55,6 +55,14 @@ in the pull request that lifts it.
 
 ## Captions
 
+- **No captions in end-to-end encrypted calls.** When Talk's call end-to-end
+  encryption (`call_end_to_end_encryption`, off by default, one setting for
+  the whole server) is on, participants encrypt their audio in the browser and
+  the HPB forwards it still encrypted, so the server cannot hear any call.
+  Turning captions on is refused with a message saying why. To have captions,
+  an administrator turns the setting off; the change is picked up within half
+  a minute. If Zirmeto Live cannot read the setting from Nextcloud, captions
+  start anyway and produce nothing usable.
 - **No translation.** Captions are in the spoken language; Talk's translated
   captions are refused.
 - **Seven languages:** English, German, French, Spanish, Italian, Dutch and
