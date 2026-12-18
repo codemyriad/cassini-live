@@ -86,8 +86,6 @@ live in `zirmeto_live/catalog.py`.
 HaRP's FRP client comes from Nextcloud/HaRP revision
 `e28dcb5872267a20af101f882778527523aa6849`, version 0.61.1, Apache-2.0.
 
-The Cassini orbit icon comes from the sibling `gocassini` repository (AGPL-3.0).
-
 Speech gating uses [Silero VAD v6.3](https://github.com/snakers4/silero-vad/releases/tag/v6.3),
 MIT, revision `63d4a2a7bfce8cd9bb39ed8fa0afcb5236d73e01`. The model is pinned
 and checksum-verified in `scripts/prepare_vad.py`; its notice is in
