@@ -22,8 +22,8 @@ Expect rough edges. Please read the [known limitations](https://github.com/codem
 - **Live captions with names.** Each speaker's words appear under their Talk name, including your own.
 - **A transcript panel in the call sidebar.** Scroll back through the call; people who join late see what was said before they arrived. Nothing is saved once the call's captions end.
 - **Seven languages on a CPU.** Whistle, bundled, recognises English, German, French, Spanish, Italian, Dutch and Polish, with automatic language detection.
-- **More accurate engines on request.** Administrators can switch the server to Nemotron English (NVIDIA Open Model License) or Nemotron Multilingual (OpenMDW-1.1). Their models are downloaded from dist.gocassini.com when chosen, not shipped in the image.
-- **Safe under load.** Zirmeto Live needs enforced CPU, memory and process limits, and captions fewer speakers rather than everyone late when the server can't keep up.
+- **More accurate engines on request.** Administrators can switch the server to Nemotron English (NVIDIA Open Model License), Nemotron Multilingual (OpenMDW-1.1, 34 languages) or Cohere Transcribe 2 Nano (Apache 2.0, 14 languages). Their models are downloaded from dist.gocassini.com when chosen, not shipped in the image.
+- **Safe under load.** Zirmeto Live keeps to a CPU and memory budget: the container's limits when you set them, and otherwise a default of at most half the host. It refuses an engine that would not fit, and recovers by itself after an out-of-memory kill.
 
 ## Turning captions on
 
@@ -35,7 +35,8 @@ Nextcloud's Live Transcription app can stay installed; Talk's **Show captions** 
 
 - Nextcloud 33 to 35 with Talk's High-performance backend, AppAPI and a deploy daemon.
 - The HPB internal secret, entered once after installation: the **Zirmeto Live** page in the app menu shows administrators what is left to set up and links to the settings page. Its URL is discovered from Talk.
-- Linux with cgroup v2, and CPU, memory and PID limits set on the container (`nc_app_zirmeto_live`) after installation: until then Zirmeto Live loads no engine. The [installation guide](https://github.com/codemyriad/zirmeto-nc-live/blob/main/docs/install.md) has the commands. Whistle needs about 2 GiB of container memory; Nemotron 2.25-3 GiB, and twice that on the host.
+- Linux with cgroup v2. Limits on the container (`nc_app_zirmeto_live`) are advised, not required: without them Zirmeto Live sizes itself from a default budget of at most 4 CPUs and the engine's recommended memory, each capped at half the host. The [installation guide](https://github.com/codemyriad/zirmeto-nc-live/blob/main/docs/install.md) has the commands.
+- Whistle needs 3 CPUs and about 2 GiB of container memory, and is refused on a host with fewer than six cores and no CPU limit. Nemotron needs 2 CPUs and 2.25-3 GiB. Allow twice the container memory on the host.
 
 ## Related
 
