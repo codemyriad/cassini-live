@@ -17,6 +17,11 @@ mistakes; add new entries as fragments. See [`docs/release.md`](docs/release.md)
 
 Versions before the first one listed here were internal builds, deployed by
 hand and never published.
+## [0.12.0] - 2026-12-18
+
+### Added
+- First release on the Nextcloud App Store. What Zirmeto Live does is listed under 0.12.0-alpha.1.
+
 ## [0.12.0-alpha.1] - 2026-12-18
 
 ### Added
