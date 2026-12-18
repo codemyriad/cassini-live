@@ -102,6 +102,7 @@ class SpreedClient:
 		self._track_leases = set()
 		# Participants refused a caption track at the hard ceiling; asked again when a lease frees.
 		self._refused_tracks: set[str] = set()
+		self._video_only_sids: set[str] = set()
 		self._offer_retries: set[asyncio.Task] = set()
 		self._accepting_offers = set()
 		self._shutdown_lock = asyncio.Lock()
@@ -271,6 +272,7 @@ class SpreedClient:
 			self._nc_sid_wait_stash = dict.fromkeys(receivers)
 			self._close_task = None
 			self._offer_requested.clear()
+			self._video_only_sids.clear()
 
 		self._closing = False
 		websocket_host = urlparse(self._websocket_url).hostname
@@ -317,9 +319,11 @@ class SpreedClient:
 					"room_token": self.room_token,
 					"tag": "connection",
 				})
+				self._monitor = asyncio.create_task(self.signalling_monitor(), name=f"signalling_monitor-{self.room_token}")
+				# HPB keeps the session's room membership across a resume and
+				# pushes a fresh participants update itself; re-joining the room
+				# here provokes a fatal "already_joined" error.
 				await self.send_incall()
-				await self.send_join()
-				self._monitor = asyncio.create_task(self.signalling_monitor())
 				return SigConnectResult.SUCCESS
 
 			LOGGER.info("Short resume failed, performing full reconnect for room token: %s", self.room_token, extra={
@@ -546,7 +550,13 @@ class SpreedClient:
 				},
 				"data": {
 					"type": "requestoffer",
-					"roomType": "video"
+					"roomType": "video",
+					# Ask for the audio we caption even when the publisher's
+					# inCall media bits are stale, and never for video.
+					"payload": {
+						"audio": True,
+						"video": False,
+					},
 				}
 			}
 		})
@@ -1093,243 +1103,317 @@ class SpreedClient:
 					self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
 				break
 
-			if message.get("type") == "error":
-				LOGGER.error(
-					"Error message received: %s\nDetails: %s",
-					message.get("error", {}).get("message"),
-					message.get("error", {}).get("details"),
-					extra={
-						"room_token": self.room_token,
-						"recv_message": message,
-						"tag": "monitor",
-					},
-				)
-				if message.get("error", {}).get("code") == "processing_failed":
-					# this is most probably related to a transcript reception failure on HPB side
-					# we can try to continue
-					continue
-				if message.get("error", {}).get("code") == "client_not_found":
-					# "No MCU client found to send message to."
-					# transcript sent to a participant who is not in the call anymore
-					continue
-
-				# only close if the error is not recoverable
+			if message is None:
+				LOGGER.error("No signaling connection left to read from, closing", extra={
+					"room_token": self.room_token,
+					"tag": "monitor",
+				})
 				if not self._close_task:
 					self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
 				return
 
-			if (
-				message.get("type") == "event"
-				and message["event"].get("target") == "room"
-				and message["event"].get("type") == "leave"
-			):
-				had_participant = False
-				for left_sid in message["event"].get("leave", []):
-					async with self.transcriber_lock:
-						transcriber = self.transcribers.pop(left_sid, None)
-					if transcriber is not None:
-						had_participant = True
-						await transcriber.shutdown()
-					if left_sid in self.targets:
-						had_participant = True
-					await self.remove_target_hpb_sid(left_sid)
-					async with self.peer_connection_lock:
-						peer = self.peer_connections.pop(left_sid, None)
-						self._offer_requested.pop(left_sid, None)
-						self._refused_tracks.discard(left_sid)
-					if peer is not None:
-						had_participant = True
-						with suppress(Exception):
-							await peer.pc.close()
-					async with self.target_lock:
-						for nc_sid, sid in list(self.nc_sid_map.items()):
-							if sid == left_sid:
-								had_participant = True
-								del self.nc_sid_map[nc_sid]
-				if had_participant and not self.peer_connections and not self.targets:
-					if not self._close_task:
-						self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
-					return
+			try:
+				keep_monitoring = await self._dispatch_message(message)
+			except asyncio.CancelledError:
+				raise
+			except Exception as e:
+				LOGGER.exception("Error handling signaling message, continuing", exc_info=e, extra={
+					"room_token": self.room_token,
+					"recv_message": message,
+					"tag": "monitor",
+				})
 				continue
+			if not keep_monitoring:
+				return
 
-			if (
-				message["type"] == "event"
-				and message["event"]["target"] == "participants"
-				and message["event"]["type"] == "update"
-			):
-				LOGGER.info("Participants update received", extra={
+	async def _dispatch_message(self, message: dict) -> bool:  # noqa: C901
+		"""Handle one signaling message; a False return stops the monitor."""
+		if message.get("type") == "error":
+			LOGGER.error(
+				"Error message received: %s\nDetails: %s",
+				message.get("error", {}).get("message"),
+				message.get("error", {}).get("details"),
+				extra={
+					"room_token": self.room_token,
+					"recv_message": message,
+					"tag": "monitor",
+				},
+			)
+			if message.get("error", {}).get("code") == "processing_failed":
+				# this is most probably related to a transcript reception failure on HPB side
+				# we can try to continue
+				return True
+			if message.get("error", {}).get("code") == "client_not_found":
+				# "No MCU client found to send message to."
+				# transcript sent to a participant who is not in the call anymore
+				return True
+			if message.get("error", {}).get("code") == "already_joined":
+				# the session is still joined to the room, e.g. after a short
+				# resume; the membership is intact, so nothing to tear down
+				return True
+
+			# only close if the error is not recoverable
+			if not self._close_task:
+				self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
+			return False
+
+		if (
+			message.get("type") == "event"
+			and message["event"].get("target") == "room"
+			and message["event"].get("type") == "leave"
+		):
+			had_participant = False
+			for left_sid in message["event"].get("leave", []):
+				async with self.transcriber_lock:
+					transcriber = self.transcribers.pop(left_sid, None)
+				if transcriber is not None:
+					had_participant = True
+					await transcriber.shutdown()
+				if left_sid in self.targets:
+					had_participant = True
+				await self.remove_target_hpb_sid(left_sid)
+				async with self.peer_connection_lock:
+					peer = self.peer_connections.pop(left_sid, None)
+					self._offer_requested.pop(left_sid, None)
+					self._refused_tracks.discard(left_sid)
+					self._video_only_sids.discard(left_sid)
+				if peer is not None:
+					had_participant = True
+					with suppress(Exception):
+						await peer.pc.close()
+				async with self.target_lock:
+					for nc_sid, sid in list(self.nc_sid_map.items()):
+						if sid == left_sid:
+							had_participant = True
+							del self.nc_sid_map[nc_sid]
+			if had_participant and not self.peer_connections and not self.targets:
+				if not self._close_task:
+					self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
+				return False
+			return True
+
+		if (
+			message["type"] == "event"
+			and message["event"]["target"] == "participants"
+			and message["event"]["type"] == "update"
+		):
+			LOGGER.info("Participants update received", extra={
+				"room_token": self.room_token,
+				"recv_message": message,
+				"tag": "participants",
+			})
+
+			if message["event"]["update"].get("all") and message["event"]["update"].get("incall") == 0:
+				LOGGER.info("Call ended for everyone, closing connection", extra={
 					"room_token": self.room_token,
 					"recv_message": message,
 					"tag": "participants",
 				})
+				if not self._close_task:
+					self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
+				return False
 
-				if message["event"]["update"].get("all") and message["event"]["update"].get("incall") == 0:
-					LOGGER.info("Call ended for everyone, closing connection", extra={
+			users_update = message["event"]["update"].get("users", [])
+			if not users_update:
+				return True
+
+			for user_desc in users_update:
+				if user_desc.get("internal", False):
+					continue
+
+				in_call = user_desc.get("inCall")
+				if in_call is None:
+					# Session present in the room without call state: neither a
+					# join nor a leave, so change nothing for it.
+					LOGGER.debug("Participants update entry without inCall flags, ignoring", extra={
+						"user_desc": user_desc,
 						"room_token": self.room_token,
-						"recv_message": message,
+						"tag": "participants",
+					})
+					continue
+
+				if not in_call & CallFlag.IN_CALL:
+					LOGGER.info("User disconnected", extra={
+						"user_desc": user_desc,
+						"room_token": self.room_token,
+						"tag": "participants",
+					})
+					# the transcription should automatically stop when the audio track is closed
+					# cleaning it up in this class
+					async with self.transcriber_lock:
+						if user_desc["sessionId"] in self.transcribers:
+							await self.transcribers[user_desc["sessionId"]].shutdown()
+							del self.transcribers[user_desc["sessionId"]]
+					await self.remove_target_hpb_sid(user_desc["sessionId"])
+					async with self.peer_connection_lock:
+						peer = self.peer_connections.pop(user_desc["sessionId"], None)
+						self._offer_requested.pop(user_desc["sessionId"], None)
+						self._refused_tracks.discard(user_desc["sessionId"])
+						self._video_only_sids.discard(user_desc["sessionId"])
+					if peer is not None:
+						with suppress(Exception):
+							await peer.pc.close()
+					async with self.target_lock:
+						# "nextcloudSessionId" may not be present in the user_desc in call disconnects
+						self.nc_sid_map.pop(user_desc.get("nextcloudSessionId", ""), None)
+					continue
+
+				# user connected, keep the actor Talk reports for the session
+				self.note_actor(user_desc)
+				# and a map of Nextcloud session IDs to HPB session IDs
+				if user_desc.get("nextcloudSessionId") not in self.speaker_names:
+					self.refresh_names()
+				# A participant not yet mapped is a fresh join — note it on the
+				# timeline (computed before the assignment below).
+				nc_sid = user_desc.get("nextcloudSessionId")
+				newly_joined = bool(nc_sid) and nc_sid not in self.nc_sid_map
+				async with self.target_lock:
+					# not sure why a KeyError is hit when the monitor task is cancelled,
+					# adding a guard to prevent error logs
+					if "nextcloudSessionId" in user_desc:
+						# todo: get the userid for the session ids and maintain a map in "sid_translation_lang_map"
+						# todo: use the ownerId of the room for the OCP translations, using talk api, or something.
+						self.nc_sid_map[user_desc["nextcloudSessionId"]] = user_desc["sessionId"]
+				if newly_joined:
+					self.record_join(user_desc)
+
+				# if this is one of the deferred targets, add it to the targets
+				if (user_desc.get("nextcloudSessionId") in self._nc_sid_wait_stash):
+					LOGGER.debug("Adding one of the deferred targets to the target dict", extra={
+						"nc_session_id": user_desc["nextcloudSessionId"],
+						"session_id": user_desc["sessionId"],
+						"room_token": self.room_token,
+						"tag": "target",
+					})
+					await self.add_target(user_desc["nextcloudSessionId"])
+
+				# Subscribe on the in-call bit alone, like Go Cassini (D-365):
+				# Talk's media bits can be stale (Nov 25: a device switch left
+				# WITH_AUDIO off while audio flowed to Janus). Audio is requested
+				# explicitly in the offer request instead.
+				if in_call & CallFlag.WITH_AUDIO:
+					# The flags claim audio again: worth asking a publisher that
+					# previously offered none.
+					self._video_only_sids.discard(user_desc["sessionId"])
+				if user_desc["sessionId"] in self._video_only_sids:
+					LOGGER.debug("Known video-only publisher, not requesting an offer", extra={
+						"user_desc": user_desc,
+						"room_token": self.room_token,
+						"tag": "participants",
+					})
+					continue
+				if in_call & CallFlag.IN_CALL:
+					LOGGER.info("User in call, requesting audio", extra={
+						"user_desc": user_desc,
+						"room_token": self.room_token,
+						"tag": "participants",
+					})
+					async with self.peer_connection_lock:
+						if (
+							user_desc["sessionId"] in self.peer_connections
+							and self.peer_connections[user_desc["sessionId"]].pc.connectionState != "closed"
+							and self.peer_connections[user_desc["sessionId"]].pc.connectionState != "failed"
+						):
+							LOGGER.info("Peer connection for user already exists, skipping offer request", extra={
+								"user_desc": user_desc,
+								"room_token": self.room_token,
+								"tag": "participants",
+							})
+							continue
+						last_request = self._offer_requested.get(user_desc["sessionId"])
+						if (
+							last_request is not None
+							and time.monotonic() - last_request < OFFER_REQUEST_COOLDOWN
+						):
+							LOGGER.info("Offer request already in flight, skipping duplicate", extra={
+								"user_desc": user_desc,
+								"room_token": self.room_token,
+								"tag": "participants",
+							})
+							continue
+						self._offer_requested[user_desc["sessionId"]] = time.monotonic()
+					await self.send_offer_request(user_desc["sessionId"])
+					continue
+
+			# Optional internal publishers are not human participants. Keep our
+			# own session for the existing last-user-left comparison.
+			users_update = [user for user in users_update
+				if not user.get("internal", False) or user.get("sessionId") == self.sessionid]
+			# the last user just left the call; only this caption client is left
+			if (len(users_update) == 2):
+				if (
+					users_update[0].get("sessionId") != self.sessionid
+					and users_update[1].get("sessionId") != self.sessionid
+				):
+					# false alarm, we are not the only one left
+					return True
+
+				# if we are the only one left, close the connection
+				transcriber_index = 0 if users_update[0].get("sessionId") == self.sessionid else 1
+				if (
+					users_update[transcriber_index].get("inCall", 0) & CallFlag.IN_CALL
+					and "inCall" in users_update[transcriber_index^1]
+					and not users_update[transcriber_index^1]["inCall"] & CallFlag.IN_CALL
+				):
+					LOGGER.info("Last user left the call, closing connection", extra={
+						"room_token": self.room_token,
+						"transcriber_session_id": users_update[transcriber_index].get("sessionId"),
 						"tag": "participants",
 					})
 					if not self._close_task:
 						self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
-					return
+					return False
 
-				users_update = message["event"]["update"].get("users", [])
-				if not users_update:
-					continue
-
-				for user_desc in users_update:
-					if user_desc.get("internal", False):
-						continue
-
-					if user_desc["inCall"] == CallFlag.DISCONNECTED:
-						LOGGER.info("User disconnected", extra={
-							"user_desc": user_desc,
-							"room_token": self.room_token,
-							"tag": "participants",
-						})
-						# the transcription should automatically stop when the audio track is closed
-						# cleaning it up in this class
-						async with self.transcriber_lock:
-							if user_desc["sessionId"] in self.transcribers:
-								await self.transcribers[user_desc["sessionId"]].shutdown()
-								del self.transcribers[user_desc["sessionId"]]
-						await self.remove_target_hpb_sid(user_desc["sessionId"])
-						async with self.peer_connection_lock:
-							peer = self.peer_connections.pop(user_desc["sessionId"], None)
-							self._offer_requested.pop(user_desc["sessionId"], None)
-							self._refused_tracks.discard(user_desc["sessionId"])
-						if peer is not None:
-							with suppress(Exception):
-								await peer.pc.close()
-						async with self.target_lock:
-							# "nextcloudSessionId" may not be present in the user_desc in call disconnects
-							self.nc_sid_map.pop(user_desc.get("nextcloudSessionId", ""), None)
-						continue
-
-					# user connected, keep the actor Talk reports for the session
-					self.note_actor(user_desc)
-					# and a map of Nextcloud session IDs to HPB session IDs
-					if user_desc.get("nextcloudSessionId") not in self.speaker_names:
-						self.refresh_names()
-					# A participant not yet mapped is a fresh join — note it on the
-					# timeline (computed before the assignment below).
-					nc_sid = user_desc.get("nextcloudSessionId")
-					newly_joined = bool(nc_sid) and nc_sid not in self.nc_sid_map
-					async with self.target_lock:
-						# not sure why a KeyError is hit when the monitor task is cancelled,
-						# adding a guard to prevent error logs
-						if "nextcloudSessionId" in user_desc:
-							# todo: get the userid for the session ids and maintain a map in "sid_translation_lang_map"
-							# todo: use the ownerId of the room for the OCP translations, using talk api, or something.
-							self.nc_sid_map[user_desc["nextcloudSessionId"]] = user_desc["sessionId"]
-					if newly_joined:
-						self.record_join(user_desc)
-
-					# if this is one of the deferred targets, add it to the targets
-					if (user_desc.get("nextcloudSessionId") in self._nc_sid_wait_stash):
-						LOGGER.debug("Adding one of the deferred targets to the target dict", extra={
-							"nc_session_id": user_desc["nextcloudSessionId"],
-							"session_id": user_desc["sessionId"],
-							"room_token": self.room_token,
-							"tag": "target",
-						})
-						await self.add_target(user_desc["nextcloudSessionId"])
-
-					# user connected with audio
-					if (user_desc["inCall"] & CallFlag.IN_CALL and user_desc["inCall"] & CallFlag.WITH_AUDIO):
-						LOGGER.info("User joined with audio", extra={
-							"user_desc": user_desc,
-							"room_token": self.room_token,
-							"tag": "participants",
-						})
-						async with self.peer_connection_lock:
-							if (
-								user_desc["sessionId"] in self.peer_connections
-								and self.peer_connections[user_desc["sessionId"]].pc.connectionState != "closed"
-								and self.peer_connections[user_desc["sessionId"]].pc.connectionState != "failed"
-							):
-								LOGGER.info("Peer connection for user already exists, skipping offer request", extra={
-									"user_desc": user_desc,
-									"room_token": self.room_token,
-									"tag": "participants",
-								})
-								continue
-							last_request = self._offer_requested.get(user_desc["sessionId"])
-							if (
-								last_request is not None
-								and time.monotonic() - last_request < OFFER_REQUEST_COOLDOWN
-							):
-								LOGGER.info("Offer request already in flight, skipping duplicate", extra={
-									"user_desc": user_desc,
-									"room_token": self.room_token,
-									"tag": "participants",
-								})
-								continue
-							self._offer_requested[user_desc["sessionId"]] = time.monotonic()
-						await self.send_offer_request(user_desc["sessionId"])
-						continue
-
-				# Optional internal publishers are not human participants. Keep our
-				# own session for the existing last-user-left comparison.
-				users_update = [user for user in users_update
-					if not user.get("internal", False) or user.get("sessionId") == self.sessionid]
-				# the last user just left the call; only this caption client is left
-				if (len(users_update) == 2):
-					if (
-						users_update[0].get("sessionId") != self.sessionid
-						and users_update[1].get("sessionId") != self.sessionid
-					):
-						# false alarm, we are not the only one left
-						continue
-
-					# if we are the only one left, close the connection
-					transcriber_index = 0 if users_update[0].get("sessionId") == self.sessionid else 1
-					if (
-						users_update[transcriber_index].get("inCall") & CallFlag.IN_CALL
-						and users_update[transcriber_index^1].get("inCall") == CallFlag.DISCONNECTED
-					):
-						LOGGER.info("Last user left the call, closing connection", extra={
-							"room_token": self.room_token,
-							"transcriber_session_id": users_update[transcriber_index].get("sessionId"),
-							"tag": "participants",
-						})
-						if not self._close_task:
-							self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
-						return
-
-			if message["type"] == "message" and message["message"]["data"]["type"] == "offer":
-				LOGGER.debug("Received offer message", extra={
+		if message["type"] == "message" and message["message"]["data"]["type"] == "offer":
+			# Only "video" offers carry the audio we caption. HPB pushes
+			# unsolicited "screen" offers to every participant on a screen share.
+			if message["message"]["data"].get("roomType", "video") != "video":
+				LOGGER.debug("Ignoring offer for non-video room type", extra={
 					"recv_message": message,
 					"room_token": self.room_token,
 					"tag": "offer",
 				})
-				await self.handle_offer(message)
-				continue
+				return True
+			LOGGER.debug("Received offer message", extra={
+				"recv_message": message,
+				"room_token": self.room_token,
+				"tag": "offer",
+			})
+			await self.handle_offer(message)
+			return True
 
-			if message["type"] == "message" and message["message"]["data"]["type"] == "candidate":
-				LOGGER.debug("Received candidate message", extra={
+		if message["type"] == "message" and message["message"]["data"]["type"] == "candidate":
+			if message["message"]["data"].get("roomType", "video") != "video":
+				LOGGER.debug("Ignoring candidate for non-video room type", extra={
 					"recv_message": message,
-					"peer_session_id": message["message"]["sender"]["sessionid"],
 					"room_token": self.room_token,
 					"tag": "candidate",
 				})
-				candidate = candidate_from_sdp(message["message"]["data"]["payload"]["candidate"]["candidate"])
-				candidate.sdpMid = message["message"]["data"]["payload"]["candidate"]["sdpMid"]
-				candidate.sdpMLineIndex = message["message"]["data"]["payload"]["candidate"]["sdpMLineIndex"]
-				async with self.peer_connection_lock:
-					if message["message"]["sender"]["sessionid"] not in self.peer_connections:
-						continue
-					await self.peer_connections[message["message"]["sender"]["sessionid"]].pc.addIceCandidate(candidate)
-				continue
+				return True
+			LOGGER.debug("Received candidate message", extra={
+				"recv_message": message,
+				"peer_session_id": message["message"]["sender"]["sessionid"],
+				"room_token": self.room_token,
+				"tag": "candidate",
+			})
+			candidate = candidate_from_sdp(message["message"]["data"]["payload"]["candidate"]["candidate"])
+			candidate.sdpMid = message["message"]["data"]["payload"]["candidate"]["sdpMid"]
+			candidate.sdpMLineIndex = message["message"]["data"]["payload"]["candidate"]["sdpMLineIndex"]
+			async with self.peer_connection_lock:
+				if message["message"]["sender"]["sessionid"] not in self.peer_connections:
+					return True
+				await self.peer_connections[message["message"]["sender"]["sessionid"]].pc.addIceCandidate(candidate)
+			return True
 
-			if message["type"] == "bye":
-				LOGGER.info("Received bye message, closing connection", extra={
-					"room_token": self.room_token,
-					"recv_message": message,
-					"tag": "bye",
-				})
-				if not self._close_task:
-					self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
+		if message["type"] == "bye":
+			LOGGER.info("Received bye message, closing connection", extra={
+				"room_token": self.room_token,
+				"recv_message": message,
+				"tag": "bye",
+			})
+			if not self._close_task:
+				self._close_task = asyncio.create_task(self.close(), name=f"close-{self.room_token}")
+		return True
 
 	async def maybe_leave_call(self):
 		"""Leave the call if there are no targets."""
@@ -1407,7 +1491,21 @@ class SpreedClient:
 		try:
 			# One admitted track must never allocate several decoders.
 			sdp = message["message"]["data"]["payload"]["sdp"]
-			if sum(line.startswith("m=audio ") for line in sdp.splitlines()) != 1:
+			audio_tracks = sum(line.startswith("m=audio ") for line in sdp.splitlines())
+			if audio_tracks == 0:
+				# A publisher with no audio to caption. Remember it so
+				# participants updates stop re-requesting offers from it.
+				self._video_only_sids.add(spkr_sid)
+				LOGGER.info("Offer carries no audio track, ignoring publisher", extra={
+					"session_id": spkr_sid,
+					"room_token": self.room_token,
+					"tag": "offer",
+				})
+				if lease:
+					lease.release()
+					self._track_leases.discard(lease)
+				return
+			if audio_tracks != 1:
 				raise ValueError("Exactly one audio track is supported per offer")
 			await self._accept_offer(message, spkr_sid, lease)
 		except BaseException:
